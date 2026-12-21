@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-abstract class LedgerTestBase {
+public abstract class LedgerTestBase {
 
 	@Autowired
 	protected MockMvc mvc;

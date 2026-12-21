@@ -1,0 +1,82 @@
+package com.yelvo.plannu.ledger.internal.entities;
+
+import com.yelvo.plannu.ledger.internal.dto.SeriesKind;
+import com.yelvo.plannu.ledger.internal.rules.Periodicity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.UUID;
+import org.hibernate.annotations.TenantId;
+import org.hibernate.annotations.UuidGenerator;
+
+/**
+ * One row of the ledger. Money is signed cents: expenses and invoice payments are negative. A transfer is one row
+ * (accountId is the source, toAccountId the destination, the amount positive). Card items carry cardId and
+ * invoiceMonth ("YYYY-MM", the month the invoice is due).
+ */
+@Entity
+@Table(name = "transactions")
+public class Transaction {
+
+	@Id
+	@UuidGenerator(style = UuidGenerator.Style.VERSION_7)
+	public UUID id;
+
+	@TenantId
+	UUID workspaceId;
+
+	@Enumerated(EnumType.STRING)
+	public TransactionType type;
+
+	public String description;
+
+	public long amountCents;
+
+	public LocalDate date;
+
+	public LocalDate purchaseDate;
+
+	public boolean paid;
+
+	public UUID accountId;
+
+	public UUID toAccountId;
+
+	public UUID cardId;
+
+	public String invoiceMonth;
+
+	public UUID categoryId;
+
+	public String notes;
+
+	public UUID seriesId;
+
+	@Enumerated(EnumType.STRING)
+	public SeriesKind seriesKind;
+
+	@Enumerated(EnumType.STRING)
+	public Periodicity periodicity;
+
+	public Integer installmentNumber;
+
+	public Integer installmentTotal;
+
+	public Instant createdAt = Instant.now();
+
+	protected Transaction() {
+	}
+
+	public Transaction(TransactionType type, String description, long amountCents, LocalDate date) {
+		this.type = type;
+		this.description = description;
+		this.amountCents = amountCents;
+		this.date = date;
+		this.purchaseDate = date;
+	}
+
+}
