@@ -1,6 +1,7 @@
 import NextAuth, { type NextAuthRequest } from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
+import { keycloakIssuer } from "@/server/auth-keycloak";
 import { authBypassed } from "@/server/auth-mode";
 
 /**
@@ -9,10 +10,19 @@ import { authBypassed } from "@/server/auth-mode";
  * read (requireUser). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page and the payment provider's webhook
  * (which checks its own token). Pages also get a Content-Security-Policy with a fresh nonce.
  */
-const PUBLIC = [/^\/$/, /^\/login\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/api\/billing\/webhook\/?$/];
+const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/api\/billing\/webhook\/?$/];
 const ONBOARDING = /^\/criar-conta\/?$/;
 
 const isApi = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
+
+/** Keycloak's origin: the sign-in and sign-out forms are server actions that redirect there. */
+const keycloakOrigin = () => {
+  try {
+    return new URL(keycloakIssuer()).origin;
+  } catch {
+    return "";
+  }
+};
 
 /** Scripts only with this request's nonce (Next adds it to its own); styles inline (components set style attributes). */
 export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV === "development") {
@@ -26,7 +36,7 @@ export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV 
     `connect-src 'self'${dev ? " ws: wss:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self' https://accounts.google.com",
+    `form-action 'self' ${keycloakOrigin()}`.trim(),
     "frame-ancestors 'none'",
     ...(dev ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
@@ -53,7 +63,7 @@ const { auth } = NextAuth(authConfig);
 const guarded = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
   const { pathname, search } = req.nextUrl;
   const user = req.auth?.user;
-  if (user?.id) {
+  if (user?.id && !req.auth?.error) {
     if (user.termsAccepted || ONBOARDING.test(pathname)) return pass(req);
     if (isApi(pathname)) return NextResponse.json({ error: "Conclua a criação da conta." }, { status: 403 });
     const step = new URL("/criar-conta", req.nextUrl.origin);

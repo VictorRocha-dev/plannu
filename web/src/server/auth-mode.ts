@@ -24,9 +24,6 @@ const signupMode = (): SignupMode => (process.env.SIGNUP_MODE?.trim().toLowerCas
 /** Whether a new account may be created for this e-mail (existing accounts always sign in). */
 export const maySignUp = (email: string | null | undefined) => Boolean(email) && (signupMode() === "open" || isAllowedEmail(email));
 
-/** Google sign-in needs its OAuth client (AUTH_GOOGLE_ID and AUTH_GOOGLE_SECRET); without it the button is hidden. */
-export const googleSignInAvailable = () => Boolean(process.env.AUTH_GOOGLE_ID?.trim() && process.env.AUTH_GOOGLE_SECRET?.trim());
-
 /** Only same-site relative paths are accepted as a post-login destination. */
 export const safeCallbackUrl = (value: string | string[] | undefined | null): string => {
   const v = Array.isArray(value) ? value[0] : value;

@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { signOut, unstable_update } from "@/auth";
+import { unstable_update } from "@/auth";
 import { TERMS_VERSION } from "@/config/legal";
 import { DELETE_CONFIRMATION } from "@/domain/account";
 import { authBypassed, safeCallbackUrl } from "./auth-mode";
 import { getControl } from "./control/db";
+import { endKeycloakSession } from "./keycloak-session";
 import { currentAccount, forgetAccount, LOCAL_OWNER_ID, requireUser, UnauthorizedError } from "./session";
 import { acceptTerms, OwnerProtectedError, renameUser } from "./tenancy/accounts";
 import { deleteUserAccount } from "./tenancy/service";
@@ -67,6 +68,6 @@ export async function deleteAccountAction(_previous: FormState, formData: FormDa
     console.error(err);
     return { error: "Não foi possível excluir a conta. Tente de novo." };
   }
-  await signOut({ redirectTo: "/login?conta=excluida" });
+  await endKeycloakSession("/login?conta=excluida");
   return { ok: true };
 }

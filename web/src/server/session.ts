@@ -86,7 +86,8 @@ export const currentAccount = cache(async (): Promise<Account> => {
   if (authBypassed()) return ownerAccount();
   const session = await auth();
   const id = session?.user?.id;
-  if (!id) throw new UnauthorizedError("signed-out");
+  // A failed Keycloak refresh (session.error) counts as signed out: the user logs in again.
+  if (!id || session.error) throw new UnauthorizedError("signed-out");
   const account = await accountById(id);
   if (!account) throw new UnauthorizedError("inactive");
   return account;
