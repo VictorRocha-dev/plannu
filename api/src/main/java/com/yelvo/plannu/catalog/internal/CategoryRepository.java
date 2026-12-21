@@ -17,6 +17,9 @@ interface CategoryRepository extends JpaRepository<Category, UUID> {
 
 	long countBySystemKeyIsNotNull();
 
+	@Query("select c.id from Category c where c.id in :ids or c.parentId in :ids")
+	List<UUID> idsWithSubcategories(@Param("ids") java.util.Collection<UUID> ids);
+
 	boolean existsByParentId(UUID parentId);
 
 	/** Native on purpose: the workspace comes from the transaction setting, the same one Row Level Security checks. */

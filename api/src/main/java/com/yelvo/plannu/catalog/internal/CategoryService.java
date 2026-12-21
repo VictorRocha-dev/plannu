@@ -1,34 +1,43 @@
 package com.yelvo.plannu.catalog.internal;
 
+import com.yelvo.plannu.catalog.CategoryLookup;
+import com.yelvo.plannu.catalog.CategoryUsage;
 import com.yelvo.plannu.catalog.SystemCategories;
 import com.yelvo.plannu.catalog.SystemCategory;
 import com.yelvo.plannu.shared.web.ProblemException;
 import com.yelvo.plannu.shared.web.ValidationMessages;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional
-class CategoryService implements SystemCategories {
+class CategoryService implements SystemCategories, CategoryLookup {
 
 	private static final String NOT_FOUND = "Categoria não encontrada.";
 	private static final String SYSTEM_CATEGORY = "Esta categoria é do sistema e não pode ser alterada.";
 
 	private final CategoryRepository categories;
+	private final CategoryUsage usage;
 
-	CategoryService(CategoryRepository categories) {
+	CategoryService(CategoryRepository categories, CategoryUsage usage) {
 		this.categories = categories;
+		this.usage = usage;
 	}
 
 	List<CategoryResponse> list(boolean includeArchived) {
 		ensureSystemCategories();
-		return categories.list(includeArchived).stream().map(CategoryResponse::from).toList();
+		List<Category> found = categories.list(includeArchived);
+		Map<UUID, Long> counts = usage.counts(found.stream().map(c -> c.id).toList());
+		return found.stream().map(c -> CategoryResponse.from(c, counts.getOrDefault(c.id, 0L))).toList();
 	}
 
 	CategoryResponse get(UUID id) {
-		return CategoryResponse.from(find(id));
+		return respond(find(id));
 	}
 
 	CategoryResponse create(CategoryRequest request) {
@@ -39,7 +48,7 @@ class CategoryService implements SystemCategories {
 		validateParent(request.parentId(), request.kind(), null);
 		Category category = new Category(request.name().trim(), request.kind(), normalizeColor(request.color()),
 			request.icon(), request.parentId());
-		return CategoryResponse.from(categories.save(category));
+		return respond(categories.save(category));
 	}
 
 	CategoryResponse update(UUID id, CategoryRequest request) {
@@ -51,14 +60,14 @@ class CategoryService implements SystemCategories {
 		category.color = normalizeColor(request.color());
 		category.icon = request.icon();
 		category.parentId = request.parentId();
-		return CategoryResponse.from(category);
+		return respond(category);
 	}
 
 	CategoryResponse archive(UUID id, boolean archived) {
 		Category category = find(id);
 		rejectSystem(category);
 		category.archived = archived;
-		return CategoryResponse.from(category);
+		return respond(category);
 	}
 
 	/**
@@ -76,9 +85,21 @@ class CategoryService implements SystemCategories {
 				throw ProblemException.invalid("moveTo", "Categoria de destino não encontrada.");
 			}
 		}
-		// TODO(phase 3): UPDATE transactions SET category_id = moveTo WHERE category_id = id (moveTo may be null)
-		// before the delete, and drop the budget lines of the category with it.
+		// TODO(phase 4, budgets): drop the budget lines of the category with it.
+		usage.reassign(id, moveTo);
 		categories.delete(category);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public boolean exists(UUID id) {
+		return categories.existsById(id);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public Set<UUID> withSubcategories(Collection<UUID> ids) {
+		return ids.isEmpty() ? Set.of() : Set.copyOf(categories.idsWithSubcategories(ids));
 	}
 
 	@Override
@@ -95,6 +116,10 @@ class CategoryService implements SystemCategories {
 		for (SystemCategory system : SystemCategory.values()) {
 			categories.insertSystemCategory(system.displayName(), system.kind(), system.color(), system.icon(), system.key());
 		}
+	}
+
+	private CategoryResponse respond(Category category) {
+		return CategoryResponse.from(category, usage.counts(List.of(category.id)).getOrDefault(category.id, 0L));
 	}
 
 	private Category find(UUID id) {

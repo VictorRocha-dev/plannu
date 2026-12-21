@@ -27,6 +27,11 @@ spring:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/plannu}
 
+plannu:
+  files:
+    # Attachments live here until an object store replaces LocalFileStore. Git-ignored (/.data/).
+    dir: ${FILES_DIR:../.data/files}
+
 server:
   port: ${PORT:8080}
   shutdown: graceful

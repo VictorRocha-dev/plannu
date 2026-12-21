@@ -43,6 +43,11 @@ public final class ApiTestSupport {
 		return call(method, path, null);
 	}
 
+	/** Performs a request built by the caller (raw bodies, headers) as this user. */
+	public ResultActions perform(MockHttpServletRequestBuilder builder) throws Exception {
+		return mvc.perform(builder.with(token));
+	}
+
 	/** The id of the personal workspace (sent as X-Workspace-Id it selects the same workspace). */
 	public String workspaceId() throws Exception {
 		return read(mvc.perform(get("/me").with(token)), "/workspace/id");

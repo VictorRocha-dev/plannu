@@ -7,11 +7,12 @@ import java.util.UUID;
 record CategoryResponse(UUID id, String name, CategoryKind kind, String color, String icon,
 		@Schema(nullable = true) UUID parentId, boolean archived,
 		@Schema(description = "Set on the categories the application relies on, which cannot be changed.", nullable = true)
-		String systemKey) {
+		String systemKey,
+		@Schema(description = "How many transactions use the category, to warn before deleting it.") long usage) {
 
-	static CategoryResponse from(Category category) {
+	static CategoryResponse from(Category category, long usage) {
 		return new CategoryResponse(category.id, category.name, category.kind, category.color, category.icon,
-			category.parentId, category.archived, category.systemKey);
+			category.parentId, category.archived, category.systemKey, usage);
 	}
 
 }

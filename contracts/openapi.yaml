@@ -12,6 +12,43 @@ servers:
 security:
 - bearer: []
 paths:
+  /transactions/{id}/invoice-payment:
+    put:
+      tags:
+      - Transactions
+      summary: Edit a card invoice payment
+      description: "Account, amount and date. The payment stays on its card and invoice."
+      operationId: updateInvoicePayment
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoicePaymentRequest"
+        required: true
+      responses:
+        "404":
+          description: No such invoice payment in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
   /tags/{id}:
     get:
       tags:
@@ -381,6 +418,14 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: until
+        in: query
+        description: Forecast counts pending transactions up to this date. Defaults
+          to the end of the current month.
+        required: false
+        schema:
+          type: string
+          format: date
       - name: X-Workspace-Id
         in: header
         description: Workspace to work in (a UUID). Defaults to the user's personal
@@ -461,6 +506,10 @@ paths:
           description: No such account in the workspace
           content:
             application/problem+json: {}
+        "409":
+          description: "The account has transactions: archive it instead"
+          content:
+            application/problem+json: {}
         "400":
           description: Invalid body; field errors under "errors"
           content:
@@ -503,13 +552,353 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+  /transactions:
+    get:
+      tags:
+      - Transactions
+      summary: List transactions of a period
+      description: "Newest first, with the totals bar. Bill payments are left out\
+        \ unless the list is filtered by accounts alone (a bank statement). Text search\
+        \ ignores case and matches description and notes. Filtering by a category\
+        \ includes its subcategories."
+      operationId: list
+      parameters:
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: accountIds
+        in: query
+        description: Accounts (source or destination of a transfer)
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: cardIds
+        in: query
+        description: "Cards (their items, not their bill payments)"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: kinds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            enum:
+            - EXPENSE
+            - INCOME
+            - TRANSFER
+      - name: categoryIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Transactions
+      summary: Create a transaction
+      description: "Also writes its installments (repeat INSTALLMENT) or about five\
+        \ years of occurrences (repeat FIXED). Answers every row created, in order."
+      operationId: create
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTransactionRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the first row
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/{id}/duplicates:
+    post:
+      tags:
+      - Transactions
+      summary: Duplicate a transaction
+      description: "A copy of one occurrence (same date, value, invoice and tags)\
+        \ outside any series."
+      operationId: duplicate
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "201":
+          description: Created; Location points at the copy
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: Bill payments cannot be duplicated
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/{id}/attachments:
+    get:
+      tags:
+      - Attachments
+      summary: List the files of a transaction
+      description: "Metadata only, oldest first."
+      operationId: list_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Attachments
+      summary: Add one file to a transaction
+      description: "The file is the raw request body (no multipart), up to 10 MB;\
+        \ at most 10 files per transaction. Accepts PNG, JPEG, WEBP, HEIC and PDF,\
+        \ recognized by their content: the declared type is ignored. The name is a\
+        \ label only: the server cleans it and stores the file under its own key."
+      operationId: add
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-File-Name
+        in: header
+        description: "URL-encoded name of the file, used as its label"
+        required: false
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Created; Location points at the file
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AttachmentResponse"
+        "400":
+          description: "Empty, too large, not an accepted type, or over the limit\
+            \ of files"
+          content:
+            application/problem+json: {}
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "413":
+          description: Content-Length is above 10 MB
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Attachments
+      summary: Remove files of a transaction
+      description: Ids of another transaction are ignored.
+      operationId: delete_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: ids
+        in: query
+        description: "Attachment ids, at most 100"
+        required: true
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /transactions/bulk:
+    post:
+      tags:
+      - Transactions
+      summary: Act on many transactions at once
+      description: "Mark paid or unpaid (account rows only; card items are skipped),\
+        \ delete, or set the category (expenses and incomes only). Unknown ids are\
+        \ ignored, except for DELETE (404)."
+      operationId: bulk
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/adjustments:
+    post:
+      tags:
+      - Transactions
+      summary: Adjust an account's balance
+      description: Posts the difference between the informed balance and the current
+        one as a paid adjustment. Nothing is posted when they already match.
+      operationId: adjust
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdjustmentRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
   /tags:
     get:
       tags:
       - Tags
       summary: List tags
       description: "Ordered by name, ignoring case."
-      operationId: list
+      operationId: list_2
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -528,7 +917,7 @@ paths:
       tags:
       - Tags
       summary: Create a tag
-      operationId: create
+      operationId: create_1
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -567,7 +956,7 @@ paths:
       description: Flat list ordered by kind and name; subcategories point at their
         main category by parentId. Includes the system categories (created on first
         use).
-      operationId: list_1
+      operationId: list_3
       parameters:
       - name: includeArchived
         in: query
@@ -592,7 +981,7 @@ paths:
       tags:
       - Categories
       summary: Create a category
-      operationId: create_1
+      operationId: create_2
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -626,7 +1015,7 @@ paths:
       summary: List credit cards
       description: "Active cards by position and name; archived ones last, only with\
         \ includeArchived."
-      operationId: list_2
+      operationId: list_4
       parameters:
       - name: includeArchived
         in: query
@@ -651,7 +1040,7 @@ paths:
       tags:
       - Cards
       summary: Create a credit card
-      operationId: create_2
+      operationId: create_3
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -678,6 +1067,55 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+  /cards/{id}/invoices/{month}/payments:
+    post:
+      tags:
+      - Card invoices
+      summary: Pay (part of) an invoice from an account
+      operationId: pay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: month
+        in: path
+        description: "The month the invoice is due, YYYY-MM"
+        required: true
+        schema:
+          type: string
+        example: 2027-01
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InvoicePaymentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the payment
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
+        "400":
+          description: Invalid body or no such account
+          content:
+            application/problem+json: {}
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
   /accounts:
     get:
       tags:
@@ -685,7 +1123,7 @@ paths:
       summary: List accounts
       description: "Active accounts by position and name; archived ones last, only\
         \ with includeArchived."
-      operationId: list_3
+      operationId: list_5
       parameters:
       - name: includeArchived
         in: query
@@ -693,6 +1131,14 @@ paths:
         schema:
           type: boolean
           default: false
+      - name: until
+        in: query
+        description: Forecast counts pending transactions up to this date. Defaults
+          to the end of the current month.
+        required: false
+        schema:
+          type: string
+          format: date
       - name: X-Workspace-Id
         in: header
         description: Workspace to work in (a UUID). Defaults to the user's personal
@@ -710,7 +1156,7 @@ paths:
       tags:
       - Accounts
       summary: Create an account
-      operationId: create_3
+      operationId: create_4
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -735,6 +1181,170 @@ paths:
                 $ref: "#/components/schemas/AccountResponse"
         "400":
           description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/{id}:
+    get:
+      tags:
+      - Transactions
+      summary: Get a transaction with its place in its series
+      operationId: get_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Transactions
+      summary: Delete a transaction
+      description: scope as in the edit. Takes its attachments with it.
+      operationId: delete_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ONE
+          enum:
+          - ONE
+          - FUTURE
+          - ALL
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - Transactions
+      summary: Edit a transaction
+      description: "scope ONE changes the row alone, FUTURE it and the next ones of\
+        \ its series, ALL the whole series. Date, paid and invoice change the chosen\
+        \ row only. Answers every row changed."
+      operationId: update_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          default: ONE
+          enum:
+          - ONE
+          - FUTURE
+          - ALL
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionPatchRequest"
+        required: true
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: A bill payment cannot change origin here
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/{id}/paid:
+    patch:
+      tags:
+      - Transactions
+      summary: Mark an account transaction as paid or unpaid
+      operationId: setPaid
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaidRequest"
+        required: true
+      responses:
+        "404":
+          description: No such transaction in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: Card items are paid through their invoice
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
   /me:
@@ -762,8 +1372,147 @@ paths:
           description: The user is not a member of the workspace in X-Workspace-Id
           content:
             application/problem+json: {}
+  /cards/{id}/invoices:
+    get:
+      tags:
+      - Card invoices
+      summary: Invoices of a card
+      description: "One per month that has items, oldest first, with closing and due\
+        \ dates and status."
+      operationId: invoices
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+  /cards/{id}/invoices/{month}/transactions:
+    get:
+      tags:
+      - Card invoices
+      summary: Items of an invoice
+      description: "Purchases newest first, bill payments last."
+      operationId: items
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: month
+        in: path
+        description: "The month the invoice is due, YYYY-MM"
+        required: true
+        schema:
+          type: string
+        example: 2027-01
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+  /cards/summaries:
+    get:
+      tags:
+      - Card invoices
+      summary: Current invoice and available limit of every active card
+      operationId: summaries
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+  /attachments/{id}:
+    get:
+      tags:
+      - Attachments
+      summary: Download a file
+      description: Shown inline; `download=1` makes the browser save it.
+      operationId: file
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: download
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: The file
+          content:
+            '*/*':
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: No such attachment in the workspace
+          content:
+            application/problem+json: {}
 components:
   schemas:
+    InvoicePaymentRequest:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+          maximum: 10000000000000
+          minimum: 1
+        date:
+          type: string
+          format: date
+      required:
+      - accountId
+      - amountCents
+      - date
     TagRequest:
       type: object
       properties:
@@ -883,12 +1632,307 @@ components:
         initialBalanceCents:
           type: integer
           format: int64
-          description: "Opening balance in cents, only on create. Not applied yet:\
-            \ it needs transactions (phase 3)."
+          description: "Opening balance in cents, only on create (ignored on update):\
+            \ posted as a \"Saldo inicial\" adjustment dated today."
           maximum: 10000000000000
           minimum: -10000000000000
       required:
       - name
+    CreateTransactionRequest:
+      type: object
+      description: "A transaction to create, with its installments or fixed occurrences.\
+        \ The origin is accountId or cardId (exactly one); a transfer leaves an account\
+        \ and needs toAccountId."
+      properties:
+        kind:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+          - TRANSFER
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        amountCents:
+          type: integer
+          format: int64
+          description: "Always positive, in cents; the sign comes from kind. For installments,\
+            \ repeat.value says what it is."
+          maximum: 10000000000000
+          minimum: 1
+        date:
+          type: string
+          format: date
+        paid:
+          type: boolean
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        toAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: Transfers only.
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        notes:
+          type: string
+          maxLength: 5000
+          minLength: 0
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 0
+        newTags:
+          type: array
+          description: "Tags typed in the form: an existing one (any case) is reused,\
+            \ the others are created."
+          items:
+            type: string
+            maxLength: 60
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        invoiceMonth:
+          type: string
+          description: "Card only: invoice (YYYY-MM) of the first occurrence, when\
+            \ it is not the one of the date."
+          example: 2027-01
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        repeat:
+          $ref: "#/components/schemas/RepeatRequest"
+      required:
+      - amountCents
+      - date
+      - description
+      - kind
+      - paid
+    RepeatRequest:
+      type: object
+      description: Repetition of a transaction. FIXED writes about five years ahead;
+        INSTALLMENT writes `count` rows.
+      properties:
+        mode:
+          type: string
+          enum:
+          - NONE
+          - FIXED
+          - INSTALLMENT
+        periodicity:
+          type: string
+          description: Required for FIXED and INSTALLMENT.
+          enum:
+          - DAILY
+          - WEEKLY
+          - BIWEEKLY
+          - MONTHLY
+          - BIMONTHLY
+          - QUARTERLY
+          - SEMIANNUAL
+          - YEARLY
+        count:
+          type: integer
+          format: int32
+          description: "INSTALLMENT only: number of installments, 2 to 480."
+          maximum: 480
+          minimum: 2
+        value:
+          type: string
+          description: "INSTALLMENT only: whether amountCents is the TOTAL of the\
+            \ purchase (default) or EACH installment."
+          enum:
+          - TOTAL
+          - EACH
+      required:
+      - mode
+    TransactionResponse:
+      type: object
+      description: "A transaction. Money is signed cents: expenses and invoice payments\
+        \ are negative."
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+          - TRANSFER
+          - ADJUSTMENT
+          - INVOICE_PAYMENT
+        description:
+          type: string
+        amountCents:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        purchaseDate:
+          type: string
+          format: date
+        paid:
+          type: boolean
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        toAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        invoiceMonth:
+          type:
+          - string
+          - "null"
+          description: YYYY-MM of the invoice the item is due on.
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        notes:
+          type:
+          - string
+          - "null"
+        seriesId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        seriesKind:
+          type:
+          - string
+          - "null"
+          enum:
+          - INSTALLMENT
+          - FIXED
+        periodicity:
+          type:
+          - string
+          - "null"
+          enum:
+          - DAILY
+          - WEEKLY
+          - BIWEEKLY
+          - MONTHLY
+          - BIMONTHLY
+          - QUARTERLY
+          - SEMIANNUAL
+          - YEARLY
+        installmentNumber:
+          type:
+          - integer
+          - "null"
+          format: int32
+        installmentTotal:
+          type:
+          - integer
+          - "null"
+          format: int32
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        attachmentCount:
+          type: integer
+          format: int64
+    AttachmentResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        transactionId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        mime:
+          type: string
+        size:
+          type: integer
+          format: int64
+        createdAt:
+          type: string
+          format: date-time
+    BulkRequest:
+      type: object
+      description: An action on the selected transactions ("Selecionar" mode).
+      properties:
+        ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 5000
+          minItems: 0
+        operation:
+          type: string
+          enum:
+          - PAID
+          - UNPAID
+          - DELETE
+          - SET_CATEGORY
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: "SET_CATEGORY only: the new category; null removes it."
+      required:
+      - ids
+      - operation
+    AdjustmentRequest:
+      type: object
+      description: "\"Ajuste de saldo\": posts the difference between the informed\
+        \ balance and the current one."
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        targetCents:
+          type: integer
+          format: int64
+          description: "The balance the account should have, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+          description: Defaults to "Ajuste de saldo".
+          maxLength: 500
+          minLength: 0
+      required:
+      - accountId
+      - date
+      - targetCents
     TagResponse:
       type: object
       properties:
@@ -900,8 +1944,7 @@ components:
         usage:
           type: integer
           format: int64
-          description: How many transactions carry the tag. Always 0 until transactions
-            are migrated.
+          description: How many transactions carry the tag.
     CategoryResponse:
       type: object
       description: "A category. Subcategories are listed flat, pointing at their main\
@@ -935,6 +1978,11 @@ components:
           - "null"
           description: "Set on the categories the application relies on, which cannot\
             \ be changed."
+        usage:
+          type: integer
+          format: int64
+          description: "How many transactions use the category, to warn before deleting\
+            \ it."
     CardResponse:
       type: object
       properties:
@@ -1004,13 +2052,83 @@ components:
         balanceCents:
           type: integer
           format: int64
-          description: "Balance of the paid transactions, in cents. Always 0 until\
-            \ transactions are migrated."
+          description: "Balance of the paid transactions, in cents."
         forecastCents:
           type: integer
           format: int64
           description: "Balance counting what is still pending until the end of the\
-            \ month, in cents. Always 0 until transactions are migrated."
+            \ viewed month (the `until` parameter), in cents."
+    TransactionPatchRequest:
+      type: object
+      description: "Partial change: absent fields stay as they are; null clears categoryId,\
+        \ toAccountId and notes. Send accountId or cardId to move the transaction\
+        \ to another origin."
+      properties:
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        amountCents:
+          type: integer
+          format: int64
+          description: "Positive, per occurrence; the sign comes from the type of\
+            \ the transaction."
+          maximum: 10000000000000
+          minimum: 1
+        date:
+          type: string
+          format: date
+          description: "Moves only the chosen occurrence, never the rest of its scope."
+        paid:
+          type: boolean
+        accountId:
+          type: string
+          format: uuid
+        cardId:
+          type: string
+          format: uuid
+        toAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        notes:
+          type:
+          - string
+          - "null"
+          maxLength: 5000
+        tagIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 200
+          minItems: 0
+        newTags:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+            minLength: 0
+          maxItems: 50
+          minItems: 0
+        invoiceMonth:
+          type: string
+          description: "Card only: the invoice (YYYY-MM) of the chosen occurrence."
+          example: 2027-01
+          pattern: "^[0-9]{4}-(0[1-9]|1[0-2])$"
+    PaidRequest:
+      type: object
+      properties:
+        paid:
+          type: boolean
+      required:
+      - paid
     ArchiveRequest:
       type: object
       properties:

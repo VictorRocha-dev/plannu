@@ -1,13 +1,16 @@
 package com.yelvo.plannu.accounts.internal;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,16 +41,22 @@ class AccountController {
 	@GetMapping
 	@Operation(summary = "List accounts", description = "Active accounts by position and name; archived ones last, "
 		+ "only with includeArchived.")
-	List<AccountResponse> list(@RequestParam(defaultValue = "false") boolean includeArchived) {
-		return accounts.list(includeArchived);
+	List<AccountResponse> list(@RequestParam(defaultValue = "false") boolean includeArchived,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+			@Parameter(description = "Forecast counts pending transactions up to this date. Defaults to the end of the current month.")
+			LocalDate until) {
+		return accounts.list(includeArchived, until);
 	}
 
 	@GetMapping("/{id}")
 	@Operation(summary = "Get an account", description = "Archived or not.")
 	@ApiResponse(responseCode = "404", description = "No such account in the workspace",
 		content = @Content(mediaType = "application/problem+json"))
-	AccountResponse get(@PathVariable UUID id) {
-		return accounts.get(id);
+	AccountResponse get(@PathVariable UUID id,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+			@Parameter(description = "Forecast counts pending transactions up to this date. Defaults to the end of the current month.")
+			LocalDate until) {
+		return accounts.get(id, until);
 	}
 
 	@PostMapping
@@ -79,6 +88,8 @@ class AccountController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	@Operation(summary = "Delete an account", description = "Cards it paid are left without a payment account.")
 	@ApiResponse(responseCode = "404", description = "No such account in the workspace",
+		content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "409", description = "The account has transactions: archive it instead",
 		content = @Content(mediaType = "application/problem+json"))
 	void delete(@PathVariable UUID id) {
 		accounts.delete(id);

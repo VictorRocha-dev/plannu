@@ -15,8 +15,8 @@ record AccountRequest(
 	@Size(max = 32, message = ValidationMessages.INVALID_INPUT) String color,
 	@Schema(description = "Whether the account counts in the overall balance. Defaults to true when omitted.")
 	Boolean includeInTotal,
-	// TODO(phase 3): on create, post an adjustment transaction "Saldo inicial" dated today for this amount.
-	@Schema(description = "Opening balance in cents, only on create. Not applied yet: it needs transactions (phase 3).")
+	@Schema(description = "Opening balance in cents, only on create (ignored on update): posted as a \"Saldo inicial\" "
+		+ "adjustment dated today.")
 	@Min(value = -10_000_000_000_000L, message = ValidationMessages.INVALID_INPUT)
 	@Max(value = 10_000_000_000_000L, message = ValidationMessages.INVALID_INPUT) Long initialBalanceCents) {
 }

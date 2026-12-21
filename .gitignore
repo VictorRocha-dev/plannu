@@ -25,6 +25,8 @@ next-env.d.ts
 
 # Java (api/)
 target/
+# Attachments stored on the local disk by the API (plannu.files.dir)
+/.data/
 
 # Coverage reports
 /web/coverage/
