@@ -1,8 +1,6 @@
 package com.yelvo.plannu.identity;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,8 +22,6 @@ class MeController {
 	@GetMapping("/me")
 	@Operation(summary = "Current user and workspace",
 		description = "Creates the user and a personal workspace on the first call.")
-	@Parameter(name = "X-Workspace-Id", in = ParameterIn.HEADER, required = false,
-		description = "Workspace to work in. Defaults to the personal workspace.")
 	@ApiResponse(responseCode = "400", description = "X-Workspace-Id is not a UUID",
 		content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "403", description = "The user is not a member of the workspace in X-Workspace-Id",

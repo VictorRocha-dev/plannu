@@ -12,6 +12,731 @@ servers:
 security:
 - bearer: []
 paths:
+  /tags/{id}:
+    get:
+      tags:
+      - Tags
+      summary: Get a tag
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such tag in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Tags
+      summary: Rename a tag
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagRequest"
+        required: true
+      responses:
+        "404":
+          description: No such tag in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: Another tag has that name (case-insensitive)
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Tags
+      summary: Delete a tag
+      description: Removes it from the transactions that carry it.
+      operationId: delete
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such tag in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /categories/{id}:
+    get:
+      tags:
+      - Categories
+      summary: Get a category
+      operationId: get_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such category in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Categories
+      summary: Replace a category
+      description: The kind is fixed at creation and ignored here.
+      operationId: update_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+        required: true
+      responses:
+        "404":
+          description: No such category in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: System category
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Categories
+      summary: Delete a category
+      description: Its subcategories become main categories; its transactions move
+        to moveTo or lose the category.
+      operationId: delete_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: moveTo
+        in: query
+        description: Category that receives the transactions
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such category in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: System category
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - Categories
+      summary: Archive or restore a category
+      operationId: archive
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArchiveRequest"
+        required: true
+      responses:
+        "404":
+          description: No such category in the workspace
+          content:
+            application/problem+json: {}
+        "409":
+          description: System category
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /cards/{id}:
+    get:
+      tags:
+      - Cards
+      summary: Get a credit card
+      description: Archived or not.
+      operationId: get_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Cards
+      summary: Replace a credit card's data
+      operationId: update_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardRequest"
+        required: true
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    patch:
+      tags:
+      - Cards
+      summary: Archive or restore a credit card
+      operationId: archive_1
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArchiveRequest"
+        required: true
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /accounts/{id}:
+    get:
+      tags:
+      - Accounts
+      summary: Get an account
+      description: Archived or not.
+      operationId: get_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such account in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Accounts
+      summary: Replace an account's data
+      description: "Name, institution, kind, color and inclusion in the total. Archiving\
+        \ and the opening balance are not touched."
+      operationId: update_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRequest"
+        required: true
+      responses:
+        "404":
+          description: No such account in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Accounts
+      summary: Delete an account
+      description: Cards it paid are left without a payment account.
+      operationId: delete_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such account in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+    patch:
+      tags:
+      - Accounts
+      summary: "Archive or restore an account, or change whether it counts in the\
+        \ total"
+      operationId: patch
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountPatchRequest"
+        required: true
+      responses:
+        "404":
+          description: No such account in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /tags:
+    get:
+      tags:
+      - Tags
+      summary: List tags
+      description: "Ordered by name, ignoring case."
+      operationId: list
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Tags
+      summary: Create a tag
+      operationId: create
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the new tag
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TagResponse"
+        "409":
+          description: A tag with that name exists (case-insensitive)
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /categories:
+    get:
+      tags:
+      - Categories
+      summary: List categories
+      description: Flat list ordered by kind and name; subcategories point at their
+        main category by parentId. Includes the system categories (created on first
+        use).
+      operationId: list_1
+      parameters:
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Categories
+      summary: Create a category
+      operationId: create_1
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the new category
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /cards:
+    get:
+      tags:
+      - Cards
+      summary: List credit cards
+      description: "Active cards by position and name; archived ones last, only with\
+        \ includeArchived."
+      operationId: list_2
+      parameters:
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Cards
+      summary: Create a credit card
+      operationId: create_2
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the new card
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CardResponse"
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /accounts:
+    get:
+      tags:
+      - Accounts
+      summary: List accounts
+      description: "Active accounts by position and name; archived ones last, only\
+        \ with includeArchived."
+      operationId: list_3
+      parameters:
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Accounts
+      summary: Create an account
+      operationId: create_3
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AccountRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the new account
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
   /me:
     get:
       tags:
@@ -22,7 +747,12 @@ paths:
       parameters:
       - name: X-Workspace-Id
         in: header
-        description: Workspace to work in. Defaults to the personal workspace.
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
       responses:
         "400":
           description: X-Workspace-Id is not a UUID
@@ -33,6 +763,271 @@ paths:
           content:
             application/problem+json: {}
 components:
+  schemas:
+    TagRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+          minLength: 0
+      required:
+      - name
+    CategoryRequest:
+      type: object
+      description: A category to create or to replace.
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        kind:
+          type: string
+          description: "EXPENSE or INCOME. Fixed once created: ignored on update."
+          enum:
+          - EXPENSE
+          - INCOME
+        color:
+          type: string
+          description: "Hex color, with or without #. Stored lowercase without #."
+          example: 129e3f
+          maxLength: 32
+          minLength: 0
+        icon:
+          type: string
+          maxLength: 40
+          minLength: 0
+        parentId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: "Main category when this one is a subcategory: same kind, and\
+            \ itself not a subcategory."
+      required:
+      - color
+      - icon
+      - kind
+      - name
+    CardRequest:
+      type: object
+      description: A credit card to create or to replace.
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        institution:
+          type: string
+          maxLength: 120
+          minLength: 0
+        color:
+          type: string
+          maxLength: 32
+          minLength: 0
+        limitCents:
+          type: integer
+          format: int64
+          maximum: 10000000000000
+          minimum: -10000000000000
+        closingDay:
+          type: integer
+          format: int32
+          maximum: 31
+          minimum: 1
+        dueDay:
+          type: integer
+          format: int32
+          maximum: 31
+          minimum: 1
+        paymentAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: Account that pays the invoice; must be in the same workspace.
+      required:
+      - closingDay
+      - dueDay
+      - limitCents
+      - name
+    AccountRequest:
+      type: object
+      description: An account to create or to replace.
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        institution:
+          type: string
+          maxLength: 120
+          minLength: 0
+        kind:
+          type: string
+          description: Defaults to CHECKING when omitted.
+          enum:
+          - CHECKING
+          - SAVINGS
+          - INVESTMENT
+          - CASH
+          - OTHER
+        color:
+          type: string
+          maxLength: 32
+          minLength: 0
+        includeInTotal:
+          type: boolean
+          description: Whether the account counts in the overall balance. Defaults
+            to true when omitted.
+        initialBalanceCents:
+          type: integer
+          format: int64
+          description: "Opening balance in cents, only on create. Not applied yet:\
+            \ it needs transactions (phase 3)."
+          maximum: 10000000000000
+          minimum: -10000000000000
+      required:
+      - name
+    TagResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        usage:
+          type: integer
+          format: int64
+          description: How many transactions carry the tag. Always 0 until transactions
+            are migrated.
+    CategoryResponse:
+      type: object
+      description: "A category. Subcategories are listed flat, pointing at their main\
+        \ category by parentId."
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+          - SYSTEM
+        color:
+          type: string
+        icon:
+          type: string
+        parentId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        archived:
+          type: boolean
+        systemKey:
+          type:
+          - string
+          - "null"
+          description: "Set on the categories the application relies on, which cannot\
+            \ be changed."
+    CardResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        institution:
+          type:
+          - string
+          - "null"
+        color:
+          type:
+          - string
+          - "null"
+        limitCents:
+          type: integer
+          format: int64
+        closingDay:
+          type: integer
+          format: int32
+        dueDay:
+          type: integer
+          format: int32
+        paymentAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        archived:
+          type: boolean
+        position:
+          type: integer
+          format: int32
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        institution:
+          type:
+          - string
+          - "null"
+        kind:
+          type: string
+          enum:
+          - CHECKING
+          - SAVINGS
+          - INVESTMENT
+          - CASH
+          - OTHER
+        color:
+          type:
+          - string
+          - "null"
+        archived:
+          type: boolean
+        includeInTotal:
+          type: boolean
+        position:
+          type: integer
+          format: int32
+        balanceCents:
+          type: integer
+          format: int64
+          description: "Balance of the paid transactions, in cents. Always 0 until\
+            \ transactions are migrated."
+        forecastCents:
+          type: integer
+          format: int64
+          description: "Balance counting what is still pending until the end of the\
+            \ month, in cents. Always 0 until transactions are migrated."
+    ArchiveRequest:
+      type: object
+      properties:
+        archived:
+          type: boolean
+      required:
+      - archived
+    AccountPatchRequest:
+      type: object
+      description: "Partial change: send at least one of the fields."
+      properties:
+        archived:
+          type: boolean
+          description: Archive (true) or restore (false) the account.
+        inTotal:
+          type: boolean
+          description: Count (true) or not (false) the account in the overall balance.
   securitySchemes:
     bearer:
       type: http
