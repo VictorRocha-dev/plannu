@@ -1,4 +1,4 @@
-# Local development stack: Postgres (app + Keycloak databases) and Keycloak.
+# Local development stack: Postgres (app + Keycloak databases), Keycloak and Mailpit (catches every e-mail).
 # Usage, from infra/: copy .env.example to .env, fill the passwords, then `docker compose up -d`.
 name: plannu
 
@@ -23,8 +23,10 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.5.2
-    command: ["start-dev", "--http-port=8180"]
+    build: ./keycloak
+    image: plannu-keycloak:26.8.3
+    # The realm is imported on first start only; to apply changes to realm-plannu.json, delete the realm first.
+    command: ["start-dev", "--http-port=8180", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in infra/.env}
@@ -33,11 +35,31 @@ services:
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
       KC_HEALTH_ENABLED: "true"
+      # The realm defines its own passwordless flow, so the extension must not add its default one.
+      KC_SPI_AUTHENTICATOR__EXT_MAGIC_FORM__CREATE_DEFAULT_FLOW: "false"
+      # Placeholders read by realm-plannu.json.
+      PLANNU_WEB_CLIENT_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?set PLANNU_WEB_CLIENT_SECRET in infra/.env}
+      GOOGLE_IDP_ENABLED: ${GOOGLE_IDP_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: no-reply@plannu.local
+    volumes:
+      - ./keycloak/realm-plannu.json:/opt/keycloak/data/import/realm-plannu.json:ro
     ports:
       - "8180:8180"
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.29
+    ports:
+      - "8025:8025" # web UI with every e-mail sent locally
+      - "1025:1025" # SMTP
 
 volumes:
   postgres-data:

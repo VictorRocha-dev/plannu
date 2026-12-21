@@ -1,19 +1,21 @@
 # Plannu Keycloak realm
 
-`realm-plannu.json` is the versioned definition of the `plannu` realm (ADR: login with Keycloak, API as resource server, Next as BFF). It contains no secrets: values come from environment variables through Keycloak's `${VAR}` / `${VAR:default}` placeholders, resolved at import time. Validated against Keycloak 26.5.2.
+`realm-plannu.json` is the versioned definition of the `plannu` realm (ADR: login with Keycloak, API as resource server, Next as BFF). It contains no secrets: values come from environment variables through Keycloak's `${VAR}` / `${VAR:default}` placeholders, resolved at import time. Validated against Keycloak 26.8.3 with the magic link extension (see `Dockerfile`).
 
 ## What it sets
 
 - Realm `plannu`, default locale `pt-BR`, `en` available.
-- Self registration on, email is the username, email verification on, reset password on, remember me on.
+- Passwordless: the browser flow `plannu browser` is existing session, then Google (`kc_idp_hint=google`), then the e-mail link form (`ext-magic-form` from `io.phasetwo.keycloak:keycloak-magic-link`). The form creates the account on first use and redeeming the link marks the e-mail verified. There is no password form, no self registration page and no reset password.
+- First and last name are optional in the user profile: a passwordless sign-up only knows the e-mail.
+- Email is the username, email verification on, remember me on.
 - Brute force protection: temporary lockout after 5 failures (wait grows by 60 s up to 15 min), no permanent lockout (avoids locking someone out on purpose).
-- Password policy: min 10 characters, not equal to username/email, last 3 passwords remembered (length over composition rules, per NIST 800-63B).
+- Password policy (kept for admin-created accounts only): min 10 characters, not equal to username/email, last 3 passwords remembered (per NIST 800-63B).
 - Tokens: access token 5 min; SSO session idle 7 days, max 30 days (30/90 with "remember me"); refresh tokens rotate (`revokeRefreshToken`) so a stolen one is single use.
 - Clients (Direct Access Grants OFF in all):
   - `plannu-web`: confidential, standard flow only, PKCE S256, redirect `http://localhost:5175/api/auth/callback/keycloak`, post-logout `http://localhost:5175/*`, web origin `http://localhost:5175`.
   - `plannu-mobile`: public, PKCE S256, redirect and post-logout `com.yelvo.plannu:/oauth2redirect`.
   - Both have an audience mapper adding `aud: plannu-api` to the access token. `email` and `name` come from the default `email` and `profile` scopes (their mappers write to the access token).
-- Identity provider `google` (alias used by `kc_idp_hint=google`), `trustEmail` on, first broker login flow `plannu first broker login`: create the user if the email is new, otherwise auto-link to the existing account with the same email (no password prompt). Risk: auto-link is safe only because local accounts must verify email before logging in; do not turn off `verifyEmail`.
+- Identity provider `google` (alias used by `kc_idp_hint=google`), `trustEmail` on, first broker login flow `plannu first broker login`: create the user if the email is new, otherwise auto-link to the existing account with the same email (no password prompt). Risk: auto-link is safe only because a local account can log in only after proving the e-mail (the link); do not add a password login without e-mail verification.
 - SMTP: no auth, no TLS, meant for Mailpit.
 - `loginTheme` is unset (Keycloak default). When the Keycloakify theme exists, deploy its jar to `/opt/keycloak/providers` and set Realm settings > Themes > Login theme = `plannu` (then re-export), or add `"loginTheme": "plannu"` to the JSON for a fresh realm.
 
@@ -31,23 +33,9 @@
 
 Google redirect URI to register in Google Cloud: `http://localhost:8180/realms/plannu/broker/google/endpoint`.
 
-## Compose changes needed (keycloak service)
+## Docker
 
-```yaml
-    command: ["start-dev", "--http-port=8180", "--import-realm"]
-    environment:
-      # existing vars, plus:
-      PLANNU_WEB_CLIENT_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?set it in infra/.env}
-      GOOGLE_IDP_ENABLED: ${GOOGLE_IDP_ENABLED:-false}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}
-      SMTP_HOST: mailpit
-      SMTP_PORT: "1025"
-    volumes:
-      - ./keycloak/realm-plannu.json:/opt/keycloak/data/import/realm-plannu.json:ro
-```
-
-Add a `mailpit` service (`axllent/mailpit`, UI on 8025) on the same network. Add the new vars to `infra/.env.example`.
+`infra/docker-compose.yml` builds `Dockerfile` (Keycloak 26.8.3 plus the extension jar, downloaded from Maven Central and pinned by checksum, never committed: it is under the Elastic License 2.0), starts with `--import-realm`, passes the variables above and adds Mailpit (every e-mail at http://localhost:8025). `KC_SPI_AUTHENTICATOR__EXT_MAGIC_FORM__CREATE_DEFAULT_FLOW=false` stops the extension from adding its own flow, since the realm brings `plannu browser`.
 
 ## Important behaviours
 
