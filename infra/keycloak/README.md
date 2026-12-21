@@ -7,7 +7,7 @@
 - Realm `plannu`, default locale `pt-BR`, `en` available.
 - Passwordless: the browser flow `plannu browser` is existing session, then Google (`kc_idp_hint=google`), then the e-mail link form (`ext-magic-form` from `io.phasetwo.keycloak:keycloak-magic-link`). The form creates the account on first use and redeeming the link marks the e-mail verified. Each link works once and lasts 24 hours (config `plannu magic link`; the extension's default would let a link be reused). There is no password form, no self registration page and no reset password.
 - First and last name are optional in the user profile: a passwordless sign-up only knows the e-mail.
-- Email is the username, email verification on, remember me on.
+- Email is the username, remember me on. `verifyEmail` is off: the e-mail link already proves the address and Google's address is trusted, so a separate verification e-mail would only add a step (it used to block a Google login linked to an account first created by an unclicked e-mail link).
 - Brute force protection: temporary lockout after 5 failures (wait grows by 60 s up to 15 min), no permanent lockout (avoids locking someone out on purpose).
 - Password policy (kept for admin-created accounts only): min 10 characters, not equal to username/email, last 3 passwords remembered (per NIST 800-63B).
 - Tokens: access token 5 min; SSO session idle 7 days, max 30 days (30/90 with "remember me"); refresh tokens rotate (`revokeRefreshToken`) so a stolen one is single use.
