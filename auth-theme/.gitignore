@@ -1,0 +1,9 @@
+node_modules
+# Vite and Keycloakify build output
+dist
+dist_keycloak
+build
+storybook-static
+# Temporary Maven shim written by scripts/build-theme.mjs
+.mvn-shim
+*.log

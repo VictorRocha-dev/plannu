@@ -1,0 +1,10 @@
+/* The web app's stylesheet (Tailwind 4 import, light and dark tokens, @theme aliases) is the single source of the design tokens. */
+@import "../../web/src/app/globals.css";
+@import "@fontsource-variable/figtree";
+
+/* Tailwind only scans this project by default: also scan the web files this theme imports. */
+@source "../../web/src/components";
+
+:root {
+  --font-figtree: "Figtree Variable";
+}
