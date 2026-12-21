@@ -98,7 +98,7 @@ public class InvoiceService {
 		return new CardCycle(card.closingDay(), card.dueDay());
 	}
 
-	private List<InvoiceResponse> invoicesOf(CardRef card, LocalDate today) {
+	public List<InvoiceResponse> invoicesOf(CardRef card, LocalDate today) {
 		CardCycle cycle = cycle(card);
 		List<Object[]> rows = transactions.invoiceTotals(card.id(), TransactionType.INVOICE_PAYMENT);
 		// A partially paid (or overpaid) invoice carries the difference into the next one ("saldo anterior").

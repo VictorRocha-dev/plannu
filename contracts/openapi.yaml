@@ -2076,6 +2076,540 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+  /reports/tags:
+    get:
+      tags:
+      - Reports
+      summary: "Tags: expenses and incomes of a month by tag"
+      description: A transaction with two tags counts in both; untagged ones are left
+        out (see sharedTags).
+      operationId: tags
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: basis
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PURCHASE
+          description: "The date card items count on. Account items always count on\
+            \ their own date. INVOICE: the day the invoice is due; PURCHASE: the day\
+            \ of the purchase; INSTALLMENT: the date of each installment."
+          enum:
+          - INVOICE
+          - PURCHASE
+          - INSTALLMENT
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/overview/pending:
+    get:
+      tags:
+      - Overview
+      summary: A pagar (EXPENSE) and A receber (INCOME)
+      description: "Unpaid account items and, for expenses, card invoices still owing:\
+        \ everything overdue plus what is due in the next three months. Oldest first."
+      operationId: pending
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          default: EXPENSE
+          enum:
+          - EXPENSE
+          - INCOME
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/overview/month-totals:
+    get:
+      tags:
+      - Overview
+      summary: Receita mensal and Despesa mensal
+      operationId: monthTotals
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/overview/category-totals:
+    get:
+      tags:
+      - Overview
+      summary: Totals by category in a period ("Maiores gastos")
+      description: "One kind; card items count on the date the basis says. Biggest\
+        \ sum first (expenses are negative). Subcategories are not rolled into their\
+        \ parent: that is the client's choice."
+      operationId: categoryTotals
+      parameters:
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          default: EXPENSE
+          enum:
+          - EXPENSE
+          - INCOME
+      - name: basis
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PURCHASE
+          description: "The date card items count on. Account items always count on\
+            \ their own date. INVOICE: the day the invoice is due; PURCHASE: the day\
+            \ of the purchase; INSTALLMENT: the date of each installment."
+          enum:
+          - INVOICE
+          - PURCHASE
+          - INSTALLMENT
+      - name: accountIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: cardIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: tagIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/overview/category-expenses:
+    get:
+      tags:
+      - Overview
+      summary: The month's expenses in some categories (the sheet behind a "Maiores
+        gastos" slice)
+      description: Card purchases by purchase date; newest first. uncategorized adds
+        the ones with no category.
+      operationId: categoryExpenses
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: categoryIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: uncategorized
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/comparison:
+    get:
+      tags:
+      - Reports
+      summary: "Comparar meses: the categories of a month against another month or\
+        \ the recent average"
+      description: "Compares second with first (any month, before or after) or with\
+        \ the mean of the six months before it (first = average). While one of the\
+        \ months is the current one, both stop at today's day (day) unless wholeMonth."
+      operationId: comparison
+      parameters:
+      - name: first
+        in: query
+        description: "YYYY-MM, or \"average\""
+        required: true
+        schema:
+          type: string
+        example: 2026-11
+      - name: second
+        in: query
+        description: "YYYY-MM, different from first"
+        required: true
+        schema:
+          type: string
+        example: 2026-12
+      - name: basis
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PURCHASE
+          description: "The date card items count on. Account items always count on\
+            \ their own date. INVOICE: the day the invoice is due; PURCHASE: the day\
+            \ of the purchase; INSTALLMENT: the date of each installment."
+          enum:
+          - INVOICE
+          - PURCHASE
+          - INSTALLMENT
+      - name: wholeMonth
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/commitments:
+    get:
+      tags:
+      - Reports
+      summary: "Compromissos: installments and fixed expenses already entered, 12\
+        \ months from the month"
+      description: "Card items count in the month of their invoice, account items\
+        \ on their date. The months sum everything; the plans and fixed expenses list\
+        \ only what is not settled yet."
+      operationId: commitments
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/categories:
+    get:
+      tags:
+      - Reports
+      summary: "Categorias: expenses and incomes of a month by category"
+      description: "Main categories biggest first, subcategories inside (the main\
+        \ category's own items last), each with the transactions behind it. Unpaid\
+        \ items count; transfers, adjustments and invoice payments do not."
+      operationId: categories
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: basis
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PURCHASE
+          description: "The date card items count on. Account items always count on\
+            \ their own date. INVOICE: the day the invoice is due; PURCHASE: the day\
+            \ of the purchase; INSTALLMENT: the date of each installment."
+          enum:
+          - INVOICE
+          - PURCHASE
+          - INSTALLMENT
+      - name: categoryIds
+        in: query
+        description: "Exact categories: a main category stands for its own items only"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: accountIds
+        in: query
+        description: "Accounts; with cardIds, an item of either counts"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: cardIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: paid
+        in: query
+        description: "true: only paid; false: only pending; omitted: both"
+        required: false
+        schema:
+          type: boolean
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/categories/series:
+    get:
+      tags:
+      - Reports
+      summary: "Categorias, as lines: each category's total in each period"
+      description: "The same groups and order as /reports/categories, with one value\
+        \ per period. The period can be DAILY, WEEKLY or MONTHLY (the 12 months ending\
+        \ in month); CUMULATIVE is for the cash flow only."
+      operationId: series
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DAILY
+          description: "How a month is cut into the rows of a report: days, Monday\
+            \ to Sunday weeks, the 12 months ending in it, or the whole month as a\
+            \ single row."
+          enum:
+          - DAILY
+          - WEEKLY
+          - MONTHLY
+          - CUMULATIVE
+      - name: basis
+        in: query
+        required: false
+        schema:
+          type: string
+          default: PURCHASE
+          description: "The date card items count on. Account items always count on\
+            \ their own date. INVOICE: the day the invoice is due; PURCHASE: the day\
+            \ of the purchase; INSTALLMENT: the date of each installment."
+          enum:
+          - INVOICE
+          - PURCHASE
+          - INSTALLMENT
+      - name: categoryIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: accountIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: cardIds
+        in: query
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+      - name: paid
+        in: query
+        required: false
+        schema:
+          type: boolean
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reports/cash-flow:
+    get:
+      tags:
+      - Reports
+      summary: "Fluxo de caixa: money in, money out, result and balance per period"
+      description: "Over all accounts, or over one (accountId, whose transfers are\
+        \ money in or out). Card purchases count when their invoice is paid. includeUnpaid\
+        \ adds pending items on their date and open invoices on their due date."
+      operationId: cashFlow
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM; the current month when omitted
+        required: false
+        schema:
+          type: string
+        example: 2026-12
+      - name: period
+        in: query
+        required: false
+        schema:
+          type: string
+          default: WEEKLY
+          description: "How a month is cut into the rows of a report: days, Monday\
+            \ to Sunday weeks, the 12 months ending in it, or the whole month as a\
+            \ single row."
+          enum:
+          - DAILY
+          - WEEKLY
+          - MONTHLY
+          - CUMULATIVE
+      - name: accountId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: includeUnpaid
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such account in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid parameter; field errors under "errors"
+          content:
+            application/problem+json: {}
   /me:
     get:
       tags:
@@ -2101,6 +2635,56 @@ paths:
           description: The user is not a member of the workspace in X-Workspace-Id
           content:
             application/problem+json: {}
+  /export/transactions:
+    get:
+      tags:
+      - Export
+      summary: "Exportar lançamentos: every transaction as CSV"
+      description: "Excel-friendly: UTF-8 with BOM, semicolon separator, comma decimals,\
+        \ CRLF lines, oldest first."
+      operationId: transactions
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: plannu-lancamentos.csv
+          content:
+            text/csv:
+              schema:
+                type: string
+  /export/data:
+    get:
+      tags:
+      - Export
+      summary: "Exportar meus dados: a ZIP with every table of the workspace and its\
+        \ attachments"
+      description: "dados/{table}.json (snake_case columns, money in cents, expenses\
+        \ negative), anexos/{transaction id}/{attachment id}-{name} and LEIA-ME.txt."
+      operationId: data
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: plannu-meus-dados-YYYY-MM-DD.zip
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
   /cards/{id}/invoices:
     get:
       tags:
