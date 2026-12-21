@@ -5,7 +5,7 @@
 ## What it sets
 
 - Realm `plannu`, default locale `pt-BR`, `en` available.
-- Passwordless: the browser flow `plannu browser` is existing session, then Google (`kc_idp_hint=google`), then the e-mail link form (`ext-magic-form` from `io.phasetwo.keycloak:keycloak-magic-link`). The form creates the account on first use and redeeming the link marks the e-mail verified. There is no password form, no self registration page and no reset password.
+- Passwordless: the browser flow `plannu browser` is existing session, then Google (`kc_idp_hint=google`), then the e-mail link form (`ext-magic-form` from `io.phasetwo.keycloak:keycloak-magic-link`). The form creates the account on first use and redeeming the link marks the e-mail verified. Each link works once and lasts 24 hours (config `plannu magic link`; the extension's default would let a link be reused). There is no password form, no self registration page and no reset password.
 - First and last name are optional in the user profile: a passwordless sign-up only knows the e-mail.
 - Email is the username, email verification on, remember me on.
 - Brute force protection: temporary lockout after 5 failures (wait grows by 60 s up to 15 min), no permanent lockout (avoids locking someone out on purpose).
@@ -17,7 +17,7 @@
   - Both have an audience mapper adding `aud: plannu-api` to the access token. `email` and `name` come from the default `email` and `profile` scopes (their mappers write to the access token).
 - Identity provider `google` (alias used by `kc_idp_hint=google`), `trustEmail` on, first broker login flow `plannu first broker login`: create the user if the email is new, otherwise auto-link to the existing account with the same email (no password prompt). Risk: auto-link is safe only because a local account can log in only after proving the e-mail (the link); do not add a password login without e-mail verification.
 - SMTP: no auth, no TLS, meant for Mailpit.
-- `loginTheme` is unset (Keycloak default). When the Keycloakify theme exists, deploy its jar to `/opt/keycloak/providers` and set Realm settings > Themes > Login theme = `plannu` (then re-export), or add `"loginTheme": "plannu"` to the JSON for a fresh realm.
+- Login and e-mail theme `plannu`, from `auth-theme/` (Keycloakify). The image copies its jar, so build it before `docker compose up --build`.
 
 ## Environment variables
 

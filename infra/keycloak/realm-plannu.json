@@ -262,7 +262,8 @@
           "authenticatorFlow": false,
           "requirement": "REQUIRED",
           "priority": 10,
-          "userSetupAllowed": false
+          "userSetupAllowed": false,
+          "authenticatorConfig": "plannu magic link"
         }
       ]
     }
@@ -280,5 +281,19 @@
         }
       }
     ]
-  }
+  },
+  "loginTheme": "plannu",
+  "emailTheme": "plannu",
+  "authenticatorConfig": [
+    {
+      "alias": "plannu magic link",
+      "config": {
+        "ext-magic-create-nonexistent-user": "true",
+        "ext-magic-update-profile-action": "false",
+        "ext-magic-update-password-action": "false",
+        "ext-magic-allow-token-reuse": "false",
+        "ext-magic-token-life-span": "86400"
+      }
+    }
+  ]
 }

@@ -8,3 +8,7 @@ ADD --chown=keycloak:keycloak \
     --checksum=sha256:4cce00336a0ea3ba31a946a1d81b03d43723a926e15f2b2786017b2f690f6a47 \
     https://repo1.maven.org/maven2/io/phasetwo/keycloak/keycloak-magic-link/0.104/keycloak-magic-link-0.104.jar \
     /opt/keycloak/providers/keycloak-magic-link.jar
+
+# The Plannu login and e-mail theme, built from auth-theme/ (npm run build-keycloak-theme) and passed in by
+# docker-compose.yml as the `theme` build context.
+COPY --from=theme --chown=keycloak:keycloak plannu-login-theme.jar /opt/keycloak/providers/plannu-login-theme.jar

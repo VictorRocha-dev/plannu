@@ -23,7 +23,11 @@ services:
       retries: 20
 
   keycloak:
-    build: ./keycloak
+    build:
+      context: ./keycloak
+      # Build the theme first: npm --prefix ../auth-theme run build-keycloak-theme
+      additional_contexts:
+        theme: ../auth-theme/dist_keycloak
     image: plannu-keycloak:26.8.3
     # The realm is imported on first start only; to apply changes to realm-plannu.json, delete the realm first.
     command: ["start-dev", "--http-port=8180", "--import-realm"]
