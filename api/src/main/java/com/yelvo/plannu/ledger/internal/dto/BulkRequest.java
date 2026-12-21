@@ -12,7 +12,9 @@ public record BulkRequest(
 	@NotNull(message = ValidationMessages.INVALID_INPUT) @Size(max = 5000, message = ValidationMessages.INVALID_INPUT)
 	List<UUID> ids,
 	@NotNull(message = ValidationMessages.INVALID_INPUT) Operation operation,
-	@Schema(description = "SET_CATEGORY only: the new category; null removes it.", nullable = true) UUID categoryId) {
+	@Schema(description = "SET_CATEGORY only: the new category; null removes it.", nullable = true) UUID categoryId,
+	@Schema(description = "SET_BUDGET only: \"free\" or the id of a budget part; null takes the expenses out of the budget.",
+		nullable = true) String budget) {
 
 	public enum Operation {
 		/** Account rows only: card items are paid through their invoice and are skipped. */
@@ -20,8 +22,9 @@ public record BulkRequest(
 		UNPAID,
 		DELETE,
 		/** Expenses and incomes only. */
-		SET_CATEGORY
-		// TODO(phase 4, budgets): SET_BUDGET.
+		SET_CATEGORY,
+		/** Expenses only. */
+		SET_BUDGET
 	}
 
 }

@@ -90,7 +90,8 @@ public class CategoryService implements SystemCategories, CategoryLookup {
 				throw ProblemException.invalid("moveTo", "Categoria de destino não encontrada.");
 			}
 		}
-		// TODO(phase 4, budgets): drop the budget lines of the category with it.
+		// The budget is split into parts and an expense picks its part: no budget line points at a category, so what
+		// moves with the transactions is their place in the budget.
 		usage.reassign(id, moveTo);
 		categories.delete(category);
 	}

@@ -5,6 +5,7 @@ import com.yelvo.plannu.ledger.internal.dto.AdjustmentResponse;
 import com.yelvo.plannu.ledger.internal.dto.BulkRequest;
 import com.yelvo.plannu.ledger.internal.dto.BulkResponse;
 import com.yelvo.plannu.ledger.internal.dto.CreateTransactionRequest;
+import com.yelvo.plannu.ledger.internal.dto.DailyBalanceResponse;
 import com.yelvo.plannu.ledger.internal.dto.EntryKind;
 import com.yelvo.plannu.ledger.internal.dto.InvoicePaymentRequest;
 import com.yelvo.plannu.ledger.internal.dto.PaidRequest;
@@ -15,6 +16,8 @@ import com.yelvo.plannu.ledger.internal.dto.TransactionListResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionPatchRequest;
 import com.yelvo.plannu.ledger.internal.dto.TransactionResponse;
 import com.yelvo.plannu.ledger.internal.services.BalanceService;
+import com.yelvo.plannu.ledger.internal.services.BudgetTransactionService;
+import com.yelvo.plannu.ledger.internal.services.DailyBalanceService;
 import com.yelvo.plannu.ledger.internal.services.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -50,10 +53,15 @@ class TransactionController {
 
 	private final TransactionService transactions;
 	private final BalanceService balances;
+	private final BudgetTransactionService budgetTransactions;
+	private final DailyBalanceService dailyBalances;
 
-	TransactionController(TransactionService transactions, BalanceService balances) {
+	TransactionController(TransactionService transactions, BalanceService balances,
+			BudgetTransactionService budgetTransactions, DailyBalanceService dailyBalances) {
 		this.transactions = transactions;
 		this.balances = balances;
+		this.budgetTransactions = budgetTransactions;
+		this.dailyBalances = dailyBalances;
 	}
 
 	@GetMapping
@@ -72,6 +80,28 @@ class TransactionController {
 			@RequestParam(required = false) String search) {
 		return transactions.list(new TransactionFilter(start, end, orEmpty(accountIds), orEmpty(cardIds), orEmpty(kinds),
 			orEmpty(categoryIds), orEmpty(tagIds), search));
+	}
+
+	@GetMapping("/budget-place")
+	@Operation(summary = "Transactions behind one place of the budget in a month",
+		description = "Newest first. The place is \"free\", \"none\" (expenses in no part) or the id of a part; a part "
+			+ "for saving also lists what went into the reserve. Empty without a budget.")
+	@ApiResponse(responseCode = "404", description = "No such budget part in the workspace",
+		content = @Content(mediaType = "application/problem+json"))
+	List<TransactionResponse> budgetPlace(
+			@RequestParam @Parameter(description = "YYYY-MM", example = "2026-12") String month,
+			@RequestParam String place) {
+		return budgetTransactions.list(month, place);
+	}
+
+	@GetMapping("/daily-balances")
+	@Operation(summary = "Balance at the end of each day of a period",
+		description = "The same rule as the Saldo Geral: active accounts included in the total, paid rows only. "
+			+ "Card purchases count when their invoice is paid. At most one year.")
+	List<DailyBalanceResponse> dailyBalances(
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end) {
+		return dailyBalances.balances(start, end);
 	}
 
 	@GetMapping("/{id}")
@@ -149,7 +179,8 @@ class TransactionController {
 	@PostMapping("/bulk")
 	@Operation(summary = "Act on many transactions at once",
 		description = "Mark paid or unpaid (account rows only; card items are skipped), delete, or set the category "
-			+ "(expenses and incomes only). Unknown ids are ignored, except for DELETE (404).")
+			+ "(expenses and incomes only) or the place in the budget (expenses only). Unknown ids are ignored, except for "
+			+ "DELETE (404).")
 	BulkResponse bulk(@Valid @RequestBody BulkRequest request) {
 		return transactions.bulk(request);
 	}

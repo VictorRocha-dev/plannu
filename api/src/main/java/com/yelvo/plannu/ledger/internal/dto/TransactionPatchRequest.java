@@ -17,7 +17,7 @@ import tools.jackson.databind.JsonNode;
  * clears the value. A Java null cannot tell the two apart, so these three keep the JSON node: null is absent,
  * a NullNode is an explicit null.
  */
-@Schema(description = "Partial change: absent fields stay as they are; null clears categoryId, toAccountId and notes. "
+@Schema(description = "Partial change: absent fields stay as they are; null clears categoryId, toAccountId, notes and budget. "
 	+ "Send accountId or cardId to move the transaction to another origin.")
 public record TransactionPatchRequest(
 	@Size(max = 500, message = ValidationMessages.INVALID_INPUT) String description,
@@ -31,6 +31,8 @@ public record TransactionPatchRequest(
 	@Schema(nullable = true, type = "string", format = "uuid") JsonNode toAccountId,
 	@Schema(nullable = true, type = "string", format = "uuid") JsonNode categoryId,
 	@Schema(nullable = true, type = "string", maxLength = 5000) JsonNode notes,
+	@Schema(description = "Expenses only (ignored for the other types): \"free\", the id of a budget part, or null for "
+		+ "no part.", nullable = true, type = "string") JsonNode budget,
 	@Size(max = 200, message = ValidationMessages.INVALID_INPUT) List<UUID> tagIds,
 	@Size(max = 50, message = ValidationMessages.INVALID_INPUT) List<@Size(max = 60, message = ValidationMessages.INVALID_INPUT) String> newTags,
 	@Schema(description = "Card only: the invoice (YYYY-MM) of the chosen occurrence.", example = "2027-01")
@@ -56,6 +58,17 @@ public record TransactionPatchRequest(
 		}
 		if (!node.isString() || node.asString().length() > 5000) {
 			throw ProblemException.invalid(field, ValidationMessages.INVALID_INPUT);
+		}
+		return node.asString();
+	}
+
+	/** The text of the budget field: null when the JSON said null. */
+	public static String place(JsonNode node) {
+		if (node.isNull()) {
+			return null;
+		}
+		if (!node.isString()) {
+			throw ProblemException.invalid("budget", ValidationMessages.INVALID_INPUT);
 		}
 		return node.asString();
 	}

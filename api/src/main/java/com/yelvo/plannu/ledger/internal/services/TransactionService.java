@@ -19,6 +19,7 @@ import com.yelvo.plannu.ledger.internal.dto.TransactionListResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionPatchRequest;
 import com.yelvo.plannu.ledger.internal.dto.TransactionResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionTotals;
+import com.yelvo.plannu.ledger.internal.entities.BudgetRule;
 import com.yelvo.plannu.ledger.internal.entities.Transaction;
 import com.yelvo.plannu.ledger.internal.entities.TransactionTag;
 import com.yelvo.plannu.ledger.internal.entities.TransactionType;
@@ -29,6 +30,8 @@ import com.yelvo.plannu.ledger.internal.rules.CardCycle;
 import com.yelvo.plannu.ledger.internal.rules.Installments;
 import com.yelvo.plannu.ledger.internal.rules.Invoices;
 import com.yelvo.plannu.ledger.internal.rules.Periodicity;
+import com.yelvo.plannu.planning.BudgetPartLookup;
+import com.yelvo.plannu.planning.BudgetPlace;
 import com.yelvo.plannu.shared.web.ProblemException;
 import com.yelvo.plannu.shared.web.ValidationMessages;
 import java.time.Clock;
@@ -46,7 +49,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates, edits and removes transactions: port of createTransaction, updateTransaction, deleteTransaction, setPaid,
- * bulkTransactions and the drawer functions of the old mutations.ts and transactions-repo.ts.
+ * bulkTransactions and the drawer functions of the old mutations.ts and transactions-repo.ts, including the place of
+ * an expense in the budget.
  */
 @Service
 @Transactional
@@ -59,18 +63,20 @@ public class TransactionService {
 	private final AccountDirectory accounts;
 	private final CategoryLookup categories;
 	private final TagLookup tags;
+	private final BudgetPartLookup budgetParts;
 	private final AttachmentService attachments;
 	private final TransactionAssembler assembler;
 	private final Clock clock;
 
 	TransactionService(TransactionRepository transactions, TransactionTagRepository transactionTags,
-			AccountDirectory accounts, CategoryLookup categories, TagLookup tags, AttachmentService attachments,
-			TransactionAssembler assembler, Clock clock) {
+			AccountDirectory accounts, CategoryLookup categories, TagLookup tags, BudgetPartLookup budgetParts,
+			AttachmentService attachments, TransactionAssembler assembler, Clock clock) {
 		this.transactions = transactions;
 		this.transactionTags = transactionTags;
 		this.accounts = accounts;
 		this.categories = categories;
 		this.tags = tags;
+		this.budgetParts = budgetParts;
 		this.attachments = attachments;
 		this.assembler = assembler;
 		this.clock = clock;
@@ -144,6 +150,8 @@ public class TransactionService {
 			: in.invoiceMonth() != null ? YearMonth.parse(in.invoiceMonth()) : dateInvoice;
 		long invoiceShift = dateInvoice == null ? 0 : ChronoUnit.MONTHS.between(dateInvoice, firstInvoice);
 		List<UUID> tagIds = tags.resolve(orEmpty(in.tagIds()), orEmpty(in.newTags()));
+		// Only an expense counts in the budget; the other kinds ignore the field.
+		BudgetPlace place = in.kind() == EntryKind.EXPENSE ? resolvePlace(in.budget()) : null;
 		LocalDate today = LocalDate.now(clock);
 
 		List<Transaction> created = new ArrayList<>(count);
@@ -161,6 +169,7 @@ public class TransactionService {
 			t.toAccountId = in.kind() == EntryKind.TRANSFER ? in.toAccountId() : null;
 			t.cardId = in.cardId();
 			t.categoryId = in.categoryId();
+			t.placeInBudget(place);
 			t.notes = blankToNull(in.notes());
 			t.seriesId = series;
 			t.seriesKind = repeat.mode() == RepeatMode.NONE ? null : SeriesKind.valueOf(repeat.mode().name());
@@ -231,6 +240,9 @@ public class TransactionService {
 		boolean setCategory = patch.categoryId() != null;
 		UUID category = setCategory ? TransactionPatchRequest.uuid(patch.categoryId(), "categoryId") : null;
 		requireCategory(category);
+		// Only an expense counts in the budget; the other types ignore the field.
+		boolean setBudget = patch.budget() != null && current.type == TransactionType.EXPENSE;
+		BudgetPlace place = setBudget ? resolvePlace(TransactionPatchRequest.place(patch.budget())) : null;
 		boolean setNotes = patch.notes() != null;
 		String notes = setNotes ? blankToNull(TransactionPatchRequest.text(patch.notes(), "notes")) : null;
 		List<UUID> tagIds = patch.tagIds() != null || patch.newTags() != null
@@ -254,6 +266,9 @@ public class TransactionService {
 			}
 			if (setCategory) {
 				target.categoryId = category;
+			}
+			if (setBudget) {
+				target.placeInBudget(place);
 			}
 			if (setNotes) {
 				target.notes = notes;
@@ -324,6 +339,11 @@ public class TransactionService {
 				requireCategory(request.categoryId());
 				transactions.setCategory(ids, request.categoryId(), List.of(TransactionType.EXPENSE, TransactionType.INCOME));
 			}
+			case SET_BUDGET -> {
+				BudgetPlace place = resolvePlace(request.budget());
+				BudgetRule rule = place == null ? null : place.free() ? BudgetRule.FREE : BudgetRule.PART;
+				transactions.setBudget(ids, rule, place == null ? null : place.partId(), TransactionType.EXPENSE);
+			}
 			case DELETE -> remove(ids.stream().map(this::find).toList());
 		}
 		return new BulkResponse(request.ids().size());
@@ -342,6 +362,8 @@ public class TransactionService {
 		copy.cardId = row.cardId;
 		copy.invoiceMonth = row.invoiceMonth;
 		copy.categoryId = row.categoryId;
+		copy.budgetRule = row.budgetRule;
+		copy.budgetPartId = row.budgetPartId;
 		copy.notes = row.notes;
 		transactions.save(copy);
 		link(copy.id, transactionTags.findForTransactions(List.of(id)).stream().map(l -> l.id.tagId()).toList());
@@ -406,6 +428,24 @@ public class TransactionService {
 		if (id != null && !categories.exists(id)) {
 			throw ProblemException.invalid("categoryId", "Categoria não encontrada.");
 		}
+	}
+
+	/** The place named by "free" or a part id; null for no place. A part must exist in the workspace. */
+	private BudgetPlace resolvePlace(String text) {
+		if (text == null) {
+			return null;
+		}
+		BudgetPlace place;
+		try {
+			place = BudgetPlace.parse(text);
+		}
+		catch (IllegalArgumentException e) {
+			throw ProblemException.invalid("budget", ValidationMessages.INVALID_INPUT);
+		}
+		if (!place.free() && budgetParts.find(place.partId()).isEmpty()) {
+			throw ProblemException.invalid("budget", "Parte do orçamento não encontrada.");
+		}
+		return place;
 	}
 
 	private static <T> List<T> orEmpty(List<T> list) {

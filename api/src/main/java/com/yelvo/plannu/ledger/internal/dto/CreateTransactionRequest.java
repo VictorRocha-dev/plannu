@@ -28,6 +28,9 @@ public record CreateTransactionRequest(
 	@Schema(nullable = true) UUID cardId,
 	@Schema(description = "Transfers only.", nullable = true) UUID toAccountId,
 	@Schema(nullable = true) UUID categoryId,
+	@Schema(description = "Expenses only (ignored for the other kinds): where it counts in the budget, \"free\" or the id "
+		+ "of a part. In a series, every occurrence. Null = in no part.", nullable = true)
+	String budget,
 	@Size(max = 5000, message = ValidationMessages.INVALID_INPUT) String notes,
 	@Size(max = 200, message = ValidationMessages.INVALID_INPUT) List<UUID> tagIds,
 	@Schema(description = "Tags typed in the form: an existing one (any case) is reused, the others are created.")

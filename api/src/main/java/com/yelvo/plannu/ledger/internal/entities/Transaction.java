@@ -2,6 +2,9 @@ package com.yelvo.plannu.ledger.internal.entities;
 
 import com.yelvo.plannu.ledger.internal.dto.SeriesKind;
 import com.yelvo.plannu.ledger.internal.rules.Periodicity;
+import com.yelvo.plannu.planning.BudgetPlace;
+import com.yelvo.plannu.planning.ReserveKind;
+import com.yelvo.plannu.planning.WithdrawReason;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -66,6 +69,20 @@ public class Transaction {
 
 	public Integer installmentTotal;
 
+	/** Where an expense counts in the budget; null (with no part) = in no part. */
+	@Enumerated(EnumType.STRING)
+	public BudgetRule budgetRule;
+
+	public UUID budgetPartId;
+
+	/** Set on the moves made on the reserve page and on the yield posted to a reserve account. */
+	@Enumerated(EnumType.STRING)
+	public ReserveKind reserveKind;
+
+	/** Why a withdrawal left the reserve. */
+	@Enumerated(EnumType.STRING)
+	public WithdrawReason reserveReason;
+
 	public Instant createdAt = Instant.now();
 
 	protected Transaction() {
@@ -77,6 +94,16 @@ public class Transaction {
 		this.amountCents = amountCents;
 		this.date = date;
 		this.purchaseDate = date;
+	}
+
+	/** The place in the budget, or null when the transaction is in no part. */
+	public BudgetPlace budgetPlace() {
+		return budgetRule == null ? null : budgetRule == BudgetRule.FREE ? BudgetPlace.FREE : BudgetPlace.part(budgetPartId);
+	}
+
+	public void placeInBudget(BudgetPlace place) {
+		budgetRule = place == null ? null : place.free() ? BudgetRule.FREE : BudgetRule.PART;
+		budgetPartId = place == null || place.free() ? null : place.partId();
 	}
 
 }

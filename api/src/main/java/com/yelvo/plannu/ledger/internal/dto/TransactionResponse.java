@@ -15,5 +15,7 @@ public record TransactionResponse(UUID id, TransactionType type, String descript
 		@Schema(nullable = true) UUID categoryId, @Schema(nullable = true) String notes,
 		@Schema(nullable = true) UUID seriesId, @Schema(nullable = true) SeriesKind seriesKind,
 		@Schema(nullable = true) Periodicity periodicity, @Schema(nullable = true) Integer installmentNumber,
-		@Schema(nullable = true) Integer installmentTotal, List<UUID> tagIds, long attachmentCount) {
+		@Schema(nullable = true) Integer installmentTotal, List<UUID> tagIds, long attachmentCount,
+		@Schema(description = "Expenses only: where it counts in the budget, \"free\" or the id of a part.", nullable = true)
+		String budget) {
 }

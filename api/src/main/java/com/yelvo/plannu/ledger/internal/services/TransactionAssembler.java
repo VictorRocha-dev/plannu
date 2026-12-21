@@ -43,7 +43,8 @@ class TransactionAssembler {
 		return rows.stream().map(t -> new TransactionResponse(t.id, t.type, t.description, t.amountCents, t.date,
 			t.purchaseDate, t.paid, t.accountId, t.toAccountId, t.cardId, t.invoiceMonth, t.categoryId, t.notes,
 			t.seriesId, t.seriesKind, t.periodicity, t.installmentNumber, t.installmentTotal,
-			tagsByTransaction.getOrDefault(t.id, List.of()), counts.getOrDefault(t.id, 0L))).toList();
+			tagsByTransaction.getOrDefault(t.id, List.of()), counts.getOrDefault(t.id, 0L),
+			t.budgetPlace() == null ? null : t.budgetPlace().text())).toList();
 	}
 
 	TransactionResponse assemble(Transaction row) {

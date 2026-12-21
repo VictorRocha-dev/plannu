@@ -150,12 +150,132 @@ paths:
             application/problem+json: {}
         "204":
           description: No Content
+  /reserve:
+    get:
+      tags:
+      - Reserve
+      summary: Get the emergency reserve
+      description: "The plan, the linked accounts with their balances, what is saved\
+        \ and the estimated yield not posted yet."
+      operationId: get_1
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: The workspace has no reserve yet
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Reserve
+      summary: Create the reserve or change its plan
+      description: Linking other accounts restarts the yield estimate from today.
+      operationId: save
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReserveRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Reserve
+      summary: Delete the reserve
+      description: The transactions stay as they were.
+      operationId: delete_1
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /preferences:
+    get:
+      tags:
+      - Preferences
+      summary: Get the display preferences
+      description: Newest first and no daily balance until saved.
+      operationId: get_2
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Preferences
+      summary: Save the display preferences
+      operationId: save_1
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferencesRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
   /categories/{id}:
     get:
       tags:
       - Categories
       summary: Get a category
-      operationId: get_1
+      operationId: get_3
       parameters:
       - name: id
         in: path
@@ -226,7 +346,7 @@ paths:
       summary: Delete a category
       description: Its subcategories become main categories; its transactions move
         to moveTo or lose the category.
-      operationId: delete_1
+      operationId: delete_2
       parameters:
       - name: id
         in: path
@@ -309,7 +429,7 @@ paths:
       - Cards
       summary: Get a credit card
       description: Archived or not.
-      operationId: get_2
+      operationId: get_4
       parameters:
       - name: id
         in: path
@@ -404,13 +524,293 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+  /budget:
+    get:
+      tags:
+      - Budget
+      summary: Get the plan of the budget
+      description: "The amount to organize in a month and its parts, in order."
+      operationId: plan
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: The workspace has no budget yet
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Budget
+      summary: Create the budget or replace its plan
+      description: "Closed months keep the values they had; the current and the next\
+        \ months follow the new plan. Parts left out are deleted and their expenses\
+        \ stay, in no part."
+      operationId: save_2
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Budget
+      summary: Delete the budget
+      description: "The expenses stay, in no part. Nothing happens without a budget."
+      operationId: delete_3
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /budget/months/{month}:
+    get:
+      tags:
+      - Budget
+      summary: Planned against spent in a month
+      description: "Per part and in \"Livre\". Expenses count in the month of their\
+        \ date; bill payments, transfers, adjustments and moves of the reserve are\
+        \ not spending."
+      operationId: month
+      parameters:
+      - name: month
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: The workspace has no budget yet
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    put:
+      tags:
+      - Budget
+      summary: Set values for one month only
+      description: A part left out of amounts keeps the amount of the plan.
+      operationId: saveMonth
+      parameters:
+      - name: month
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BudgetMonthRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Budget
+      summary: Take a month back to the plan
+      operationId: resetMonth
+      parameters:
+      - name: month
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /appointments/{id}:
+    put:
+      tags:
+      - Agenda
+      summary: Replace an appointment
+      description: Changes the whole series. A single appointment carries its done
+        mark when it moves; a series keeps only the marks on dates it still has.
+      operationId: update_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentRequest"
+        required: true
+      responses:
+        "404":
+          description: No such appointment in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    delete:
+      tags:
+      - Agenda
+      summary: Delete an appointment
+      description: With all its occurrences.
+      operationId: delete_4
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such appointment in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /appointments/{id}/occurrences/{date}:
+    put:
+      tags:
+      - Agenda
+      summary: Mark one occurrence as done or pending again
+      description: The other dates of the series stay as they are. Marking twice is
+        not an error.
+      operationId: setDone
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: date
+        in: path
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoneRequest"
+        required: true
+      responses:
+        "404":
+          description: No such appointment in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
   /accounts/{id}:
     get:
       tags:
       - Accounts
       summary: Get an account
       description: Archived or not.
-      operationId: get_3
+      operationId: get_5
       parameters:
       - name: id
         in: path
@@ -449,7 +849,7 @@ paths:
       summary: Replace an account's data
       description: "Name, institution, kind, color and inclusion in the total. Archiving\
         \ and the opening balance are not touched."
-      operationId: update_3
+      operationId: update_4
       parameters:
       - name: id
         in: path
@@ -485,7 +885,7 @@ paths:
       - Accounts
       summary: Delete an account
       description: Cards it paid are left without a payment account.
-      operationId: delete_2
+      operationId: delete_5
       parameters:
       - name: id
         in: path
@@ -803,7 +1203,7 @@ paths:
       - Attachments
       summary: Remove files of a transaction
       description: Ids of another transaction are ignored.
-      operationId: delete_3
+      operationId: delete_6
       parameters:
       - name: id
         in: path
@@ -841,8 +1241,8 @@ paths:
       - Transactions
       summary: Act on many transactions at once
       description: "Mark paid or unpaid (account rows only; card items are skipped),\
-        \ delete, or set the category (expenses and incomes only). Unknown ids are\
-        \ ignored, except for DELETE (404)."
+        \ delete, or set the category (expenses and incomes only) or the place in\
+        \ the budget (expenses only). Unknown ids are ignored, except for DELETE (404)."
       operationId: bulk
       parameters:
       - name: X-Workspace-Id
@@ -948,6 +1348,135 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+  /reserve/yield:
+    post:
+      tags:
+      - Reserve
+      summary: Post the yield to a reserve account
+      description: "A balance adjustment dated yesterday: the account grows and the\
+        \ income of the month does not. The next estimate starts the day after."
+      operationId: postYield
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/YieldRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
+  /reserve/with-account:
+    post:
+      tags:
+      - Reserve
+      summary: Save the reserve with an account of its own
+      description: "Opens an account outside the Saldo Geral with what is already\
+        \ saved, and links it next to the accounts of the plan. Nothing is left behind\
+        \ when the plan is rejected."
+      operationId: saveWithAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReserveWithAccountRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the reserve
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReserveWithAccountResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reserve/moves:
+    post:
+      tags:
+      - Reserve
+      summary: Put money in the reserve or take it out
+      description: "A transfer when the other side is an account of the app, an income\
+        \ or an expense when it is not. A withdrawal cannot pass the balance of the\
+        \ chosen account."
+      operationId: move
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoveRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/MoveResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reserve/celebrations:
+    post:
+      tags:
+      - Reserve
+      summary: Mark a step as celebrated
+      description: The highest celebrated step never goes back.
+      operationId: celebrate
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CelebrationRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
   /categories:
     get:
       tags:
@@ -1116,6 +1645,72 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+  /appointments:
+    get:
+      tags:
+      - Agenda
+      summary: List the occurrences of a period
+      description: "Every occurrence between from and to (both included), by day and\
+        \ time, with its done mark. A repeating appointment appears once per occurrence.\
+        \ At most two years."
+      operationId: list_5
+      parameters:
+      - name: from
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+    post:
+      tags:
+      - Agenda
+      summary: Create an appointment
+      operationId: create_4
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentRequest"
+        required: true
+      responses:
+        "201":
+          description: Created; Location points at the new appointment
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AppointmentResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
   /accounts:
     get:
       tags:
@@ -1123,7 +1718,7 @@ paths:
       summary: List accounts
       description: "Active accounts by position and name; archived ones last, only\
         \ with includeArchived."
-      operationId: list_5
+      operationId: list_6
       parameters:
       - name: includeArchived
         in: query
@@ -1156,7 +1751,7 @@ paths:
       tags:
       - Accounts
       summary: Create an account
-      operationId: create_4
+      operationId: create_5
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1188,7 +1783,7 @@ paths:
       tags:
       - Transactions
       summary: Get a transaction with its place in its series
-      operationId: get_4
+      operationId: get_6
       parameters:
       - name: id
         in: path
@@ -1218,7 +1813,7 @@ paths:
       - Transactions
       summary: Delete a transaction
       description: scope as in the edit. Takes its attachments with it.
-      operationId: delete_4
+      operationId: delete_7
       parameters:
       - name: id
         in: path
@@ -1262,7 +1857,7 @@ paths:
       description: "scope ONE changes the row alone, FUTURE it and the next ones of\
         \ its series, ALL the whole series. Date, paid and invoice change the chosen\
         \ row only. Answers every row changed."
-      operationId: update_4
+      operationId: update_5
       parameters:
       - name: id
         in: path
@@ -1343,6 +1938,140 @@ paths:
           description: Card items are paid through their invoice
           content:
             application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/daily-balances:
+    get:
+      tags:
+      - Transactions
+      summary: Balance at the end of each day of a period
+      description: "The same rule as the Saldo Geral: active accounts included in\
+        \ the total, paid rows only. Card purchases count when their invoice is paid.\
+        \ At most one year."
+      operationId: dailyBalances
+      parameters:
+      - name: start
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: end
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /transactions/budget-place:
+    get:
+      tags:
+      - Transactions
+      summary: Transactions behind one place of the budget in a month
+      description: "Newest first. The place is \"free\", \"none\" (expenses in no\
+        \ part) or the id of a part; a part for saving also lists what went into the\
+        \ reserve. Empty without a budget."
+      operationId: budgetPlace
+      parameters:
+      - name: month
+        in: query
+        description: YYYY-MM
+        required: true
+        schema:
+          type: string
+        example: 2026-12
+      - name: place
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such budget part in the workspace
+          content:
+            application/problem+json: {}
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reserve/movements:
+    get:
+      tags:
+      - Reserve
+      summary: Money in and out of the reserve accounts
+      description: "Newest first, with the balance after each one. Transfers between\
+        \ two reserve accounts are left out."
+      operationId: movements
+      parameters:
+      - name: limit
+        in: query
+        description: 1 to 500
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 60
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /reserve/history:
+    get:
+      tags:
+      - Reserve
+      summary: What was saved at the end of each of the last months
+      description: Oldest first; the current month goes until today. Empty without
+        a reserve.
+      operationId: history
+      parameters:
+      - name: months
+        in: query
+        description: 1 to 120
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 12
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
         "400":
           description: Invalid body or business rule; field errors under "errors"
           content:
@@ -1454,6 +2183,56 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+  /budget/usual-income:
+    get:
+      tags:
+      - Budget
+      summary: The usual income of the user
+      description: "Average income of a month among the last six full months that\
+        \ had any, in whole R$ 100."
+      operationId: usualIncome
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "No history to average, or less than R$ 100"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UsualIncomeResponse"
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+  /budget/last-places:
+    get:
+      tags:
+      - Budget
+      summary: Place of the newest placed expense of each category
+      description: By category id; the place is "free" or a part id. Used to start
+        the next expense from it.
+      operationId: lastPlaces
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
   /attachments/{id}:
     get:
       tags:
@@ -1522,6 +2301,114 @@ components:
           minLength: 0
       required:
       - name
+    ReserveRequest:
+      type: object
+      description: "The emergency reserve as the user sets it up. Rates are fractions:\
+        \ 0.1365 is 13,65% a year."
+      properties:
+        targetCents:
+          type: integer
+          format: int64
+          description: "What the user wants to have saved, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        extraCents:
+          type: integer
+          format: int64
+          description: "Money kept outside the linked accounts, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        accountIds:
+          type: array
+          description: Accounts whose balance counts toward the reserve.
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 0
+        yieldKind:
+          type: string
+          enum:
+          - CDI
+          - SAVINGS
+          - FIXED
+          - NONE
+        cdiShare:
+          type: number
+          format: double
+          description: "Share of the CDI, for CDI: 1 is 100%. At most 5."
+          maximum: 100
+          minimum: -1
+        cdiRate:
+          type: number
+          format: double
+          description: "CDI a year, for CDI. At most 1 (100%)."
+          maximum: 100
+          minimum: -1
+        fixedRate:
+          type: number
+          format: double
+          description: "Rate a year, for FIXED. At most 1 (100%)."
+          maximum: 100
+          minimum: -1
+        planMode:
+          type: string
+          enum:
+          - MONTHLY
+          - DATE
+        monthlyCents:
+          type: integer
+          format: int64
+          description: "Planned deposit a month, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        targetMonth:
+          type:
+          - string
+          - "null"
+          description: "YYYY-MM to reach the target, for plan mode DATE."
+          example: 2027-12
+          pattern: "^[0-9]{4}-[0-9]{2}$"
+        milestones:
+          type:
+          - array
+          - "null"
+          description: Custom steps in cents (at most 30); null = generated from the
+            target.
+          items:
+            type: integer
+            format: int64
+            maximum: 10000000000000
+            minimum: -10000000000000
+          maxItems: 60
+          minItems: 0
+      required:
+      - accountIds
+      - cdiRate
+      - cdiShare
+      - extraCents
+      - fixedRate
+      - monthlyCents
+      - planMode
+      - targetCents
+      - yieldKind
+    PreferencesRequest:
+      type: object
+      description: The display preferences of the workspace; both fields are replaced.
+      properties:
+        transactionsOrder:
+          type: string
+          description: Order of the days in the transactions list.
+          enum:
+          - ASC
+          - DESC
+        dailyBalance:
+          type: boolean
+          description: Shows the balance at the end of each day in the transactions
+            list.
+      required:
+      - dailyBalance
+      - transactionsOrder
     CategoryRequest:
       type: object
       description: A category to create or to replace.
@@ -1600,6 +2487,127 @@ components:
       - dueDay
       - limitCents
       - name
+    BudgetRequest:
+      type: object
+      description: "The budget as the user edits it: the amount to organize and its\
+        \ parts, in order. The whole plan is replaced; parts with an id are kept,\
+        \ parts without one are created and the ones left out are deleted (their expenses\
+        \ stay, in no part)."
+      properties:
+        totalCents:
+          type: integer
+          format: int64
+          description: "What the user wants to organize in a month, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartRequest"
+          maxItems: 30
+          minItems: 0
+      required:
+      - parts
+      - totalCents
+    PartRequest:
+      type: object
+      properties:
+        id:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: Null creates a new part.
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        icon:
+          type: string
+          description: Key of the icon set of the apps.
+          maxLength: 40
+          minLength: 0
+        color:
+          type: string
+          description: "Hex without \"#\", one of the colors of the budget."
+          maxLength: 32
+          minLength: 0
+        kind:
+          type: string
+          enum:
+          - SPENDING
+          - SAVING
+        amountCents:
+          type: integer
+          format: int64
+          maximum: 10000000000000
+          minimum: -10000000000000
+      required:
+      - amountCents
+      - color
+      - icon
+      - kind
+      - name
+    BudgetMonthRequest:
+      type: object
+      description: Values for one month only. A part left out of amounts keeps the
+        amount of the plan.
+      properties:
+        totalCents:
+          type: integer
+          format: int64
+          maximum: 10000000000000
+          minimum: -10000000000000
+        amounts:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          description: "Limit of each part in the month, in cents, by part id."
+      required:
+      - amounts
+      - totalCents
+    AppointmentRequest:
+      type: object
+      description: "An appointment, or the whole series of a repeating one."
+      properties:
+        title:
+          type: string
+          maxLength: 200
+          minLength: 0
+        location:
+          type: string
+          maxLength: 200
+          minLength: 0
+        date:
+          type: string
+          format: date
+          description: The first occurrence.
+        time:
+          type: string
+          description: "HH:MM, 24 hours."
+          example: 14:30
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        repeat:
+          type: string
+          enum:
+          - NONE
+          - WEEKLY
+          - MONTHLY
+          - YEARLY
+      required:
+      - date
+      - repeat
+      - time
+      - title
+    DoneRequest:
+      type: object
+      description: "Marks one occurrence as done, or as pending again."
+      properties:
+        done:
+          type: boolean
+      required:
+      - done
     AccountRequest:
       type: object
       description: An account to create or to replace.
@@ -1687,6 +2695,13 @@ components:
           - string
           - "null"
           format: uuid
+        budget:
+          type:
+          - string
+          - "null"
+          description: "Expenses only (ignored for the other kinds): where it counts\
+            \ in the budget, \"free\" or the id of a part. In a series, every occurrence.\
+            \ Null = in no part."
         notes:
           type: string
           maxLength: 5000
@@ -1861,6 +2876,12 @@ components:
         attachmentCount:
           type: integer
           format: int64
+        budget:
+          type:
+          - string
+          - "null"
+          description: "Expenses only: where it counts in the budget, \"free\" or\
+            \ the id of a part."
     AttachmentResponse:
       type: object
       properties:
@@ -1898,12 +2919,19 @@ components:
           - UNPAID
           - DELETE
           - SET_CATEGORY
+          - SET_BUDGET
         categoryId:
           type:
           - string
           - "null"
           format: uuid
           description: "SET_CATEGORY only: the new category; null removes it."
+        budget:
+          type:
+          - string
+          - "null"
+          description: "SET_BUDGET only: \"free\" or the id of a budget part; null\
+            \ takes the expenses out of the budget."
       required:
       - ids
       - operation
@@ -1945,6 +2973,233 @@ components:
           type: integer
           format: int64
           description: How many transactions carry the tag.
+    YieldRequest:
+      type: object
+      description: The yield to add to a reserve account.
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+          maximum: 10000000000000
+          minimum: -10000000000000
+      required:
+      - accountId
+      - amountCents
+    NewReserveAccountRequest:
+      type: object
+      description: "An account opened together with the reserve, out of the Saldo\
+        \ Geral."
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        institution:
+          type: string
+          maxLength: 120
+          minLength: 0
+        color:
+          type: string
+          maxLength: 32
+          minLength: 0
+        balanceCents:
+          type: integer
+          format: int64
+          description: "What is already saved there, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+      required:
+      - balanceCents
+      - name
+    ReserveWithAccountRequest:
+      type: object
+      description: "The reserve plus an account of its own, created here and linked\
+        \ next to the ones in the plan."
+      properties:
+        reserve:
+          $ref: "#/components/schemas/ReserveRequest"
+        account:
+          $ref: "#/components/schemas/NewReserveAccountRequest"
+      required:
+      - account
+      - reserve
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        institution:
+          type:
+          - string
+          - "null"
+        color:
+          type:
+          - string
+          - "null"
+        balanceCents:
+          type: integer
+          format: int64
+        includeInTotal:
+          type: boolean
+    Plan:
+      type: object
+      properties:
+        targetCents:
+          type: integer
+          format: int64
+        extraCents:
+          type: integer
+          format: int64
+        accountIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        yieldKind:
+          type: string
+          enum:
+          - CDI
+          - SAVINGS
+          - FIXED
+          - NONE
+        cdiShare:
+          type: number
+          format: double
+        cdiRate:
+          type: number
+          format: double
+        fixedRate:
+          type: number
+          format: double
+        planMode:
+          type: string
+          enum:
+          - MONTHLY
+          - DATE
+        monthlyCents:
+          type: integer
+          format: int64
+        targetMonth:
+          type:
+          - string
+          - "null"
+        milestones:
+          type:
+          - array
+          - "null"
+          description: Custom steps; null = generated from the target.
+          items:
+            type: integer
+            format: int64
+        celebratedCents:
+          type: integer
+          format: int64
+          description: "Highest step already celebrated, in cents."
+        yieldSince:
+          type: string
+          format: date
+          description: Yield is counted from the day after this one.
+    ReserveResponse:
+      type: object
+      description: The emergency reserve with what the app works out of it.
+      properties:
+        plan:
+          $ref: "#/components/schemas/Plan"
+        currentCents:
+          type: integer
+          format: int64
+          description: "Balance of the linked accounts plus the extra amount, in cents."
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccountResponse"
+        pendingYieldCents:
+          type: integer
+          format: int64
+          description: "Estimated yield not posted yet, before taxes, in cents."
+    ReserveWithAccountResponse:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        reserve:
+          $ref: "#/components/schemas/ReserveResponse"
+    MoveRequest:
+      type: object
+      description: "Money into the reserve or out of it: a transfer, or an income\
+        \ or expense when the other side is not an account of the app."
+      properties:
+        kind:
+          type: string
+          enum:
+          - DEPOSIT
+          - WITHDRAWAL
+        amountCents:
+          type: integer
+          format: int64
+          description: "Positive, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+        accountId:
+          type: string
+          format: uuid
+          description: A reserve account.
+        otherAccountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: Where it comes from or goes to; null = outside the app's accounts.
+        date:
+          type: string
+          format: date
+          description: Up to today.
+        reason:
+          type:
+          - string
+          - "null"
+          description: Withdrawals only.
+          enum:
+          - HEALTH
+          - CAR
+          - HOME
+          - JOB
+          - FAMILY
+          - OTHER
+        notes:
+          type: string
+          maxLength: 5000
+          minLength: 0
+      required:
+      - accountId
+      - amountCents
+      - date
+      - kind
+    MoveResponse:
+      type: object
+      properties:
+        transactionId:
+          type: string
+          format: uuid
+    CelebrationRequest:
+      type: object
+      description: "A step that was celebrated, so it is not celebrated twice."
+      properties:
+        cents:
+          type: integer
+          format: int64
+          description: "The step, in cents."
+          maximum: 10000000000000
+          minimum: -10000000000000
+      required:
+      - cents
     CategoryResponse:
       type: object
       description: "A category. Subcategories are listed flat, pointing at their main\
@@ -2018,50 +3273,38 @@ components:
         position:
           type: integer
           format: int32
-    AccountResponse:
+    AppointmentResponse:
       type: object
+      description: "An appointment: one row per series, its occurrences are worked\
+        \ out when listed."
       properties:
         id:
           type: string
           format: uuid
-        name:
+        title:
           type: string
-        institution:
+        location:
           type:
           - string
           - "null"
-        kind:
+        date:
+          type: string
+          format: date
+          description: The first occurrence.
+        time:
+          type: string
+          example: 14:30
+        repeat:
           type: string
           enum:
-          - CHECKING
-          - SAVINGS
-          - INVESTMENT
-          - CASH
-          - OTHER
-        color:
-          type:
-          - string
-          - "null"
-        archived:
-          type: boolean
-        includeInTotal:
-          type: boolean
-        position:
-          type: integer
-          format: int32
-        balanceCents:
-          type: integer
-          format: int64
-          description: "Balance of the paid transactions, in cents."
-        forecastCents:
-          type: integer
-          format: int64
-          description: "Balance counting what is still pending until the end of the\
-            \ viewed month (the `until` parameter), in cents."
+          - NONE
+          - WEEKLY
+          - MONTHLY
+          - YEARLY
     TransactionPatchRequest:
       type: object
       description: "Partial change: absent fields stay as they are; null clears categoryId,\
-        \ toAccountId and notes. Send accountId or cardId to move the transaction\
+        \ toAccountId, notes and budget. Send accountId or cardId to move the transaction\
         \ to another origin."
       properties:
         description:
@@ -2102,6 +3345,12 @@ components:
           - string
           - "null"
           maxLength: 5000
+        budget:
+          type:
+          - string
+          - "null"
+          description: "Expenses only (ignored for the other types): \"free\", the\
+            \ id of a budget part, or null for no part."
         tagIds:
           type: array
           items:
@@ -2146,6 +3395,19 @@ components:
         inTotal:
           type: boolean
           description: Count (true) or not (false) the account in the overall balance.
+    UsualIncomeResponse:
+      type: object
+      description: "A help for who already has history: the average income of the\
+        \ last full months that had any."
+      properties:
+        cents:
+          type: integer
+          format: int64
+          description: "Average income of a month, in whole R$ 100 (10000 cents)."
+        months:
+          type: integer
+          format: int32
+          description: How many months the average was made of.
   securitySchemes:
     bearer:
       type: http
