@@ -11,7 +11,27 @@ servers:
   description: Generated server url
 security:
 - bearer: []
-paths: {}
+paths:
+  /me:
+    get:
+      tags:
+      - Identity
+      summary: Current user and workspace
+      description: Creates the user and a personal workspace on the first call.
+      operationId: me
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in. Defaults to the personal workspace.
+      responses:
+        "400":
+          description: X-Workspace-Id is not a UUID
+          content:
+            application/problem+json: {}
+        "403":
+          description: The user is not a member of the workspace in X-Workspace-Id
+          content:
+            application/problem+json: {}
 components:
   securitySchemes:
     bearer:

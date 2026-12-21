@@ -8,10 +8,15 @@ spring:
     virtual:
       enabled: true
   datasource:
+    # Runtime connection: plannu_app owns no table and cannot bypass Row Level Security (see V2__identity.sql).
     url: ${DB_URL:jdbc:postgresql://localhost:5439/plannu}
-    # Phase 1 splits this into a schema owner (Flyway) and a non-owner app role, so RLS applies.
-    username: ${DB_USER:plannu}
-    password: ${DB_PASSWORD:${POSTGRES_PASSWORD:}}
+    username: ${DB_USER:plannu_app}
+    password: ${DB_PASSWORD:${APP_DB_PASSWORD:}}
+  flyway:
+    # Migrations run as the schema owner, never as the runtime role.
+    url: ${DB_URL:jdbc:postgresql://localhost:5439/plannu}
+    user: ${DB_MIGRATION_USER:plannu}
+    password: ${DB_MIGRATION_PASSWORD:${POSTGRES_PASSWORD:}}
   jpa:
     open-in-view: false
     hibernate:
