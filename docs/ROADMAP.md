@@ -30,6 +30,7 @@ Anotado em 15/12/2026. A base já existe e roda só no computador do Victor: con
   - Turso e Vercel;
   - dados da empresa e revisão jurídica dos termos e da privacidade;
   - nota fiscal automática pelo Asaas.
+- Refazer a tela de login e o onboarding, depois da migração para a API Spring. O tema de login atual (auth-theme) é provisório.
 
 ## Orçamento, depois da primeira versão
 
