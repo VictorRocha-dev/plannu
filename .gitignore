@@ -25,3 +25,6 @@ next-env.d.ts
 
 # Java (api/)
 target/
+
+# Coverage reports
+/web/coverage/
