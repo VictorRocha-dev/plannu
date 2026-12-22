@@ -175,7 +175,7 @@ class BalanceEndpointTests extends LedgerTestBase {
 		api.call(HttpMethod.DELETE, "/accounts/" + destination).andExpect(status().isConflict());
 		api.call(HttpMethod.DELETE, "/accounts/" + unused).andExpect(status().isNoContent());
 
-		api.call(HttpMethod.DELETE, "/transactions/" + id).andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + id).andExpect(status().isOk());
 		api.call(HttpMethod.DELETE, "/accounts/" + used).andExpect(status().isNoContent());
 		api.call(HttpMethod.DELETE, "/accounts/" + destination).andExpect(status().isNoContent());
 	}
@@ -232,7 +232,7 @@ class BalanceEndpointTests extends LedgerTestBase {
 		tx(api, body);
 
 		api.call(HttpMethod.GET, "/tags/" + tag).andExpect(jsonPath("$.usage").value(2));
-		api.call(HttpMethod.DELETE, "/transactions/" + first).andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + first).andExpect(status().isOk());
 		api.call(HttpMethod.GET, "/tags/" + tag).andExpect(jsonPath("$.usage").value(1));
 
 		api.call(HttpMethod.DELETE, "/tags/" + tag).andExpect(status().isNoContent());

@@ -6,6 +6,7 @@ import com.yelvo.plannu.ledger.internal.dto.BulkRequest;
 import com.yelvo.plannu.ledger.internal.dto.BulkResponse;
 import com.yelvo.plannu.ledger.internal.dto.CreateTransactionRequest;
 import com.yelvo.plannu.ledger.internal.dto.DailyBalanceResponse;
+import com.yelvo.plannu.ledger.internal.dto.DeletedResponse;
 import com.yelvo.plannu.ledger.internal.dto.EntryKind;
 import com.yelvo.plannu.ledger.internal.dto.InvoicePaymentRequest;
 import com.yelvo.plannu.ledger.internal.dto.PaidRequest;
@@ -15,6 +16,7 @@ import com.yelvo.plannu.ledger.internal.dto.TransactionFilter;
 import com.yelvo.plannu.ledger.internal.dto.TransactionListResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionPatchRequest;
 import com.yelvo.plannu.ledger.internal.dto.TransactionResponse;
+import com.yelvo.plannu.ledger.internal.dto.TransactionStatsResponse;
 import com.yelvo.plannu.ledger.internal.services.BalanceService;
 import com.yelvo.plannu.ledger.internal.services.BudgetTransactionService;
 import com.yelvo.plannu.ledger.internal.services.DailyBalanceService;
@@ -31,7 +33,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,7 +43,6 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -110,6 +110,13 @@ class TransactionController {
 		return budgetTransactions.list(month, place);
 	}
 
+	@GetMapping("/stats")
+	@Operation(summary = "How many transactions there are and the oldest date",
+		description = "Every transaction of the workspace, bill payments and adjustments included; the date is null when there are none.")
+	TransactionStatsResponse stats() {
+		return transactions.stats();
+	}
+
 	@GetMapping("/daily-balances")
 	@Operation(summary = "Balance at the end of each day of a period",
 		description = "The same rule as the Saldo Geral: active accounts included in the total, paid rows only. "
@@ -152,12 +159,12 @@ class TransactionController {
 	}
 
 	@DeleteMapping("/{id}")
-	@ResponseStatus(HttpStatus.NO_CONTENT)
-	@Operation(summary = "Delete a transaction", description = "scope as in the edit. Takes its attachments with it.")
+	@Operation(summary = "Delete a transaction",
+		description = "scope as in the edit. Takes its attachments with it. Answers how many rows were deleted.")
 	@ApiResponse(responseCode = "404", description = "No such transaction in the workspace",
 		content = @Content(mediaType = "application/problem+json"))
-	void delete(@PathVariable UUID id, @RequestParam(defaultValue = "ONE") Scope scope) {
-		transactions.delete(id, scope);
+	DeletedResponse delete(@PathVariable UUID id, @RequestParam(defaultValue = "ONE") Scope scope) {
+		return transactions.delete(id, scope);
 	}
 
 	@PatchMapping("/{id}/paid")

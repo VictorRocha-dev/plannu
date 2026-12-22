@@ -10,7 +10,7 @@ import type { ReportChild, ReportGroup, ReportKind, ReportLine, ReportSection } 
 import { cx } from "@/lib/cx";
 import { transactionDetailsAction } from "@/server/api/transactions-actions";
 import { donutSlice } from "./chartMath";
-import { categoryPaint, tagPalette } from "./series";
+import { categoryPaint, tagPaint } from "./series";
 
 // Despesas and Receitas as ranked lists next to a donut (Categorias and Tags).
 
@@ -20,7 +20,7 @@ const percent = new Intl.NumberFormat("pt-BR", { style: "percent", minimumFracti
 
 export function Breakdown({ sections, mark }: { sections: ReportSection[]; mark: "category" | "tag" }) {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const paint = mark === "tag" ? tagPalette(sections) : categoryPaint;
+  const paint = mark === "tag" ? tagPaint : categoryPaint;
   return (
     <div>
       {sections

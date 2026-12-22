@@ -30,6 +30,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
 	List<Transaction> findBySeriesId(UUID seriesId);
 
+	/** One row: how many transactions there are and the date of the oldest (null when there are none). */
+	@Query("select count(t), min(t.date) from Transaction t")
+	List<Object[]> countAndOldest();
+
 	@Query("""
 		select t from Transaction t
 		where t.seriesId = :series

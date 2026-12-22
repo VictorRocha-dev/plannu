@@ -1,9 +1,10 @@
 import "server-only";
 import { listAccounts, listCards } from "./accounts";
 import { listCategories, listTags } from "./catalog";
-import { listTransactions } from "./transactions";
+import { apiFetch } from "../api-client";
+import type { Schemas } from "./types";
 
-// The numbers of "Seus dados" in Configurações. The API has no summary of them yet, so they come from the lists.
+// The numbers of "Seus dados" in Configurações: the small lists of the cadastros, and one light call for the lançamentos.
 
 export type DataStats = { transactions: number; accounts: number; cards: number; categories: number; tags: number; first: string | null };
 
@@ -13,16 +14,15 @@ export async function dataStats(): Promise<DataStats> {
     listCards({ includeArchived: true }),
     listCategories({ includeArchived: true }),
     listTags(),
-    // Every lançamento, bill payments and adjustments included: only the count and the oldest date are used.
-    listTransactions({ start: "0001-01-01", end: "9999-12-31" }),
+    // Every lançamento, bill payments and adjustments included: the API counts them, nothing is downloaded.
+    apiFetch<Schemas["TransactionStatsResponse"]>("/transactions/stats"),
   ]);
-  const dates = transactions.map((t) => t.date).sort();
   return {
-    transactions: transactions.length,
+    transactions: transactions.count,
     accounts: accounts.length,
     cards: cards.length,
     categories: categories.filter((c) => c.kind !== "system").length,
     tags: tags.length,
-    first: dates[0] ?? null,
+    first: transactions.firstDate,
   };
 }

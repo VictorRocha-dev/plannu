@@ -139,7 +139,7 @@ describe("agenda", () => {
     mocks.apiFetch.mockImplementation(async (path: string) => {
       if (path === "/cards/invoices?month=2026-12") return [invoice(), invoice({ cardId: CARD2, totalCents: 0 })];
       if (path.startsWith("/transactions")) return { items: [tx({ id: T2, date: "2026-12-20", type: "INCOME", amountCents: 9000 }), tx({ cardId: CARD, accountId: null, date: "2026-12-04" }), tx()], totals: {} };
-      if (path === "/cards") return [cardPayload(CARD), cardPayload(CARD2, { name: "Inter" })];
+      if (path === "/cards?includeArchived=true") return [cardPayload(CARD), cardPayload(CARD2, { name: "Inter" })];
       throw new Error(`unexpected ${path}`);
     });
     const items = await i.agenda("2026-12");
@@ -152,6 +152,16 @@ describe("agenda", () => {
     expect(items[0].transaction?.id).toBe(T1);
     const list = new URL(`http://x${mocks.apiFetch.mock.calls.map((c) => c[0] as string).find((p) => p.startsWith("/transactions"))!}`);
     expect([list.searchParams.get("start"), list.searchParams.get("end"), list.searchParams.getAll("kinds")]).toEqual(["2026-12-01", "2026-12-31", ["EXPENSE", "INCOME"]]);
+  });
+
+  it("names the bill of an archived card, which the API still answers", async () => {
+    mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/cards/invoices")) return [invoice()];
+      if (path.startsWith("/transactions")) return { items: [], totals: {} };
+      if (path === "/cards?includeArchived=true") return [cardPayload(CARD, { archived: true })];
+      throw new Error(`unexpected ${path}`);
+    });
+    expect((await i.agenda("2026-12"))[0]).toMatchObject({ description: "Fatura Nubank", card_id: CARD });
   });
 
   it("marks a settled bill as paid", async () => {

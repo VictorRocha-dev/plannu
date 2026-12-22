@@ -220,7 +220,7 @@ class AttachmentEndpointTests extends LedgerTestBase {
 			files.put(tx, api.read(api.perform(upload(tx, PNG, "a.png")), "/id"));
 		}
 
-		api.call(HttpMethod.DELETE, "/transactions/" + one).andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + one).andExpect(status().isOk());
 		api.call(HttpMethod.POST, "/transactions/bulk", Map.of("ids", List.of(two), "operation", "DELETE")).andExpect(status().isOk());
 
 		api.perform(get("/attachments/" + files.get(one))).andExpect(status().isNotFound());
@@ -238,7 +238,7 @@ class AttachmentEndpointTests extends LedgerTestBase {
 		var ids = json.readTree(created.getResponse().getContentAsString()).valueStream().map(n -> n.at("/id").asText()).toList();
 		String file = api.read(api.perform(upload(ids.get(0), PNG, "a.png")), "/id");
 
-		api.call(HttpMethod.DELETE, "/transactions/" + ids.get(1) + "?scope=FUTURE").andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + ids.get(1) + "?scope=FUTURE").andExpect(status().isOk());
 
 		api.perform(get("/attachments/" + file)).andExpect(status().isOk());
 	}

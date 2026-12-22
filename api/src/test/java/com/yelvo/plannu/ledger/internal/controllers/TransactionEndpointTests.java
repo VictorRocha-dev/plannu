@@ -419,14 +419,14 @@ class TransactionEndpointTests extends LedgerTestBase {
 		String card = card(api, 4, 10, 100000);
 		List<String> ten = ids(api, installments(cardExpense(card, "Teclado", 43410, "2026-03-02"), 10));
 
-		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(4) + "?scope=FUTURE").andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(4) + "?scope=FUTURE").andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(6));
 		api.call(HttpMethod.GET, "/transactions/" + ten.get(3)).andExpect(status().isOk());
 		api.call(HttpMethod.GET, "/transactions/" + ten.get(4)).andExpect(status().isNotFound());
 		api.call(HttpMethod.GET, "/transactions/" + ten.get(9)).andExpect(status().isNotFound());
 
-		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(1)).andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(1)).andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(1));
 		api.call(HttpMethod.GET, "/transactions/" + ten.get(0)).andExpect(status().isOk());
-		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(2) + "?scope=ALL").andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(2) + "?scope=ALL").andExpect(status().isOk()).andExpect(jsonPath("$.deleted").value(3));
 		api.call(HttpMethod.GET, "/transactions/" + ten.get(0)).andExpect(status().isNotFound());
 		api.call(HttpMethod.DELETE, "/transactions/" + ten.get(0)).andExpect(status().isNotFound());
 	}
@@ -435,7 +435,8 @@ class TransactionEndpointTests extends LedgerTestBase {
 	void deletingARowOutsideASeriesIgnoresTheScope() throws Exception {
 		ApiTestSupport api = user();
 		String id = tx(api, expense(account(api, "Itau"), "Café", 500, "2026-12-01"));
-		api.call(HttpMethod.DELETE, "/transactions/" + id + "?scope=ALL").andExpect(status().isNoContent());
+		api.call(HttpMethod.DELETE, "/transactions/" + id + "?scope=ALL").andExpect(status().isOk())
+			.andExpect(jsonPath("$.deleted").value(1));
 	}
 
 	@Test

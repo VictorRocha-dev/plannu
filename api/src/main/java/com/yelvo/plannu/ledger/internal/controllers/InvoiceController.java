@@ -44,9 +44,9 @@ class InvoiceController {
 	}
 
 	@GetMapping("/invoices")
-	@Operation(summary = "The invoices of one month for every active card",
+	@Operation(summary = "The invoices of one month for every card",
 		description = "One call for all cards (the agenda needs them together); same shape as the invoices of one card. "
-			+ "A card with no items due that month has no entry.")
+			+ "Archived cards are included: their bills are still due. A card with no items due that month has no entry.")
 	List<InvoiceResponse> invoicesOfMonth(
 			@RequestParam @Parameter(description = "The month the invoices are due, YYYY-MM", example = "2027-01") YearMonth month) {
 		return invoices.invoicesOfMonth(month);

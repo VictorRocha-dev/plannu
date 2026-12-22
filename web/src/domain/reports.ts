@@ -1,6 +1,6 @@
 import { addDays, addMonths, daysInMonth, firstDay, lastDay, monthLabel, monthOf, monthShort, MONTH_SHORT, parseYm, type IsoDate, type YearMonth } from "./dates";
-import { compareIds } from "./ids";
 import { invoiceDueDate } from "./invoice";
+import { tagColorIndex } from "./tag-colors";
 import type { Card, Category, Tag, Transaction } from "./types";
 
 // Report rules (Relatórios), as pure functions over rows already loaded. Amounts are signed cents.
@@ -138,22 +138,15 @@ export function categorySection(rows: ReportRow[], categories: Category[], kind:
   return toSection(kind, [...groups.values()]);
 }
 
-/** Tags have no color of their own: each keeps one from this set. */
+/** Tags have no color of their own: each one takes one from this set by its id (see tagColorIndex). */
 const TAG_COLORS = ["3b82f6", "f97316", "0f766e", "a855f7", "eab308", "ec4899", "10b981", "6366f1", "ef4444", "06b6d4"];
 
 const tagIdsOf = (row: Transaction) => (row.tag_ids ? row.tag_ids.split(",") : []);
-
-/** The tag's place among the tags in the order they were created: its colour, as the numbering of the ids gave before. */
-const tagRankOf = (tags: Pick<Tag, "id">[]) => {
-  const order = new Map([...tags].sort((a, b) => compareIds(a.id, b.id)).map((t, i) => [t.id, i + 1]));
-  return (id: string) => order.get(id) ?? 0;
-};
 
 /** Totals by tag. A row with two tags counts in both; untagged rows are left out. */
 export function tagSection(rows: ReportRow[], tags: Pick<Tag, "id" | "name">[], kind: ReportKind): ReportSection {
   const sign = kind === "expense" ? -1 : 1;
   const names = new Map(tags.map((t) => [t.id, t.name]));
-  const tagRank = tagRankOf(tags);
   const groups = new Map<string, DraftGroup>();
   for (const row of rows) {
     if (reportKindOf(row) !== kind) continue;
@@ -163,7 +156,7 @@ export function tagSection(rows: ReportRow[], tags: Pick<Tag, "id" | "name">[], 
       let group = groups.get(id);
       if (!group) {
         const key = String(id);
-        group = { key, name, color: TAG_COLORS[tagRank(id) % TAG_COLORS.length], icon: null, total: 0, children: [{ key, name, isParent: true, total: 0, rows: [] }] };
+        group = { key, name, color: TAG_COLORS[tagColorIndex(id, TAG_COLORS.length)], icon: null, total: 0, children: [{ key, name, isParent: true, total: 0, rows: [] }] };
         groups.set(id, group);
       }
       group.total += row.amount_cents * sign;

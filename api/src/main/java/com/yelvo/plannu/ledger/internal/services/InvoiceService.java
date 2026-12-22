@@ -112,10 +112,10 @@ public class InvoiceService {
 		return new CardCycle(card.closingDay(), card.dueDay());
 	}
 
-	/** The invoice of one month for every active card, in one read (the carried balance needs each card's whole history). */
+	/** The invoice of one month for every card, archived ones included (their bills are still due), in one read (the carried balance needs each card's whole history). */
 	@Transactional(readOnly = true)
 	public List<InvoiceResponse> invoicesOfMonth(YearMonth month) {
-		List<CardRef> cards = accounts.cards(false);
+		List<CardRef> cards = accounts.cards(true);
 		if (cards.isEmpty()) {
 			return List.of();
 		}

@@ -237,9 +237,9 @@ export async function updateTransaction(id: string, patch: TransactionPatch, sco
   return changed.length;
 }
 
-/** Removes a lançamento, and the rest of its series by `scope`. */
-export async function deleteTransaction(id: string, scope: Scope = "one"): Promise<void> {
-  await apiFetch(`/transactions/${segment(id)}${query({ scope: upper(scope) })}`, { method: "DELETE" });
+/** Removes a lançamento, and the rest of its series by `scope`. Returns how many rows went. */
+export async function deleteTransaction(id: string, scope: Scope = "one"): Promise<number> {
+  return (await apiFetch<Schemas["DeletedResponse"]>(`/transactions/${segment(id)}${query({ scope: upper(scope) })}`, { method: "DELETE" })).deleted;
 }
 
 export async function setPaid(id: string, paid: boolean): Promise<void> {

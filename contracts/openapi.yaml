@@ -2626,7 +2626,8 @@ paths:
       tags:
       - Transactions
       summary: Delete a transaction
-      description: scope as in the edit. Takes its attachments with it.
+      description: scope as in the edit. Takes its attachments with it. Answers how
+        many rows were deleted.
       operationId: deleteTransaction
       parameters:
       - name: id
@@ -2662,8 +2663,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletedResponse"
     patch:
       tags:
       - Transactions
@@ -2841,6 +2846,34 @@ paths:
             application/problem+json: {}
         "204":
           description: No Content
+  /transactions/stats:
+    get:
+      tags:
+      - Transactions
+      summary: How many transactions there are and the oldest date
+      description: "Every transaction of the workspace, bill payments and adjustments\
+        \ included; the date is null when there are none."
+      operationId: statsTransaction
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body or business rule; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionStatsResponse"
   /transactions/daily-balances:
     get:
       tags:
@@ -4081,9 +4114,10 @@ paths:
     get:
       tags:
       - Card invoices
-      summary: The invoices of one month for every active card
-      description: One call for all cards (the agenda needs them together); same shape
-        as the invoices of one card. A card with no items due that month has no entry.
+      summary: The invoices of one month for every card
+      description: "One call for all cards (the agenda needs them together); same\
+        \ shape as the invoices of one card. Archived cards are included: their bills\
+        \ are still due. A card with no items due that month has no entry."
       operationId: invoicesOfMonth
       parameters:
       - name: month
@@ -7458,6 +7492,22 @@ components:
       required:
       - deltaCents
       - transaction
+    TransactionStatsResponse:
+      type: object
+      description: How many transactions the workspace has (bill payments and adjustments
+        included) and the date of the oldest.
+      properties:
+        count:
+          type: integer
+          format: int64
+        firstDate:
+          type:
+          - string
+          - "null"
+          format: date
+      required:
+      - count
+      - firstDate
     ComparisonSectionResponse:
       type: object
       properties:
@@ -7925,6 +7975,16 @@ components:
       - installmentsCents
       - month
       - totalCents
+    DeletedResponse:
+      type: object
+      description: "How many transactions a removal took: the row, or the rows of\
+        \ its series by scope."
+      properties:
+        deleted:
+          type: integer
+          format: int32
+      required:
+      - deleted
     FixedTerms:
       type: object
       properties:

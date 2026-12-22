@@ -827,7 +827,7 @@ export interface paths {
         post?: never;
         /**
          * Delete a transaction
-         * @description scope as in the edit. Takes its attachments with it.
+         * @description scope as in the edit. Takes its attachments with it. Answers how many rows were deleted.
          */
         delete: operations["deleteTransaction"];
         options?: never;
@@ -875,6 +875,26 @@ export interface paths {
         head?: never;
         /** Change the name, the kind or the yield of an investment */
         patch: operations["updateInvestment"];
+        trace?: never;
+    };
+    "/transactions/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How many transactions there are and the oldest date
+         * @description Every transaction of the workspace, bill payments and adjustments included; the date is null when there are none.
+         */
+        get: operations["statsTransaction"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/transactions/daily-balances": {
@@ -1396,8 +1416,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The invoices of one month for every active card
-         * @description One call for all cards (the agenda needs them together); same shape as the invoices of one card. A card with no items due that month has no entry.
+         * The invoices of one month for every card
+         * @description One call for all cards (the agenda needs them together); same shape as the invoices of one card. Archived cards are included: their bills are still due. A card with no items due that month has no entry.
          */
         get: operations["invoicesOfMonth"];
         put?: never;
@@ -2952,6 +2972,13 @@ export interface components {
             /** @description The adjustment posted; null when the balance already matched. */
             transaction: components["schemas"]["TransactionResponse"];
         };
+        /** @description How many transactions the workspace has (bill payments and adjustments included) and the date of the oldest. */
+        TransactionStatsResponse: {
+            /** Format: int64 */
+            count: number;
+            /** Format: date */
+            firstDate: string | null;
+        };
         ComparisonSectionResponse: {
             /** @enum {string} */
             kind: "EXPENSE" | "INCOME";
@@ -3165,6 +3192,11 @@ export interface components {
             totalCents: number;
             /** Format: int64 */
             incomeCents: number;
+        };
+        /** @description How many transactions a removal took: the row, or the rows of its series by scope. */
+        DeletedResponse: {
+            /** Format: int32 */
+            deleted: number;
         };
         FixedTerms: {
             /** @enum {string} */
@@ -6219,12 +6251,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["DeletedResponse"];
+                };
             };
             /** @description Invalid body or business rule; field errors under "errors" */
             400: {
@@ -6437,6 +6471,38 @@ export interface operations {
             };
             /** @description No such investment in the workspace */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    statsTransaction: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransactionStatsResponse"];
+                };
+            };
+            /** @description Invalid body or business rule; field errors under "errors" */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

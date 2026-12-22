@@ -136,7 +136,8 @@ export type AgendaItem = {
 export async function agenda(month: YearMonth): Promise<AgendaItem[]> {
   const [rows, cards, invoices] = await Promise.all([
     listTransactions({ start: firstDay(month), end: lastDay(month), types: ["expense", "income"] }),
-    listCards(),
+    // Archived cards too: their bills are still due and need a name.
+    listCards({ includeArchived: true }),
     apiFetch<InvoicePayload[]>(`/cards/invoices${query({ month })}`),
   ]);
   // The list also has card purchases (they are in their bill, below) and answers newest first.

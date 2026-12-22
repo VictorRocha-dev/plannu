@@ -7,6 +7,7 @@ import com.yelvo.plannu.catalog.TagLookup;
 import com.yelvo.plannu.ledger.internal.dto.BulkRequest;
 import com.yelvo.plannu.ledger.internal.dto.BulkResponse;
 import com.yelvo.plannu.ledger.internal.dto.CreateTransactionRequest;
+import com.yelvo.plannu.ledger.internal.dto.DeletedResponse;
 import com.yelvo.plannu.ledger.internal.dto.EntryKind;
 import com.yelvo.plannu.ledger.internal.dto.InvoicePaymentRequest;
 import com.yelvo.plannu.ledger.internal.dto.RepeatMode;
@@ -18,6 +19,9 @@ import com.yelvo.plannu.ledger.internal.dto.TransactionFilter;
 import com.yelvo.plannu.ledger.internal.dto.TransactionListResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionPatchRequest;
 import com.yelvo.plannu.ledger.internal.dto.TransactionResponse;
+import com.yelvo.plannu.ledger.internal.dto.TransactionStatsResponse;
+import com.yelvo.plannu.ledger.internal.dto.TransactionStatsResponse;
+import com.yelvo.plannu.ledger.internal.dto.DeletedResponse;
 import com.yelvo.plannu.ledger.internal.dto.TransactionTotals;
 import com.yelvo.plannu.ledger.internal.entities.BudgetRule;
 import com.yelvo.plannu.ledger.internal.entities.Transaction;
@@ -329,8 +333,17 @@ public class TransactionService {
 	// ---- delete, paid, bulk, duplicate
 
 	/** Removes one transaction, it and the next ones of its series, or the whole series (with their attachments). */
-	public void delete(UUID id, Scope scope) {
-		remove(scoped(find(id), scope));
+	public DeletedResponse delete(UUID id, Scope scope) {
+		List<Transaction> rows = scoped(find(id), scope);
+		remove(rows);
+		return new DeletedResponse(rows.size());
+	}
+
+	/** Every transaction of the workspace, bill payments included, and the oldest date: two aggregates, no rows. */
+	@Transactional(readOnly = true)
+	public TransactionStatsResponse stats() {
+		Object[] row = transactions.countAndOldest().get(0);
+		return new TransactionStatsResponse(((Number) row[0]).longValue(), (LocalDate) row[1]);
 	}
 
 	public TransactionResponse setPaid(UUID id, boolean paid) {

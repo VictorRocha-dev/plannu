@@ -101,6 +101,22 @@ class InvoiceEndpointTests extends LedgerTestBase {
 	}
 
 	@Test
+	void theInvoicesOfAMonthKeepTheArchivedCardsBills() throws Exception {
+		ApiTestSupport api = user();
+		String kept = card(api, 4, 10, 505000);
+		String archived = api.create("/cards", Map.of("name", "Old", "limitCents", 100000, "closingDay", 4, "dueDay", 10));
+		tx(api, cardExpense(kept, "Compra", 1000, "2026-11-20"));
+		tx(api, cardExpense(archived, "Compra antiga", 700, "2026-11-20"));
+		api.call(HttpMethod.PATCH, "/cards/" + archived, Map.of("archived", true)).andExpect(status().isOk());
+
+		var december = json.readTree(api.call(HttpMethod.GET, "/cards/invoices?month=2026-12").andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString());
+		var cards = new java.util.HashSet<String>();
+		december.forEach(i -> cards.add(i.get("cardId").asText()));
+		org.assertj.core.api.Assertions.assertThat(cards).containsExactlyInAnyOrder(kept, archived);
+	}
+
+	@Test
 	void anOverpaymentIsCarriedAsCredit() throws Exception {
 		ApiTestSupport api = user();
 		String account = account(api, "Itau");

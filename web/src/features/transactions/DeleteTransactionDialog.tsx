@@ -35,7 +35,7 @@ function Confirm({ transaction, onClose, onDeleted }: Props & { transaction: Tra
         notify.error(r.error);
         return;
       }
-      notify.success(payment ? "Pagamento excluído." : scope !== "one" ? "Lançamentos excluídos." : "Lançamento excluído.");
+      notify.success(payment ? "Pagamento excluído." : r.data > 1 ? `${r.data} lançamentos excluídos.` : "Lançamento excluído.");
       onClose();
       onDeleted?.();
     });

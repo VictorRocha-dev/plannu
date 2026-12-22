@@ -236,10 +236,11 @@ describe("writes", () => {
   });
 
   it("deletes by scope", async () => {
-    mocks.apiFetch.mockResolvedValue(undefined);
-    await t.deleteTransaction(T1, "all");
+    mocks.apiFetch.mockResolvedValueOnce({ deleted: 3 });
+    expect(await t.deleteTransaction(T1, "all")).toBe(3);
     expect(mocks.apiFetch).toHaveBeenCalledWith(`/transactions/${T1}?scope=ALL`, { method: "DELETE" });
-    await t.deleteTransaction(T1);
+    mocks.apiFetch.mockResolvedValueOnce({ deleted: 1 });
+    expect(await t.deleteTransaction(T1)).toBe(1);
     expect(mocks.apiFetch).toHaveBeenLastCalledWith(`/transactions/${T1}?scope=ONE`, { method: "DELETE" });
   });
 

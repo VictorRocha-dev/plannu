@@ -1,5 +1,6 @@
 import { formatAmount } from "@/domain/money";
-import type { FlowRow, ReportGroup, ReportSection } from "@/domain/reports";
+import { tagColorIndex } from "@/domain/tag-colors";
+import type { FlowRow, ReportGroup } from "@/domain/reports";
 
 // Colors and totals of the report series. Colors come from the brand tokens, so they follow the theme.
 
@@ -40,10 +41,7 @@ const TAG_COLORS = [
   "color-mix(in srgb, var(--yv-signal) 70%, var(--yv-surface))",
 ];
 
-/** Tags have no color of their own: they take the brand's in the order they appear, and keep it in both sections. */
-export function tagPalette(sections: ReportSection[]): (group: ReportGroup) => string {
-  const keys = [...new Set(sections.flatMap((s) => s.groups.map((g) => g.key)))];
-  return (group) => TAG_COLORS[keys.indexOf(group.key) % TAG_COLORS.length];
-}
+/** Tags have no color of their own: each takes one of the brand's by its id, the same in every section and after others come and go. */
+export const tagPaint = (group: ReportGroup) => TAG_COLORS[tagColorIndex(group.key, TAG_COLORS.length)];
 
 export const categoryPaint = (group: ReportGroup) => `#${group.color}`;

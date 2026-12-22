@@ -18,7 +18,7 @@ export async function createTransactionAction(input: t.TransactionInput): Promis
 export async function updateTransactionAction(id: string, patch: t.TransactionPatch, scope: t.Scope): Promise<ActionResult<number>> {
   return apiWrite(() => t.updateTransaction(id, patch, scope));
 }
-export async function deleteTransactionAction(id: string, scope: t.Scope): Promise<ActionResult<void>> {
+export async function deleteTransactionAction(id: string, scope: t.Scope): Promise<ActionResult<number>> {
   return apiWrite(() => t.deleteTransaction(id, scope));
 }
 export async function setPaidAction(id: string, paid: boolean): Promise<ActionResult<void>> {
