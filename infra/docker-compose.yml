@@ -12,7 +12,7 @@ services:
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in infra/.env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in infra/.env}
     ports:
-      - "5439:5432" # host ports 5432 to 5438 are taken by other local projects
+      - "127.0.0.1:5439:5432" # host ports 5432 to 5438 are taken by other local projects
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
@@ -52,7 +52,7 @@ services:
     volumes:
       - ./keycloak/realm-plannu.json:/opt/keycloak/data/import/realm-plannu.json:ro
     ports:
-      - "8180:8180"
+      - "127.0.0.1:8180:8180"
     depends_on:
       postgres:
         condition: service_healthy
@@ -62,8 +62,8 @@ services:
   mailpit:
     image: axllent/mailpit:v1.29
     ports:
-      - "8025:8025" # web UI with every e-mail sent locally
-      - "1025:1025" # SMTP
+      - "127.0.0.1:8025:8025" # web UI with every e-mail sent locally
+      - "127.0.0.1:1025:1025" # SMTP
 
 volumes:
   postgres-data:
