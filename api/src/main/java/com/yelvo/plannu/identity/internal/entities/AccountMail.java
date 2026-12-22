@@ -15,11 +15,7 @@ import java.util.UUID;
 public record AccountMail(UUID id, Kind kind, String email, String name, Instant date) {
 
 	public enum Kind {
-		WELCOME, DELETION_SCHEDULED, RESTORED, DELETED
-	}
-
-	public static AccountMail welcome(String email, String name) {
-		return new AccountMail(UUID.randomUUID(), Kind.WELCOME, email, name, null);
+		DELETION_SCHEDULED, RESTORED, DELETED
 	}
 
 	public static AccountMail deletionScheduled(String email, String name, Instant scheduledFor) {

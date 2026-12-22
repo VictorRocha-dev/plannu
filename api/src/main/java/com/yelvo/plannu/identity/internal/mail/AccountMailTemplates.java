@@ -41,10 +41,6 @@ public final class AccountMailTemplates {
 
 	private static Words words(AccountMail mail) {
 		return switch (mail.kind()) {
-			case WELCOME -> new Words("Bem-vindo ao Plannu", "Sua conta está pronta",
-				List.of("Sua conta no Plannu foi criada. Comece cadastrando de onde vem e para onde vai o seu dinheiro.",
-					"Seu nome e as outras opções ficam em Configurações."),
-				"Abrir o Plannu", "Se você não criou esta conta, entre nela e use Configurações, Excluir minha conta.");
 			case DELETION_SCHEDULED -> {
 				String day = day(mail.date());
 				yield new Words("Sua conta do Plannu será excluída em " + day, "Exclusão da conta agendada",

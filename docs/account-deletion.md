@@ -84,14 +84,15 @@ Restaurar um backup traz de volta pessoas já excluídas. A auditoria não guard
 
 ## E-mails da conta
 
-Quatro e-mails, em português, HTML e texto, com a mesma cara do link de acesso (cabeçalho azul, cartão branco, botão laranja):
+Três e-mails, em português, HTML e texto, com a mesma cara do link de acesso (cabeçalho azul, cartão branco, botão laranja):
 
 | E-mail | Quando sai |
 |---|---|
-| Boas-vindas | Uma vez, na primeira aceitação dos termos (é o que termina de criar a conta; aceitar uma versão nova depois não repete) |
 | Exclusão agendada | No `DELETE /me`: o dia em que os dados saem (horário de Brasília), como voltar atrás, como baixar os dados |
 | Conta restaurada | No `POST /me/restore` que realmente restaurou (restaurar sem exclusão agendada não manda nada) |
 | Conta excluída | No fim do job, na mesma transação que apaga a conta: é o último e-mail, e vai para o endereço que a conta tinha |
+
+Criar a conta não manda e-mail, para gastar menos do limite diário do serviço de envio.
 
 Nenhum traz valor, plano ou número de cobrança, nem rastreador, nem imagem remota: o botão é o endereço puro do app (`PLANNU_APP_URL`) e o cabeçalho mostra o nome em texto, a menos que `PLANNU_MAIL_LOGO_URL` aponte uma imagem (a do login fica em `<keycloak>/resources/.../img/plannu-logo.png`). O assunto nunca traz nome nem e-mail.
 
@@ -171,7 +172,7 @@ Nome e aceite de termos do banco de controle são dados de teste: não há impor
 O `web/` não foi alterado por esta entrega: trocar o banco de controle por essas rotas mexe em `account-actions`, `session`, `control/**` e `tenancy/**`, que outras frentes também estão mudando. A lista exata:
 
 1. **Ler a conta de `GET /me`**, não do SQLite: `name`, `terms.acceptanceRequired`, `terms.currentVersion`, `account.state` e `account.deletionScheduledFor`. Regenerar os tipos do OpenAPI depois de regenerar `contracts/openapi.yaml`.
-2. **Criar conta**: `PATCH /me` com o nome e `POST /me/terms` com `terms.currentVersion` (o aceite grava versão e hora; o e-mail de boas-vindas sai daí).
+2. **Criar conta**: `PATCH /me` com o nome e `POST /me/terms` com `terms.currentVersion` (o aceite grava versão e hora).
 3. **Aceitar termos novos**: se `terms.acceptanceRequired`, mandar para a tela de aceite (a API não bloqueia ninguém por termos; quem manda é o web). A versão em `web/src/config/legal.ts` (`TERMS_VERSION`) tem que ser a mesma de `PLANNU_TERMS_VERSION`.
 4. **Nome na conta**: `PATCH /me` (400 com `errors.name` se vazio ou maior que 80).
 5. **Excluir minha conta**: `DELETE /me` (mantém o campo de confirmar digitando). Texto: os dados ficam 7 dias, dá para voltar atrás e baixar uma cópia, depois somem; a assinatura é cancelada na hora e o período pago vale até o fim; só ficam os registros de cobrança que a lei manda guardar. **Não encerrar a sessão do Keycloak** depois do pedido: a pessoa precisa entrar para ver a data e voltar atrás. Tratar 503 (Asaas ou exclusão indisponível: nada foi agendado, tentar de novo) e 403 `account_protected` (conta do dono ou da demo; substitui a checagem local de "conta do dono").

@@ -47,5 +47,5 @@ export function contactsLine(entity: Pick<LegalEntity, "emailContato" | "emailEn
 export const TERMS_CHANGES: readonly string[] = [
   "Excluir a conta passou a ter um prazo de 7 dias: você pode voltar atrás nesse período, e só depois disso os dados são apagados.",
   "A Política de privacidade agora diz o que fica guardado depois da exclusão e por quanto tempo (registros de cobrança e fiscais, trilha de auditoria da exclusão e cópias de segurança).",
-  "Passamos a enviar e-mails sobre a conta: boas-vindas, exclusão agendada, conta restaurada e conta excluída.",
+  "Passamos a enviar e-mails sobre a conta: exclusão agendada, conta restaurada e conta excluída.",
 ];

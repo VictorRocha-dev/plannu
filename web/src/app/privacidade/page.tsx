@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           <li>Prestar o serviço que você contratou: guardar, calcular e mostrar suas finanças (execução de contrato, art. 7º, V).</li>
           <li>Autenticar seu acesso e proteger a conta contra uso indevido (execução de contrato e legítimo interesse, art. 7º, IX).</li>
           <li>Cobrar a assinatura e emitir documentos fiscais (execução de contrato e obrigação legal, art. 7º, II).</li>
-          <li>Enviar mensagens sobre a conta: o link de acesso, avisos de cobrança e quatro e-mails da conta (boas-vindas, exclusão agendada, conta restaurada e conta excluída). Não enviamos publicidade sem o seu consentimento.</li>
+          <li>Enviar mensagens sobre a conta: o link de acesso, avisos de cobrança e três e-mails da conta (exclusão agendada, conta restaurada e conta excluída). Não enviamos publicidade sem o seu consentimento.</li>
         </ul>
         <p>Não vendemos seus dados e não os usamos para publicidade de terceiros.</p>
       </section>

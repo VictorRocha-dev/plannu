@@ -84,10 +84,7 @@ public class UserAccountService {
 			throw ProblemException.conflict("Os termos foram atualizados. Recarregue a página para ler a versão atual.");
 		}
 		UserRef user = user();
-		if (accounts.acceptTerms(user.id(), properties.terms().version(), clock.instant())) {
-			// The first acceptance is what finishes creating the account: the welcome goes once, after the commit.
-			events.publishEvent(AccountMail.welcome(user.email(), accounts.find(user.id()).map(UserAccount::name).orElse(null)));
-		}
+		accounts.acceptTerms(user.id(), properties.terms().version(), clock.instant());
 		return me();
 	}
 

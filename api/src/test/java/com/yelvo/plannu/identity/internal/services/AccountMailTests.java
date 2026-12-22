@@ -47,33 +47,13 @@ class AccountMailTests extends AccountTestBase {
 	}
 
 	@Test
-	void theWelcomeGoesOnceWhenTheAccountIsCreatedAndNeverAgain() throws Exception {
+	void acceptingTheTermsSendsNoEmail() throws Exception {
 		ApiTestSupport api = person();
-
-		accept(api);
-		accept(api);
-		accept(api);
-
-		Sent welcome = only(api);
-		Thread.sleep(300);
-		assertThat(mailsOf(api)).hasSize(1);
-		assertThat(welcome.mail().subject()).isEqualTo("Bem-vindo ao Plannu");
-		assertThat(welcome.mail().html()).contains("Sua conta está pronta");
-		assertThat(welcome.mail().text()).contains("Abrir o Plannu");
-	}
-
-	@Test
-	void aPersonWhoAcceptsNewTermsLaterGetsNoSecondWelcome() throws Exception {
-		ApiTestSupport api = person();
-		accept(api);
-		only(api);
-		// An older version on record: the person has to accept again, and that is not a new account.
-		execute("UPDATE users SET terms_version = '2020-01-01' WHERE id = '" + api.userId() + "'");
 
 		accept(api);
 
 		Thread.sleep(300);
-		assertThat(mailsOf(api)).hasSize(1);
+		assertThat(mailsOf(api)).isEmpty();
 	}
 
 	@Test
@@ -164,7 +144,7 @@ class AccountMailTests extends AccountTestBase {
 
 	@Test
 	void theSameEventHandledTwiceSendsOnce() throws Exception {
-		AccountMail mail = AccountMail.welcome("twice-" + UUID.randomUUID() + "@example.com", "Ana Souza");
+		AccountMail mail = AccountMail.restored("twice-" + UUID.randomUUID() + "@example.com", "Ana Souza");
 
 		listener.on(mail);
 		listener.on(mail);
@@ -189,7 +169,7 @@ class AccountMailTests extends AccountTestBase {
 
 	@Test
 	void anEmailThatNeverWentIsDroppedAfterTheLimitSoTheAddressDoesNotStay() throws Exception {
-		AccountMail mail = AccountMail.welcome("stale-" + UUID.randomUUID() + "@example.com", "Ana");
+		AccountMail mail = AccountMail.restored("stale-" + UUID.randomUUID() + "@example.com", "Ana");
 		String eventType = AccountMail.class.getName();
 		execute("INSERT INTO event_publication (id, listener_id, event_type, serialized_event, publication_date) VALUES ('" + UUID.randomUUID()
 			+ "', 'x', '" + eventType + "', '{\"email\":\"" + mail.email() + "\"}', '"

@@ -28,7 +28,7 @@ class AccountMailTemplatesTests {
 	@Test
 	void everyKindHasItsOwnWordsAndTheButtonLeadsToTheApp() {
 		Instant day = Instant.parse("2026-12-29T15:00:00Z");
-		for (AccountMail mail : new AccountMail[] { AccountMail.welcome("a@x.com", "Ana Souza"), AccountMail.deletionScheduled("a@x.com", "Ana Souza", day),
+		for (AccountMail mail : new AccountMail[] { AccountMail.deletionScheduled("a@x.com", "Ana Souza", day),
 				AccountMail.restored("a@x.com", "Ana Souza"), AccountMail.deleted("a@x.com", "Ana Souza") }) {
 			RenderedMail rendered = render(mail, "");
 			assertThat(rendered.subject()).isNotBlank().doesNotContain("Ana").doesNotContain("a@x.com");
@@ -48,7 +48,7 @@ class AccountMailTemplatesTests {
 
 	@Test
 	void noMoneyNoPlanNoTrackingAndNoImageWithoutALogo() {
-		for (AccountMail mail : new AccountMail[] { AccountMail.welcome("a@x.com", "Ana"), AccountMail.deletionScheduled("a@x.com", "Ana", Instant.now()),
+		for (AccountMail mail : new AccountMail[] { AccountMail.deletionScheduled("a@x.com", "Ana", Instant.now()),
 				AccountMail.restored("a@x.com", "Ana"), AccountMail.deleted("a@x.com", "Ana") }) {
 			RenderedMail rendered = render(mail, "");
 			assertThat(rendered.html() + rendered.text()).doesNotContain("R$").doesNotContain("<img").doesNotContain("pixel").doesNotContain("utm_")
@@ -58,7 +58,7 @@ class AccountMailTemplatesTests {
 
 	@Test
 	void aConfiguredLogoIsTheOnlyImage() {
-		RenderedMail mail = render(AccountMail.welcome("a@x.com", "Ana"), "https://auth.plannu.example/img/plannu-logo.png");
+		RenderedMail mail = render(AccountMail.restored("a@x.com", "Ana"), "https://auth.plannu.example/img/plannu-logo.png");
 
 		assertThat(mail.html()).contains("<img src=\"https://auth.plannu.example/img/plannu-logo.png\"");
 		assertThat(mail.html().split("<img", -1)).hasSize(2);
@@ -66,7 +66,7 @@ class AccountMailTemplatesTests {
 
 	@Test
 	void aNameThatIsHtmlIsEscapedAndOnlyTheFirstWordIsUsed() {
-		RenderedMail mail = render(AccountMail.welcome("a@x.com", "<script>alert(1)</script> Silva"), "");
+		RenderedMail mail = render(AccountMail.restored("a@x.com", "<script>alert(1)</script> Silva"), "");
 
 		assertThat(mail.html()).doesNotContain("<script>").contains("&lt;script&gt;");
 		assertThat(mail.html()).doesNotContain("Silva");
@@ -84,11 +84,11 @@ class AccountMailTemplatesTests {
 		when(sender.createMimeMessage()).thenReturn(new MimeMessage((Session) null));
 
 		new SmtpAccountMailer(sender, "Plannu <no-reply@plannu.local>").send("ana@example.com",
-			render(AccountMail.welcome("ana@example.com", "Ana"), ""));
+			render(AccountMail.restored("ana@example.com", "Ana"), ""));
 
 		ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
 		verify(sender).send(sent.capture());
-		assertThat(sent.getValue().getSubject()).isEqualTo("Bem-vindo ao Plannu");
+		assertThat(sent.getValue().getSubject()).isEqualTo("Sua conta do Plannu voltou ao normal");
 		assertThat(Arrays.toString(sent.getValue().getAllRecipients())).isEqualTo("[ana@example.com]");
 		assertThat(sent.getValue().getContent()).isNotNull();
 		assertThat(new SmtpAccountMailer(sender, "x").enabled()).isTrue();
@@ -101,7 +101,7 @@ class AccountMailTemplatesTests {
 		org.mockito.Mockito.doThrow(new MailSendException("550 rejected ana@example.com")).when(sender).send(any(MimeMessage.class));
 
 		assertThatThrownBy(() -> new SmtpAccountMailer(sender, "Plannu <no-reply@plannu.local>").send("ana@example.com",
-			render(AccountMail.welcome("ana@example.com", "Ana"), "")))
+			render(AccountMail.restored("ana@example.com", "Ana"), "")))
 				.isInstanceOf(IllegalStateException.class).hasMessageContaining("MailSendException").hasMessageNotContaining("ana@example.com");
 	}
 
@@ -110,7 +110,7 @@ class AccountMailTemplatesTests {
 		DisabledAccountMailer mailer = new DisabledAccountMailer();
 
 		assertThat(mailer.enabled()).isFalse();
-		assertThatThrownBy(() -> mailer.send("a@x.com", render(AccountMail.welcome("a@x.com", "A"), ""))).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> mailer.send("a@x.com", render(AccountMail.restored("a@x.com", "A"), ""))).isInstanceOf(IllegalStateException.class);
 	}
 
 }

@@ -93,7 +93,7 @@ export default function TermsPage() {
             esse caminho.
           </li>
           <li>O que continua guardado depois da exclusão, e por quanto tempo, está descrito na <Link href="/privacidade">Política de privacidade</Link>.</li>
-          <li>Mandamos e-mails sobre a conta: boas-vindas, exclusão agendada, conta restaurada e conta excluída.</li>
+          <li>Mandamos e-mails sobre a conta: exclusão agendada, conta restaurada e conta excluída.</li>
           <li>O tratamento de dados pessoais segue a <Link href="/privacidade">Política de privacidade</Link>.</li>
         </ul>
       </section>
