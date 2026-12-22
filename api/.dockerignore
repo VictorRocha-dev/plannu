@@ -1,0 +1,6 @@
+# Only what the image needs goes to the build.
+*
+!mvnw
+!pom.xml
+!.mvn
+!src/main

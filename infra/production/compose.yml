@@ -1,0 +1,278 @@
+# Production on one Linux server: HTTPS proxy, site, API, login (Keycloak), Postgres and daily backups.
+# Step by step in Portuguese: docs/deploy.md. Day to day use the scripts of ./scripts, not `docker compose up` by hand.
+#
+#   internet --80/443--> caddy --+--> web ---> api ---> postgres
+#                                +--> api (only /billing/webhook, /mcp and its metadata)
+#                                +--> login-proxy (limit of login links) ---> keycloak ---> postgres
+#
+# Only caddy publishes ports. Every value comes from .env (see .env.example); an empty value uses the default written here.
+name: ${COMPOSE_PROJECT_NAME:-plannu-prod}
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "5"
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN in .env}
+      AUTH_DOMAIN: ${AUTH_DOMAIN:?set AUTH_DOMAIN in .env}
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in .env}
+      REDIRECT_DOMAINS: ${REDIRECT_DOMAINS:-http://redirect.invalid} # by default a name that does not exist
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-127.0.0.1/32}
+      CADDY_EXTRA_OPTIONS: ${CADDY_EXTRA_OPTIONS:-}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp" # HTTP/3
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates: losing them means asking Let's Encrypt again (it has weekly limits)
+      - caddy-config:/config
+    networks:
+      edge:
+        # The site calls Keycloak by its public address (discovery and tokens). Inside, that name is this container, so the
+        # call never leaves the server and does not depend on the provider allowing a server to reach its own public address.
+        aliases: ["${AUTH_DOMAIN}"]
+      app:
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  login-proxy:
+    <<: *service
+    image: nginx:1.30.9-alpine
+    user: "101:101"
+    volumes:
+      - ./login-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ../proxy/login-limit.js:/etc/nginx/njs/login-limit.js:ro
+    networks: [edge, auth]
+    read_only: true
+    tmpfs: ["/tmp:uid=101,gid=101"]
+    cap_drop: [ALL]
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/proxy-health"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  web:
+    <<: *service
+    image: ${IMAGE_PREFIX:-plannu}/web:${PLANNU_TAG:-latest}
+    build:
+      context: ../../web
+      args:
+        # These go inside the JavaScript of the pages: changing one asks for a new build (scripts/deploy.sh does it).
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+        NEXT_PUBLIC_SOURCE_URL: ${NEXT_PUBLIC_SOURCE_URL:-}
+        NEXT_PUBLIC_DEMO_URL: ${NEXT_PUBLIC_DEMO_URL:-}
+        NEXT_PUBLIC_MCP_URL: ${NEXT_PUBLIC_MCP_URL:-}
+        NEXT_PUBLIC_THEME_COOKIE_DOMAIN: ${NEXT_PUBLIC_THEME_COOKIE_DOMAIN:-}
+    environment:
+      AUTH_URL: https://${APP_DOMAIN}
+      AUTH_SECRET: ${AUTH_SECRET:?set AUTH_SECRET in .env}
+      AUTH_KEYCLOAK_ID: plannu-web
+      AUTH_KEYCLOAK_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?set PLANNU_WEB_CLIENT_SECRET in .env}
+      AUTH_KEYCLOAK_ISSUER: https://${AUTH_DOMAIN}/realms/plannu
+      DEMO_CLIENT_ID: plannu-demo
+      # The site shows the demo when it has the secret, so it only gets it while PLANNU_DEMO_ENABLED is not empty.
+      DEMO_CLIENT_SECRET: ${PLANNU_DEMO_ENABLED:+${PLANNU_DEMO_CLIENT_SECRET}}
+      API_URL: http://api:8080
+      PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET:?set PLANNU_BFF_SECRET in .env}
+      PLANNU_TRUSTED_PROXY_HOPS: ${PLANNU_TRUSTED_PROXY_HOPS:-1}
+      COMPANY_RAZAO_SOCIAL: ${COMPANY_RAZAO_SOCIAL:-}
+      COMPANY_CNPJ: ${COMPANY_CNPJ:-}
+      COMPANY_EMAIL_CONTATO: ${COMPANY_EMAIL_CONTATO:-}
+      COMPANY_EMAIL_ENCARREGADO: ${COMPANY_EMAIL_ENCARREGADO:-}
+      COMPANY_ENDERECO: ${COMPANY_ENDERECO:-}
+      COMPANY_TELEFONE: ${COMPANY_TELEFONE:-}
+    networks: [edge, app]
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    mem_limit: 512m
+
+  api:
+    <<: *service
+    image: ${IMAGE_PREFIX:-plannu}/api:${PLANNU_TAG:-latest}
+    build:
+      context: ../../api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/plannu
+      DB_USER: plannu_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      DB_MIGRATION_USER: plannu
+      DB_MIGRATION_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Tokens carry the public address of Keycloak; the keys that check them are read inside the server.
+      AUTH_ISSUER_URI: https://${AUTH_DOMAIN}/realms/plannu
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:8080/realms/plannu/protocol/openid-connect/certs
+      PLANNU_KEYCLOAK_BASE_URL: http://keycloak:8080
+      PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET: ${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET:?set PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET in .env}
+      PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET}
+      PLANNU_APP_URL: https://${APP_DOMAIN}
+      PLANNU_MCP_RESOURCE_URL: https://${API_DOMAIN}/mcp
+      PLANNU_DEMO_ENABLED: ${PLANNU_DEMO_ENABLED:-false}
+      PLANNU_ACCOUNT_PROTECTED_EMAILS: ${PLANNU_ACCOUNT_PROTECTED_EMAILS:-service-account-plannu-demo}
+      PLANNU_BILLING_ENABLED: ${PLANNU_BILLING_ENABLED:-false}
+      PLANNU_BILLING_COMP_EMAILS: ${PLANNU_BILLING_COMP_EMAILS:-}
+      PLANNU_BILLING_MONTHLY_PRICE_CENTS: ${PLANNU_BILLING_MONTHLY_PRICE_CENTS:-1990}
+      PLANNU_BILLING_YEARLY_PRICE_CENTS: ${PLANNU_BILLING_YEARLY_PRICE_CENTS:-19900}
+      ASAAS_ENV: ${ASAAS_ENV:-sandbox}
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      # With STARTTLS on, never fall back to sending the password in the clear.
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED: ${SMTP_STARTTLS:-true}
+      SMTP_FROM: Plannu <${MAIL_FROM_ADDRESS:?set MAIL_FROM_ADDRESS in .env}>
+      FILES_DIR: /data/files
+      LOG_FORMAT: ecs
+    volumes:
+      - files:/data/files
+    networks: [app, auth, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    mem_limit: 768m
+    stop_grace_period: 40s
+
+  keycloak:
+    <<: *service
+    image: ${IMAGE_PREFIX:-plannu}/keycloak:${PLANNU_TAG:-latest}
+    build:
+      context: ./keycloak
+      additional_contexts:
+        theme: ../../auth-theme
+        web: ../../web
+        api: ../../api
+    # The realm is imported on the first start only: later changes to the file or to its secrets are made in Keycloak itself.
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?set KEYCLOAK_DB_PASSWORD in .env}
+      KC_DB_POOL_MAX_SIZE: "20"
+      KC_HOSTNAME: https://${AUTH_DOMAIN}
+      KC_HTTP_ENABLED: "true" # HTTPS ends at caddy; this port exists only in the internal network
+      KC_PROXY_HEADERS: xforwarded
+      KC_LOG_CONSOLE_OUTPUT: json
+      KC_SPI_AUTHENTICATOR__EXT_MAGIC_FORM__CREATE_DEFAULT_FLOW: "false"
+      # Read by the theme: the same light or dark choice as the site.
+      PLANNU_THEME_COOKIE_DOMAIN: ${NEXT_PUBLIC_THEME_COOKIE_DOMAIN:-}
+      # Read by the theme (links to the terms) and by infra/keycloak/realm-plannu.json (where a sign-in may return to).
+      PLANNU_WEB_URL: https://${APP_DOMAIN}
+      # The other placeholders of the realm.
+      PLANNU_WEB_CLIENT_SECRET: ${PLANNU_WEB_CLIENT_SECRET}
+      PLANNU_DEMO_ENABLED: ${PLANNU_DEMO_ENABLED:-false}
+      PLANNU_DEMO_CLIENT_SECRET: ${PLANNU_DEMO_CLIENT_SECRET:?set PLANNU_DEMO_CLIENT_SECRET in .env}
+      PLANNU_ACCOUNT_ADMIN_ENABLED: "true"
+      PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET: ${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET}
+      GOOGLE_IDP_ENABLED: ${GOOGLE_IDP_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_FROM: ${MAIL_FROM_ADDRESS}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+    volumes:
+      - ../keycloak/realm-plannu.json:/opt/keycloak/data/import/realm-plannu.json:ro
+    networks: [auth, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    cap_drop: [ALL]
+    mem_limit: 1g
+    healthcheck:
+      # The image has no curl: bash speaks HTTP to the management port, which is not published anywhere.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r _ code _ <&3 && [ \"$$code\" = 200 ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 120s
+
+  postgres:
+    <<: *service
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: plannu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: plannu
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    shm_size: 128m
+    mem_limit: 512m
+    stop_grace_period: 60s
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on the socket only, so this waits for the real one.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "plannu", "-d", "plannu"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backup:
+    <<: *service
+    image: ${IMAGE_PREFIX:-plannu}/backup:${PLANNU_TAG:-latest}
+    build:
+      context: ./backup
+    environment:
+      PGHOST: postgres
+      PGUSER: plannu
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_AT: ${BACKUP_AT:-03:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: America/Sao_Paulo
+    volumes:
+      - backups:/backups
+      - files:/data/files:ro
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    mem_limit: 256m
+
+networks:
+  edge: # caddy to the site and to the login proxy
+  app: # caddy and the site to the API
+    internal: true
+  auth: # Keycloak, the proxy in front of it and the API; both need the internet (SMTP, Google, Asaas, market prices)
+  data: # the database: no way in or out of the server
+    internal: true
+
+volumes:
+  postgres-data:
+  files:
+  backups:
+  caddy-data:
+  caddy-config:

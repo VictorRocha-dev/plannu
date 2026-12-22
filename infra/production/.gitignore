@@ -1,0 +1,6 @@
+.env
+# Which versions were deployed, newest last (scripts/deploy.sh)
+.releases
+# Changes that only one server needs (read by the scripts when it exists)
+compose.override.yml
+.ship.env

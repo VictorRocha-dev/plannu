@@ -50,7 +50,7 @@ Não há período de teste gratuito: há uma demonstração com dados de exemplo
 
 ## Rodar na sua máquina
 
-Hoje o repositório traz o **ambiente de desenvolvimento**. Um pacote de produção, com um único `docker compose up`, ainda está em preparação.
+Este é o **ambiente de desenvolvimento**. Para colocar no ar, use o pacote de produção: [docs/deploy.md](docs/deploy.md).
 
 Precisa de Docker, Node 24 e um JDK 25 registrado em `~/.m2/toolchains.xml`.
 
@@ -75,7 +75,7 @@ Abra http://localhost:5175. As variáveis de cada parte estão comentadas em `in
 
 ### Hospedar por conta própria
 
-Hospedar é rodar essas mesmas quatro peças (Postgres, Keycloak, API e site) num servidor seu, com HTTPS e domínio próprios. Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor. Ainda faltam, para ficar simples: imagens Docker publicadas, um compose de produção, um `.env` único, Keycloak em modo de produção e uma rotina de backup. Contribuições nessa área são muito bem-vindas.
+Hospedar é rodar essas mesmas quatro peças (Postgres, Keycloak, API e site) num servidor seu, com HTTPS e domínio próprios. Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor. O pacote de `infra/production/` traz tudo num `.env` só, com HTTPS automático, backup diário e scripts para atualizar, voltar atrás e restaurar. O passo a passo está em [docs/deploy.md](docs/deploy.md). Ainda faltam imagens Docker publicadas (hoje cada um constrói as suas): contribuições são bem-vindas.
 
 ### Testes
 

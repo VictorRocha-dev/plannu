@@ -1,0 +1,60 @@
+# HTTPS for the three addresses. Caddy gets and renews the certificates by itself and redirects http to https.
+{
+	email {$ACME_EMAIL}
+	{$CADDY_EXTRA_OPTIONS}
+}
+
+# The site. Security headers are its own (web/next.config.ts and web/src/proxy.ts).
+{$APP_DOMAIN} {
+	# An attachment is up to 10 MB, plus the form around it.
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy web:3000
+}
+
+# Other names of the site (www), sent to the official one.
+{$REDIRECT_DOMAINS} {
+	redir https://{$APP_DOMAIN}{uri} 308
+}
+
+# Login. The console and the master realm open only from ADMIN_ALLOWED_IPS (nobody by default).
+# https://www.keycloak.org/server/reverseproxy lists what a proxy may expose.
+{$AUTH_DOMAIN} {
+	@public path /realms/* /resources/* /.well-known/*
+	@admin path /admin /admin/* /realms/master /realms/master/*
+	@admin_allowed {
+		path /admin /admin/* /realms/master /realms/master/*
+		remote_ip {$ADMIN_ALLOWED_IPS}
+	}
+	handle @admin_allowed {
+		reverse_proxy login-proxy:8080
+	}
+	handle @admin {
+		respond 404
+	}
+	handle @public {
+		reverse_proxy login-proxy:8080
+	}
+	handle {
+		redir https://{$APP_DOMAIN}/ 302
+	}
+}
+
+# API. The site talks to it inside the server; the internet reaches only the Asaas webhook and the server for AI assistants.
+{$API_DOMAIN} {
+	request_body {
+		max_size 12MB
+	}
+	@public path /billing/webhook /mcp /mcp/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @public {
+		reverse_proxy api:8080 {
+			# Only the site's own server may say who the person is (header checked by ClientAddress in the API).
+			header_up -X-Plannu-Client-IP
+			header_up -X-Plannu-Bff-Proof
+		}
+	}
+	handle {
+		respond 404
+	}
+}

@@ -59,9 +59,11 @@
     "port": "${SMTP_PORT:1025}",
     "from": "${SMTP_FROM:no-reply@plannu.local}",
     "fromDisplayName": "Plannu",
-    "auth": "false",
+    "auth": "${SMTP_AUTH:false}",
+    "user": "${SMTP_USER:}",
+    "password": "${SMTP_PASSWORD:}",
     "ssl": "false",
-    "starttls": "false"
+    "starttls": "${SMTP_STARTTLS:false}"
   },
   "roles": {
     "realm": [
@@ -84,17 +86,17 @@
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "rootUrl": "http://localhost:5175",
+      "rootUrl": "${PLANNU_WEB_URL:http://localhost:5175}",
       "baseUrl": "/",
       "redirectUris": [
-        "http://localhost:5175/api/auth/callback/keycloak"
+        "${PLANNU_WEB_URL:http://localhost:5175}/api/auth/callback/keycloak"
       ],
       "webOrigins": [
-        "http://localhost:5175"
+        "${PLANNU_WEB_URL:http://localhost:5175}"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:5175/*",
+        "post.logout.redirect.uris": "${PLANNU_WEB_URL:http://localhost:5175}/*",
         "access.token.lifespan": "300"
       },
       "defaultClientScopes": [

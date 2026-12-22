@@ -1,0 +1,15 @@
+# Never into the image: secrets, local data, what the build makes again and what only tests use.
+.env*
+data
+node_modules
+.next*
+.e2e
+coverage
+playwright-report
+test-results
+test
+e2e
+e2e-landing
+*.tsbuildinfo
+Dockerfile
+.dockerignore
