@@ -27,22 +27,22 @@ public final class ApiTestSupport {
 	private final RequestPostProcessor token;
 
 	public ApiTestSupport(MockMvc mvc, ObjectMapper json) {
-		this(mvc, json, null, null);
+		this(mvc, json, null, null, true);
 	}
 
 	/** A new person with the given e-mail. */
 	public ApiTestSupport(MockMvc mvc, ObjectMapper json, String email) {
-		this(mvc, json, email, null);
+		this(mvc, json, email, null, true);
 	}
 
 	/** @param adminClient when set, the person holds the realm role plannu-admin in a token issued to this client */
-	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, String adminClient) {
+	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, String adminClient, boolean verified) {
 		this.mvc = mvc;
 		this.json = json;
 		String subject = "user-" + UUID.randomUUID();
 		String address = email == null ? subject + "@example.com" : email;
 		JwtRequestPostProcessor jwt = jwt().jwt(j -> {
-			j.subject(subject).claim("email", address).claim("name", subject);
+			j.subject(subject).claim("email", address).claim("name", subject).claim("email_verified", verified);
 			if (adminClient != null) {
 				j.claim("azp", adminClient);
 			}
@@ -51,14 +51,19 @@ public final class ApiTestSupport {
 		this.token = adminClient != null ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
 	}
 
+	/** A person whose e-mail the identity provider did not verify (email_verified false). */
+	public static ApiTestSupport unverified(MockMvc mvc, ObjectMapper json, String email) {
+		return new ApiTestSupport(mvc, json, email, null, false);
+	}
+
 	/** A new person who holds the realm role plannu-admin. */
 	public static ApiTestSupport admin(MockMvc mvc, ObjectMapper json) {
-		return new ApiTestSupport(mvc, json, null, "plannu-web");
+		return new ApiTestSupport(mvc, json, null, "plannu-web", true);
 	}
 
 	/** Holds the admin role but in a token issued to another client (a mapper misconfigured, or a stolen mobile token). */
 	public static ApiTestSupport adminOfClient(MockMvc mvc, ObjectMapper json, String client) {
-		return new ApiTestSupport(mvc, json, null, client);
+		return new ApiTestSupport(mvc, json, null, client, true);
 	}
 
 	public ResultActions call(HttpMethod method, String path, Object body) throws Exception {

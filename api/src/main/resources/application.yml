@@ -7,6 +7,21 @@ spring:
   threads:
     virtual:
       enabled: true
+  mail:
+    # Empty host: no e-mail leaves and nothing fails. Locally it is Mailpit (localhost:1025, UI on 8025), like the login link.
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+  modulith:
+    events:
+      # A finished e-mail is deleted from the registry: it holds the address and must not stay (docs/account-deletion.md).
+      completion-mode: delete
   datasource:
     # Runtime connection: plannu_app owns no table and cannot bypass Row Level Security (see V2__identity.sql).
     url: ${DB_URL:jdbc:postgresql://localhost:5439/plannu}
@@ -71,14 +86,11 @@ plannu:
     enabled: ${PLANNU_BILLING_ENABLED:true}
     # E-mails (comma separated) that get the courtesy status: full access, never charged.
     comp-emails: ${PLANNU_BILLING_COMP_EMAILS:}
-    # Where the web app is; Asaas sends the payer back to <web-url>/assinatura/sucesso (the domain must be the one registered in
-    # the Asaas account; empty or refused: no return link, the screen still learns about the payment by asking).
-    web-url: ${PLANNU_WEB_URL:}
     # GET /billing asks Asaas about a subscription waiting for payment at most this often per account.
     status-check-interval: 5s
-    # R$ 19,90. The yearly plan is not offered while its price is 0.
+    # R$ 19,90 a month or R$ 199,00 a year (17% less). A plan is not offered while its price is 0.
     monthly-price-cents: ${PLANNU_BILLING_MONTHLY_PRICE_CENTS:1990}
-    yearly-price-cents: 0
+    yearly-price-cents: ${PLANNU_BILLING_YEARLY_PRICE_CENTS:19900}
     access-cache-ttl: 30s
     asaas:
       # sandbox or production: picks the host. ASAAS_BASE_URL overrides it (a mock server).
@@ -89,6 +101,36 @@ plannu:
       # Empty: every webhook is refused with 401.
       webhook-token: ${ASAAS_WEBHOOK_TOKEN:}
       timeout: 10s
+
+  account:
+    terms:
+      # The Termos de uso and Política de privacidade in force. Start it with the date: a person who accepted an older version
+      # (as text) has to accept again. The web shows the same version on /termos.
+      version: ${PLANNU_TERMS_VERSION:2026-12-23-preliminar}
+    deletion:
+      # How long the data stays after "Excluir minha conta" (the person can restore until then).
+      waiting-period: ${PLANNU_ACCOUNT_DELETION_WAIT:7d}
+      # E-mails (comma separated) whose account cannot be deleted. The default is the live demo (a service account with no e-mail: the API names it by its user name); add the owner's.
+      protected-emails: ${PLANNU_ACCOUNT_PROTECTED_EMAILS:service-account-plannu-demo}
+
+  mail:
+    from: ${SMTP_FROM:Plannu <no-reply@plannu.local>}
+    # Where the button of an e-mail leads: the web app.
+    app-url: ${PLANNU_APP_URL:http://localhost:5175}
+    # Empty: the header shows the name in text and the e-mail requests no image.
+    logo-url: ${PLANNU_MAIL_LOGO_URL:}
+    retry-interval: 5m
+    retry-after: 5m
+    give-up-after: 3d
+
+  keycloak:
+    admin:
+      # The confidential client whose service account only manages users (docs/account-deletion.md). Without the secret the
+      # server runs, and deleting an account answers "unavailable" instead of half doing it.
+      client-id: ${PLANNU_KEYCLOAK_ADMIN_CLIENT_ID:plannu-account-admin}
+      client-secret: ${PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET:}
+      # Empty: taken from the issuer of the tokens (AUTH_ISSUER_URI).
+      base-url: ${PLANNU_KEYCLOAK_BASE_URL:}
 
 server:
   port: ${PORT:8080}

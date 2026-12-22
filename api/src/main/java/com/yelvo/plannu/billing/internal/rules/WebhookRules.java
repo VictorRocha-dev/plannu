@@ -80,8 +80,9 @@ public final class WebhookRules {
 			return false;
 		}
 		boolean payment = "PAYMENT_CONFIRMED".equals(event.type()) || "PAYMENT_RECEIVED".equals(event.type());
+		// A plan change leaves a charge already generated at the old price: both prices are valid.
 		return !(payment && current && event.paymentCents() != null && row.chargeCents() != null
-				&& !event.paymentCents().equals(row.chargeCents()));
+				&& !event.paymentCents().equals(row.chargeCents()) && !event.paymentCents().equals(row.previousChargeCents()));
 	}
 
 	/**
@@ -113,7 +114,9 @@ public final class WebhookRules {
 				if (!current) {
 					yield Optional.of(row.withPeriodEnd(periodEnd));
 				}
-				yield Optional.of(row.withStatus(SubscriptionStatus.ACTIVE).withPlan(plan).withPeriodEnd(periodEnd));
+				Subscription paid = row.withStatus(SubscriptionStatus.ACTIVE).withPlan(plan).withPeriodEnd(periodEnd);
+				// The change of plan asked for has started once a charge of the new plan is paid.
+				yield Optional.of(plan == row.nextPlan() ? paid.withNextPlan(null, null) : paid);
 			}
 			case "PAYMENT_OVERDUE" -> {
 				if (!current || row.status() == SubscriptionStatus.CANCELED || row.status() == SubscriptionStatus.EXPIRED) {

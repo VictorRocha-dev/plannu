@@ -32,14 +32,17 @@ public final class RealmRoles {
 
 	/** The realm role, from a token issued to {@link #ADMIN_CLIENT}. */
 	static AuthorizationManager<RequestAuthorizationContext> adminOfWebClient() {
-		return (authentication, context) -> {
-			Authentication auth = authentication.get();
-			boolean admin = auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
-				.anyMatch(a -> ("ROLE_" + ADMIN).equals(a.getAuthority()));
-			boolean fromWeb = auth != null && auth.getPrincipal() instanceof Jwt jwt
-				&& ADMIN_CLIENT.equals(jwt.getClaimAsString("azp"));
-			return new AuthorizationDecision(admin && fromWeb);
-		};
+		return (authentication, context) -> new AuthorizationDecision(isOwner(authentication.get()));
+	}
+
+	/**
+	 * Whether the caller is the owner of the server: the realm role, in a token issued to {@link #ADMIN_CLIENT}. The same test
+	 * guards /admin and lets the owner use the app without paying, so a token of another client (mobile, MCP) is never one.
+	 */
+	public static boolean isOwner(Authentication auth) {
+		boolean admin = auth != null && auth.isAuthenticated() && auth.getAuthorities().stream()
+			.anyMatch(a -> ("ROLE_" + ADMIN).equals(a.getAuthority()));
+		return admin && auth.getPrincipal() instanceof Jwt jwt && ADMIN_CLIENT.equals(jwt.getClaimAsString("azp"));
 	}
 
 	static JwtAuthenticationConverter converter() {

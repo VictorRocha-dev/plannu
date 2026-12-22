@@ -3,7 +3,7 @@ package com.yelvo.plannu.billing.internal.providers;
 import java.util.List;
 
 /**
- * The payment provider did not do what was asked. The message never carries a CPF or CNPJ: any number that looks like one
+ * The payment provider did not do what was asked. The message never carries a CPF, a CNPJ or a card number: any number that looks like one
  * is masked, so a caller that logs the error cannot leak the payer's document.
  */
 public class AsaasException extends RuntimeException {
@@ -48,9 +48,9 @@ public class AsaasException extends RuntimeException {
 		return codes;
 	}
 
-	/** Masks CPF (11 digits) and CNPJ (14 digits), formatted or not. */
+	/** Masks CPF (11 digits) and CNPJ (14 digits), formatted or not, and anything that looks like a card number (13 to 19 digits). */
 	static String maskDocuments(String text) {
-		return text.replaceAll("\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}|\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}", "***");
+		return text.replaceAll("\\b(?:\\d[ -]?){13,19}\\b", "***").replaceAll("\\d{2}\\.?\\d{3}\\.?\\d{3}/?\\d{4}-?\\d{2}|\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}", "***");
 	}
 
 }

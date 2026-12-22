@@ -43,6 +43,12 @@ services:
       KC_SPI_AUTHENTICATOR__EXT_MAGIC_FORM__CREATE_DEFAULT_FLOW: "false"
       # Placeholders read by realm-plannu.json.
       PLANNU_WEB_CLIENT_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?set PLANNU_WEB_CLIENT_SECRET in infra/.env}
+      # The client of the live demo exists only when PLANNU_DEMO_ENABLED is true.
+      PLANNU_DEMO_ENABLED: ${PLANNU_DEMO_ENABLED:-false}
+      PLANNU_DEMO_CLIENT_SECRET: ${PLANNU_DEMO_CLIENT_SECRET:-unset}
+      # The client the API uses to delete a person's login (it can only manage users); exists only when enabled.
+      PLANNU_ACCOUNT_ADMIN_ENABLED: ${PLANNU_ACCOUNT_ADMIN_ENABLED:-false}
+      PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET: ${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET:-unset}
       GOOGLE_IDP_ENABLED: ${GOOGLE_IDP_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-unset}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-unset}

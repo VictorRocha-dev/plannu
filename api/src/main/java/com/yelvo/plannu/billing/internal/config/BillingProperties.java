@@ -14,9 +14,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *        they are checked; taking an e-mail off the list does not take the courtesy away (change the row to do that)
  * @param monthlyPriceCents the monthly charge in cents (R$ 19,90); an Asaas subscription that already exists keeps the value it
  *        was created with
- * @param yearlyPriceCents 0: the yearly plan is not offered
- * @param webUrl where the web app is (PLANNU_WEB_URL); the Asaas payment page sends the person back to {webUrl}/assinatura/sucesso.
- * Empty: no return link (Asaas only accepts the domain registered in the account)
+ * @param yearlyPriceCents the yearly charge in cents (R$ 199,00); 0: the yearly plan is not offered
  * @param statusCheckInterval at most once this often per account, GET /billing asks Asaas whether a subscription waiting for
  * payment was paid (the webhook may be late or, locally, never arrive)
  * @param accessCacheTtl how long a server remembers an account's subscription between two writes; a payment, a
@@ -26,7 +24,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("plannu.billing")
 public record BillingProperties(@DefaultValue("true") boolean enabled, @DefaultValue List<String> compEmails,
 		@DefaultValue("30s") Duration accessCacheTtl, @DefaultValue("1990") long monthlyPriceCents,
-		@DefaultValue("0") long yearlyPriceCents, String webUrl,
+		@DefaultValue("19900") long yearlyPriceCents,
 		@DefaultValue("5s") Duration statusCheckInterval, @DefaultValue Asaas asaas) {
 
 	/**

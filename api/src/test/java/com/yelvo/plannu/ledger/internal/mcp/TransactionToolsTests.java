@@ -176,4 +176,36 @@ class TransactionToolsTests extends McpTestBase {
 		assertThat(messages).contains("Informe uma descrição.", "Informe um valor maior que zero.");
 	}
 
+	@Test
+	void inputLimitsAreCheckedBeforeAnythingRuns() throws Exception {
+		McpUser user = newUser();
+		String account = user.id("accounts_save", Map.of("name", "Conta"));
+		List<String> many = java.util.stream.IntStream.range(0, 201).mapToObj(i -> java.util.UUID.randomUUID().toString()).toList();
+
+		assertThat(user.fail("transactions_list", Map.of("ids", many)).path("errors").get(0).path("field").asText()).isEqualTo("ids");
+		assertThat(user.fail("transactions_list", Map.of("end", "2026-01-31")).path("errors").get(0).path("field").asText()).isEqualTo("start");
+		assertThat(user.fail("transactions_list", Map.of("start", "2026-01-31")).path("errors").get(0).path("field").asText()).isEqualTo("end");
+		assertThat(user.fail("transactions_bulk_delete", Map.of("ids", many)).path("errors").get(0).path("field").asText()).isEqualTo("ids");
+		assertThat(user.fail("transactions_bulk_update", Map.of("ids", many, "operation", "SET_CATEGORY")).path("status").asInt()).isEqualTo(400);
+		assertThat(user.fail("transactions_bulk_update", Map.of("ids", List.of(java.util.UUID.randomUUID().toString()), "operation", "PAID"))
+			.path("status").asInt()).isEqualTo(400);
+		assertThat(user.call("transactions_list", Map.of("start", "2026-01-01", "end", "2026-01-31", "accountIds", List.of(account))).path("count").asInt()).isZero();
+	}
+
+	@Test
+	void paidCanBeSetExplicitlyAndAChangeCanTargetTheFutureOfASeries() throws Exception {
+		McpUser user = newUser();
+		String account = user.id("accounts_save", Map.of("name", "Conta"));
+		Map<String, Object> pending = expense(account, "Boleto", 1000, "2026-01-10");
+		pending.put("paid", false);
+		assertThat(first(user.call("transactions_create", pending)).path("paid").asBoolean()).isFalse();
+
+		Map<String, Object> series = expense(account, "Academia", 9000, "2099-02-05");
+		series.put("repeat", "FIXED");
+		String id = first(user.call("transactions_create", series)).path("id").asText();
+		JsonNode changed = user.call("transactions_update", Map.of("id", id, "amountCents", 10000, "scope", "FUTURE"));
+		assertThat(changed.size()).isGreaterThan(1);
+		assertThat(changed.get(0).path("amountCents").asLong()).isEqualTo(-10000);
+	}
+
 }

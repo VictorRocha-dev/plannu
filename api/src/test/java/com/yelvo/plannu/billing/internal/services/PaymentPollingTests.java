@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.services;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -22,7 +23,7 @@ class PaymentPollingTests extends BillingTestBase {
 
 	private ApiTestSupport subscribed() throws Exception {
 		ApiTestSupport api = user();
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		return api;
 	}
 

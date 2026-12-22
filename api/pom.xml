@@ -41,6 +41,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-validation</artifactId>
 		</dependency>
+		<!-- The account e-mails (welcome, deletion scheduled, restored, deleted); SMTP is Mailpit locally. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-mail</artifactId>
+		</dependency>
 		<!-- MCP server (stateless streamable HTTP) with @McpTool: the only AI dependency; tools call the same services as REST. -->
 		<dependency>
 			<groupId>org.springframework.ai</groupId>

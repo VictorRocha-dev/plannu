@@ -1,26 +1,29 @@
 package com.yelvo.plannu.billing.internal.services;
 
+import com.yelvo.plannu.billing.PaymentMethod;
 import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.PlanPrices;
 import com.yelvo.plannu.billing.SubscriptionStatus;
-import com.yelvo.plannu.billing.internal.config.BillingProperties;
 import com.yelvo.plannu.billing.internal.dto.BillingResponse;
-import com.yelvo.plannu.billing.internal.dto.CheckoutResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
+import com.yelvo.plannu.billing.internal.dto.PaymentMethodRequest;
+import com.yelvo.plannu.billing.internal.dto.SubscribeRequest;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
 import com.yelvo.plannu.billing.internal.providers.AsaasException;
 import com.yelvo.plannu.billing.internal.providers.PaymentGateway;
 import com.yelvo.plannu.billing.internal.rules.BillingDates;
-import com.yelvo.plannu.billing.internal.rules.Cpf;
+import com.yelvo.plannu.billing.internal.rules.AttemptLimiter;
+import com.yelvo.plannu.billing.internal.rules.PaymentInput;
 import com.yelvo.plannu.identity.UserRef;
 import com.yelvo.plannu.shared.web.ProblemException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
@@ -33,77 +36,143 @@ import org.springframework.stereotype.Service;
 public class CheckoutService {
 
 	private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
-	private static final Set<String> OPEN = Set.of("PENDING", "OVERDUE");
 
 	private final SubscriptionService subscriptions;
 	private final PaymentGateway gateway;
 	private final PlanPrices prices;
-	private final BillingProperties properties;
+	private final AttemptLimiter cardAttempts = new AttemptLimiter(5, java.time.Duration.ofMinutes(15));
+	private final java.util.concurrent.locks.Lock[] locks = java.util.stream.Stream.generate(java.util.concurrent.locks.ReentrantLock::new)
+		.limit(64).toArray(java.util.concurrent.locks.Lock[]::new);
 	/** Real time, not the Clock bean of the app: a test that moves "today" far ahead must not make every subscription lapse. */
 	private final Clock clock = Clock.system(BillingDates.BRASILIA);
 
-	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices, BillingProperties properties) {
-		this.properties = properties;
+	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices) {
 		this.subscriptions = subscriptions;
 		this.gateway = gateway;
 		this.prices = prices;
 	}
 
 	/**
-	 * Makes sure there is an Asaas customer (the CPF is needed only the first time), reuses the open charge of the same plan
-	 * or creates the subscription, and answers the Asaas invoice URL. The first charge is due today, or when the paid
-	 * period of a canceled subscription ends, so subscribing early loses no day.
+	 * Subscribes without leaving Plannu: makes sure there is an Asaas customer, takes the open charge when the same plan and
+	 * method were already asked for (a double click or a retry never charges twice), replaces any other pending charge (the old
+	 * subscription is removed before the new one is made, so two are never alive), and creates the subscription with Pix, boleto
+	 * or the card. A card is validated and charged by Asaas right away: approved is ACTIVE, refused is 422 {@code card_refused}.
+	 * The first charge is due today, or when the paid period of a canceled subscription ends.
+	 *
+	 * @param remoteIp the IP address of the buyer, which Asaas asks for with a card
 	 */
-	public CheckoutResponse subscribe(UserRef user, Plan plan, String cpf) {
+	public BillingResponse subscribe(UserRef user, SubscribeRequest request, String remoteIp) {
+		requireEnabled();
+		Plan plan = request.plan();
+		if (!prices.offered(plan)) {
+			throw ProblemException.invalid("plan", "Esse plano não está disponível.");
+		}
+		return serialized(user, () -> {
+			Subscription row = subscriptions.load(user).orElseThrow(() -> ProblemException.notFound("Assinatura não encontrada. Entre de novo."));
+			refuseWhenFree(user);
+			if (row.status() == SubscriptionStatus.ACTIVE || row.status() == SubscriptionStatus.COMP) {
+				throw ProblemException.coded(HttpStatus.CONFLICT, "already_subscribed", "Sua assinatura já está ativa.");
+			}
+			PaymentInput.Checked input = PaymentInput.check(request.method(), request.holder(), request.card(),
+				row.asaasCustomerId() == null, user.email(), YearMonth.now(clock));
+			if (isRepeat(row, plan, request.method()) && stillWaiting(user)) {
+				return subscriptions.overview(user);
+			}
+			allowAttempt(user, request.method());
+			try {
+				String customer = row.asaasCustomerId() != null ? row.asaasCustomerId() : createCustomer(user, input);
+				removeOldSubscription(user, row);
+				LocalDate today = LocalDate.now(clock);
+				LocalDate paidEnd = row.status() == SubscriptionStatus.CANCELED ? row.currentPeriodEnd() : null;
+				LocalDate startsOn = BillingDates.laterDay(today, paidEnd);
+				PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput(customer,
+					request.method(), prices.chargeCents(plan), plan.name(), startsOn, "Plannu " + plan.label().toLowerCase(),
+					user.id().toString(), input.card(), input.card() == null ? null : input.holder(), input.card() == null ? null : remoteIp));
+				PaymentGateway.CardOnFile card = created.card();
+				subscriptions.update(user, s -> s.withAsaasSubscription(created.id()).withPlan(plan).withNextPlan(null, null)
+					.withChargeCents(prices.chargeCents(plan))
+					.withPayment(request.method(), card == null ? null : card.brand(), card == null ? null : card.last4()));
+			}
+			catch (AsaasException e) {
+				throw failure(request.method(), e);
+			}
+			// Paid means paid: the access opens only when Asaas says the charge was confirmed (asked right now for a card).
+			subscriptions.refreshNow(user);
+			return subscriptions.overview(user);
+		});
+	}
+
+	/**
+	 * Changes how the account pays from the next charge on: Pix or boleto, or a new card (also to swap the card). A charge that
+	 * is already open keeps its type. An account that has not paid yet is subscribed again with the new method.
+	 */
+	public BillingResponse changePaymentMethod(UserRef user, PaymentMethodRequest request, String remoteIp) {
+		requireEnabled();
+		return serialized(user, () -> {
+			Subscription row = subscriptions.load(user).orElseThrow(() -> ProblemException.notFound("Assinatura não encontrada. Entre de novo."));
+			if (row.asaasSubscriptionId() == null || row.status() == SubscriptionStatus.CANCELED
+					|| row.status() == SubscriptionStatus.EXPIRED || row.status() == SubscriptionStatus.COMP) {
+				throw ProblemException.conflict("Você ainda não tem uma assinatura. Assine para escolher como pagar.");
+			}
+			if (row.status() == SubscriptionStatus.NONE) {
+				// Nothing was paid yet: switching the method before paying replaces the pending charge.
+				return subscribe(user, new SubscribeRequest(row.plan() == null ? Plan.MONTHLY : row.plan(), request.method(),
+					request.holder(), request.card()), remoteIp);
+			}
+			PaymentInput.Checked input = PaymentInput.check(request.method(), request.holder(), request.card(), false, user.email(),
+				YearMonth.now(clock));
+			allowAttempt(user, request.method());
+			String id = row.asaasSubscriptionId();
+			try {
+				PaymentGateway.CardOnFile card = null;
+				if (request.method() != row.paymentMethod()) {
+					gateway.updateSubscription(id, new PaymentGateway.SubscriptionChange(null, null, request.method()));
+				}
+				if (input.card() != null) {
+					card = gateway.updateCreditCard(id, input.card(), input.holder(), remoteIp);
+				}
+				PaymentGateway.CardOnFile saved = card;
+				subscriptions.update(user, s -> s.withPayment(request.method(), saved == null ? null : saved.brand(), saved == null ? null : saved.last4()));
+			}
+			catch (AsaasException e) {
+				throw failure(request.method(), e);
+			}
+			return subscriptions.overview(user);
+		});
+	}
+
+	/**
+	 * Changes the plan from the next period on: the charge already generated keeps its price, the next ones use the new plan.
+	 * Asking for the plan the account has now takes back a change that has not started.
+	 */
+	public BillingResponse changePlan(UserRef user, Plan plan) {
 		requireEnabled();
 		if (!prices.offered(plan)) {
 			throw ProblemException.invalid("plan", "Esse plano não está disponível.");
 		}
-		Subscription row = subscriptions.load(user).orElseThrow(() -> ProblemException.notFound("Assinatura não encontrada. Entre de novo."));
-		if (row.status() == SubscriptionStatus.ACTIVE || row.status() == SubscriptionStatus.COMP) {
-			throw ProblemException.conflict("Sua assinatura já está ativa.");
-		}
-		try {
-			String customer = row.asaasCustomerId() != null ? row.asaasCustomerId() : createCustomer(user, cpf);
-
-			// A subscription already created for this plan, still unpaid: its open charge is the one to pay.
-			String previous = row.status() == SubscriptionStatus.CANCELED ? null : row.asaasSubscriptionId();
-			if (previous != null) {
-				String reusable = openInvoice(previous, plan);
-				if (reusable != null) {
-					if (row.plan() != plan) {
-						subscriptions.update(user, s -> s.withPlan(plan));
-					}
-					return new CheckoutResponse(reusable);
-				}
+		return serialized(user, () -> {
+			Subscription row = subscriptions.load(user).orElseThrow(() -> ProblemException.notFound("Assinatura não encontrada. Entre de novo."));
+			if (row.asaasSubscriptionId() == null || row.plan() == null
+					|| (row.status() != SubscriptionStatus.ACTIVE && row.status() != SubscriptionStatus.PAST_DUE)) {
+				throw ProblemException.conflict("Você precisa de uma assinatura paga para trocar de plano.");
 			}
-
-			LocalDate today = LocalDate.now(clock);
-			LocalDate paidEnd = row.status() == SubscriptionStatus.CANCELED ? row.currentPeriodEnd() : null;
-			LocalDate startsOn = BillingDates.laterDay(today, paidEnd);
-			PaymentGateway.GatewaySubscription created = createSubscription(new PaymentGateway.SubscriptionInput(customer,
-				prices.chargeCents(plan), plan.name(), startsOn, "Plannu " + plan.label().toLowerCase(), user.id().toString(),
-				successUrl()));
-			// The new id is stored before the old subscription goes (the old id stays in the history table, so a refund
-			// of it still reaches this account).
-			subscriptions.update(user, s -> s.withAsaasSubscription(created.id()).withPlan(plan).withChargeCents(prices.chargeCents(plan)));
-			if (previous != null && !previous.equals(created.id())) {
-				try {
-					gateway.cancelSubscription(previous);
-				}
-				catch (AsaasException e) {
-					log.warn("Billing: could not remove the replaced subscription ({})", e.kind());
-				}
+			Plan current = row.nextPlan() != null ? row.nextPlan() : row.plan();
+			if (plan == current) {
+				return subscriptions.overview(user);
 			}
-			String url = firstOpenInvoice(created.id());
-			if (url == null) {
-				throw ProblemException.unavailable("A cobrança ainda está sendo gerada. Tente de novo em instantes.");
+			try {
+				gateway.updateSubscription(row.asaasSubscriptionId(),
+					new PaymentGateway.SubscriptionChange(prices.chargeCents(plan), plan.name(), null));
 			}
-			return new CheckoutResponse(url);
-		}
-		catch (AsaasException e) {
-			throw BillingProblems.of(e);
-		}
+			catch (AsaasException e) {
+				throw BillingProblems.of(e);
+			}
+			// The charge in the pipeline still has the price before this change: both prices are accepted from Asaas.
+			Long before = row.chargeCents();
+			subscriptions.update(user, s -> s.withChargeCents(prices.chargeCents(plan))
+				.withNextPlan(plan == s.plan() ? null : plan, before == null || before == prices.chargeCents(plan) ? s.previousChargeCents() : before));
+			return subscriptions.overview(user);
+		});
 	}
 
 	/** Removes the subscription in Asaas (no new charges); the paid period stays usable until its end. */
@@ -151,68 +220,98 @@ public class CheckoutService {
 		}
 	}
 
-	/** The page Asaas sends the person back to after paying; null when the web address is not configured. */
-	private String successUrl() {
-		String web = properties.webUrl();
-		return web == null || web.isBlank() ? null : web.strip().replaceAll("/+$", "") + "/assinatura/sucesso";
-	}
-
-	/**
-	 * Asaas only accepts a return link on the domain registered in the account (a local address is refused with 400): the
-	 * subscription is then made without it, and the screen finds out about the payment by asking (see SubscriptionService).
-	 */
-	private PaymentGateway.GatewaySubscription createSubscription(PaymentGateway.SubscriptionInput input) {
-		try {
-			return gateway.createSubscription(input);
-		}
-		catch (AsaasException e) {
-			if (input.successUrl() == null || e.kind() != AsaasException.Kind.HTTP || e.status() != 400) {
-				throw e;
-			}
-			log.warn("Billing: Asaas refused the return link; subscribing without it");
-			return gateway.createSubscription(new PaymentGateway.SubscriptionInput(input.customerId(), input.valueCents(), input.cycle(),
-				input.nextDueDate(), input.description(), input.externalReference(), null));
-		}
-	}
-
 	private void requireEnabled() {
 		if (!subscriptions.enabled()) {
 			throw ProblemException.conflict(BillingProblems.DISABLED);
 		}
 	}
 
-	private String createCustomer(UserRef user, String cpf) {
-		if (!Cpf.isValid(cpf)) {
-			throw ProblemException.invalid("cpf", "Informe um CPF válido.");
-		}
-		String name = user.name() != null && !user.name().isBlank() ? user.name().strip() : user.email();
-		PaymentGateway.Customer customer = gateway.findOrCreateCustomer(new PaymentGateway.CustomerInput(name, user.email(),
-			Cpf.digits(cpf), user.id().toString()));
+	private String createCustomer(UserRef user, PaymentInput.Checked input) {
+		PaymentGateway.Customer customer = gateway.findOrCreateCustomer(new PaymentGateway.CustomerInput(input.holder().name(), user.email(),
+			input.holder().cpfCnpj(), user.id().toString()));
 		subscriptions.update(user, s -> s.withCustomer(customer.id()));
 		return customer.id();
 	}
 
-	/** The invoice URL of the open charge of a live subscription of the plan's cycle; null when there is none. */
-	private String openInvoice(String subscriptionId, Plan plan) {
+	/** The subscription being replaced goes first (Asaas deletes its pending charges), so two are never alive at once. */
+	private void removeOldSubscription(UserRef user, Subscription row) {
+		String previous = row.status() == SubscriptionStatus.CANCELED ? null : row.asaasSubscriptionId();
+		if (previous == null) {
+			return;
+		}
 		try {
-			PaymentGateway.GatewaySubscription subscription = gateway.getSubscription(subscriptionId);
-			if (subscription.deleted() || !"ACTIVE".equals(subscription.status()) || !plan.name().equals(subscription.cycle())) {
-				return null;
-			}
+			gateway.cancelSubscription(previous);
 		}
 		catch (AsaasException e) {
-			if (e.kind() == AsaasException.Kind.HTTP && e.status() == 404) {
-				return null;
+			if (e.kind() != AsaasException.Kind.HTTP || e.status() != 404) {
+				throw e;
 			}
-			throw e;
 		}
-		return firstOpenInvoice(subscriptionId);
+		// The old id stays in the history table, so a refund of it still reaches this account.
+		subscriptions.update(user, s -> s.withAsaasSubscription(null));
 	}
 
-	private String firstOpenInvoice(String subscriptionId) {
-		return gateway.listSubscriptionPayments(subscriptionId).stream()
-			.filter(p -> !p.deleted() && OPEN.contains(p.status()) && p.invoiceUrl() != null)
-			.map(PaymentGateway.Payment::invoiceUrl).findFirst().orElse(null);
+	private boolean isRepeat(Subscription row, Plan plan, PaymentMethod method) {
+		return row.asaasSubscriptionId() != null && row.status() == SubscriptionStatus.NONE && row.plan() == plan
+				&& row.paymentMethod() == method;
+	}
+
+	/** An open charge of the same plan and method exists in Asaas: it is the one to pay (or the card is being decided). */
+	private boolean stillWaiting(UserRef user) {
+		subscriptions.refreshNow(user);
+		return subscriptions.hasOpenPayment(user);
+	}
+
+	private void refuseWhenFree(UserRef user) {
+		if (subscriptions.hasCourtesy(user)) {
+			throw ProblemException.conflict("Seu acesso é gratuito. Não é preciso assinar.");
+		}
+	}
+
+	/** Card testing brake: a few card attempts per account in a quarter of an hour. */
+	private void allowAttempt(UserRef user, PaymentMethod method) {
+		if (method == PaymentMethod.CREDIT_CARD && !cardAttempts.tryAcquire(user.id(), clock.instant())) {
+			throw ProblemException.coded(HttpStatus.TOO_MANY_REQUESTS, "too_many_attempts",
+				"Muitas tentativas com cartão. Aguarde alguns minutos e tente de novo.");
+		}
+	}
+
+	/**
+	 * A card Asaas does not accept is 422 with the reason in Portuguese; the rest of the failures are the usual 503 (the text
+	 * of Asaas is only read to choose the reason, and was already stripped of numbers).
+	 */
+	private ProblemException failure(PaymentMethod method, AsaasException e) {
+		if (method != PaymentMethod.CREDIT_CARD || e.kind() != AsaasException.Kind.HTTP || e.status() < 400 || e.status() >= 500) {
+			return BillingProblems.of(e);
+		}
+		String why = String.valueOf(e.getMessage()).toLowerCase(java.util.Locale.ROOT);
+		String reason;
+		if (why.contains("limite") || why.contains("saldo")) {
+			reason = "O cartão não tem limite disponível. Use outro cartão.";
+		}
+		else if (why.contains("autoriz") || why.contains("recus") || why.contains("negad")) {
+			reason = "O cartão não foi autorizado. Confira os dados ou use outro cartão.";
+		}
+		else if (why.contains("inv") || why.contains("expir") || why.contains("venc") || why.contains("cart")) {
+			reason = "Os dados do cartão não conferem. Confira número, validade e código.";
+		}
+		else {
+			reason = "Não foi possível processar o cartão. Confira os dados ou use outro cartão.";
+		}
+		log.warn("Billing: card refused ({})", e.codes());
+		return ProblemException.coded(HttpStatus.UNPROCESSABLE_CONTENT, "card_refused", reason);
+	}
+
+	/** One request at a time per account on this instance: a double click waits and then finds what the first one did. */
+	private <T> T serialized(UserRef user, java.util.function.Supplier<T> work) {
+		java.util.concurrent.locks.Lock lock = locks[Math.floorMod(user.id().hashCode(), locks.length)];
+		lock.lock();
+		try {
+			return work.get();
+		}
+		finally {
+			lock.unlock();
+		}
 	}
 
 }

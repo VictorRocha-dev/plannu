@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.services;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,11 +27,11 @@ import org.springframework.http.MediaType;
 class BillingEndpointTests extends BillingTestBase {
 
 	private static Map<String, Object> monthly() {
-		return Map.of("plan", "MONTHLY", "cpf", CPF);
+		return PaymentBodies.pix();
 	}
 
 	@Test
-	void aNewAccountHasNoSubscriptionAndOnePlanOnOffer() throws Exception {
+	void aNewAccountHasNoSubscriptionAndTwoPlansOnOffer() throws Exception {
 		ApiTestSupport api = user();
 
 		api.call(HttpMethod.GET, "/billing").andExpect(status().isOk())
@@ -39,8 +40,10 @@ class BillingEndpointTests extends BillingTestBase {
 			.andExpect(jsonPath("$.trialEndsOn").doesNotExist()).andExpect(jsonPath("$.awaitingPayment").value(false))
 			.andExpect(jsonPath("$.hasCustomer").value(false)).andExpect(jsonPath("$.canCancel").value(false))
 			.andExpect(jsonPath("$.nextCharge").doesNotExist()).andExpect(jsonPath("$.periodEndsOn").doesNotExist())
-			.andExpect(jsonPath("$.plans.length()").value(1)).andExpect(jsonPath("$.plans[0].id").value("MONTHLY"))
-			.andExpect(jsonPath("$.plans[0].chargeCents").value(1990)).andExpect(jsonPath("$.plans[0].monthlyCents").value(1990));
+			.andExpect(jsonPath("$.plans.length()").value(2)).andExpect(jsonPath("$.plans[0].id").value("MONTHLY"))
+			.andExpect(jsonPath("$.plans[0].chargeCents").value(1990)).andExpect(jsonPath("$.plans[0].monthlyCents").value(1990)).andExpect(jsonPath("$.plans[1].id").value("YEARLY"))
+			.andExpect(jsonPath("$.plans[1].chargeCents").value(19900)).andExpect(jsonPath("$.plans[1].savingsPercent").value(17))
+			.andExpect(jsonPath("$.pendingPayment").doesNotExist());
 		// No free period: the first write is refused until the account pays.
 		api.call(HttpMethod.POST, "/accounts", Map.of("name", "Carteira")).andExpect(status().isPaymentRequired())
 			.andExpect(jsonPath("$.code").value("subscription_required"));
@@ -56,11 +59,16 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void subscribingCreatesTheCustomerAndASubscriptionDueTodayThatReturnsToTheSuccessPage() throws Exception {
+	void subscribingWithPixCreatesTheCustomerAndASubscriptionDueTodayAndShowsTheQrCode() throws Exception {
 		ApiTestSupport api = user();
 
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk())
-			.andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.startsWith("https://sandbox.asaas.com/i/sub_")));
+			.andExpect(jsonPath("$.status").value("NONE")).andExpect(jsonPath("$.access").value("READ_ONLY"))
+			.andExpect(jsonPath("$.method").value("PIX")).andExpect(jsonPath("$.pendingPayment.status").value("WAITING"))
+			.andExpect(jsonPath("$.pendingPayment.method").value("PIX")).andExpect(jsonPath("$.pendingPayment.cents").value(1990))
+			.andExpect(jsonPath("$.pendingPayment.pix.qrCodePng").value(org.hamcrest.Matchers.startsWith("iVBOR")))
+			.andExpect(jsonPath("$.pendingPayment.pix.copyPaste").value(org.hamcrest.Matchers.startsWith("00020126")))
+			.andExpect(jsonPath("$.pendingPayment.pix.expiresAt").exists()).andExpect(jsonPath("$.pendingPayment.boleto").doesNotExist());
 
 		Subscription row = subscriptionOf(api);
 		assertThat(asaas.customersAsked).singleElement().satisfies(c -> {
@@ -72,7 +80,9 @@ class BillingEndpointTests extends BillingTestBase {
 			assertThat(s.cycle()).isEqualTo("MONTHLY");
 			assertThat(s.nextDueDate()).isEqualTo(LocalDate.now(ZoneOffset.ofHours(-3)));
 			assertThat(s.description()).isEqualTo("Plannu mensal");
-			assertThat(s.successUrl()).isEqualTo("http://localhost:5175/assinatura/sucesso");
+			assertThat(s.method()).isEqualTo(com.yelvo.plannu.billing.PaymentMethod.PIX);
+			assertThat(s.card()).isNull();
+			assertThat(s.remoteIp()).isNull();
 		});
 		// Only Asaas ids are kept: the CPF is nowhere in the row.
 		assertThat(row.toString()).doesNotContain("52998224725").doesNotContain("529.982");
@@ -94,22 +104,11 @@ class BillingEndpointTests extends BillingTestBase {
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 
-		// Three screens, one question to Asaas (and none for an account that has nothing to wait for).
-		assertThat(asaas.calls).containsExactly("listSubscriptionPayments");
+		// Subscribing just asked Asaas: three screens within the interval ask nothing (and none for an account with nothing to wait for).
+		assertThat(asaas.calls).isEmpty();
 		asaas.calls.clear();
 		user().call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 		assertThat(asaas.calls).isEmpty();
-	}
-
-	@Test
-	void whenAsaasRefusesTheReturnLinkTheSubscriptionIsMadeWithoutIt() throws Exception {
-		ApiTestSupport api = user();
-		asaas.refuseReturnLink = true;
-
-		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk())
-			.andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.startsWith("https://sandbox.asaas.com/i/sub_")));
-
-		assertThat(asaas.subscriptionsAsked).singleElement().satisfies(s -> assertThat(s.successUrl()).isNull());
 	}
 
 	@Test
@@ -121,7 +120,7 @@ class BillingEndpointTests extends BillingTestBase {
 		// Removing the old one fails: the new subscription is made anyway.
 		asaas.cancelNotFound = true;
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.boleto()).andExpect(status().isOk());
 
 		assertThat(subscriptionOf(api).asaasSubscriptionId()).isNotEqualTo(first);
 		assertThat(asaas.calls).contains("cancelSubscription:" + first);
@@ -129,12 +128,12 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void anAsaasFailureWhileCreatingTheSubscriptionIsNotRetriedWithoutTheReturnLink() throws Exception {
+	void anAsaasFailureWhileCreatingTheSubscriptionIsNotRetried() throws Exception {
 		ApiTestSupport api = user();
 		change(api, s -> s.withCustomer("cus_known"));
 		asaas.failure = new AsaasException(AsaasException.Kind.TIMEOUT, "slow");
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isServiceUnavailable());
+		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isServiceUnavailable());
 
 		assertThat(asaas.calls).containsExactly("createSubscription");
 	}
@@ -142,9 +141,9 @@ class BillingEndpointTests extends BillingTestBase {
 	@Test
 	void subscribingAgainReusesTheOpenCharge() throws Exception {
 		ApiTestSupport api = user();
-		String first = api.read(api.call(HttpMethod.POST, "/billing/subscribe", monthly()), "/url");
+		String first = api.read(api.call(HttpMethod.POST, "/billing/subscribe", monthly()), "/pendingPayment/id");
 
-		String second = api.read(api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")), "/url");
+		String second = api.read(api.call(HttpMethod.POST, "/billing/subscribe", monthly()), "/pendingPayment/id");
 
 		assertThat(second).isEqualTo(first);
 		assertThat(asaas.subscriptionsAsked).hasSize(1);
@@ -155,19 +154,22 @@ class BillingEndpointTests extends BillingTestBase {
 	void anInvalidCpfIsRefusedWithoutCallingAsaas() throws Exception {
 		ApiTestSupport api = user();
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", "123.456.789-00")).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors[0].field").value("cpf")).andExpect(jsonPath("$.errors[0].message").value("Informe um CPF válido."));
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isBadRequest());
+		Map<String, Object> body = PaymentBodies.pix();
+		Map<String, Object> holder = PaymentBodies.holder();
+		holder.put("cpf", "123.456.789-00");
+		body.put("holder", holder);
+		api.call(HttpMethod.POST, "/billing/subscribe", body).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("holder.cpf")).andExpect(jsonPath("$.errors[0].message").value("Informe um CPF válido."));
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "method", "PIX")).andExpect(status().isBadRequest());
 		assertThat(asaas.calls).isEmpty();
 	}
 
 	@Test
-	void onlyThePlansOnOfferCanBeSubscribed() throws Exception {
+	void aPlanThatIsNotOnOfferCannotBeSubscribed() throws Exception {
 		ApiTestSupport api = user();
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "YEARLY", "cpf", CPF)).andExpect(status().isBadRequest())
-			.andExpect(jsonPath("$.errors[0].field").value("plan"));
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("cpf", CPF)).andExpect(status().isBadRequest())
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.body("QUARTERLY", "PIX", null)).andExpect(status().isBadRequest());
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("method", "PIX", "holder", PaymentBodies.holder())).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.errors[0].field").value("plan"));
 		assertThat(asaas.calls).isEmpty();
 	}
@@ -178,7 +180,7 @@ class BillingEndpointTests extends BillingTestBase {
 		change(api, s -> s.withStatus(SubscriptionStatus.ACTIVE));
 
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value("Sua assinatura já está ativa."));
+			.andExpect(jsonPath("$.code").value("already_subscribed")).andExpect(jsonPath("$.detail").value("Sua assinatura já está ativa."));
 	}
 
 	@Test
@@ -207,12 +209,13 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void aChargeThatIsNotThereYetAsksToTryAgain() throws Exception {
+	void aChargeThatIsNotThereYetStillAnswersTheSubscription() throws Exception {
 		ApiTestSupport api = user();
 		asaas.invoiceReady = false;
 
-		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isServiceUnavailable())
-			.andExpect(jsonPath("$.detail").value("A cobrança ainda está sendo gerada. Tente de novo em instantes."));
+		// The charge shows up on the next look; the screen has nothing to pay yet but the subscription exists.
+		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk())
+			.andExpect(jsonPath("$.pendingPayment").doesNotExist()).andExpect(jsonPath("$.awaitingPayment").value(true));
 	}
 
 	@Test
@@ -257,9 +260,9 @@ class BillingEndpointTests extends BillingTestBase {
 			.andExpect(jsonPath("$.payments.length()").value(0));
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk());
 		asaas.customerPayments.addAll(List.of(
-			new PaymentGateway.Payment("pay_old", LocalDate.parse("2026-11-22"), LocalDate.parse("2026-11-22"), 1990, "RECEIVED", "PIX", null, null, null, false),
-			new PaymentGateway.Payment("pay_gone", LocalDate.parse("2026-12-01"), null, 1990, "PENDING", "UNDEFINED", null, null, null, true),
-			new PaymentGateway.Payment("pay_new", LocalDate.parse("2026-12-22"), null, 1990, "PENDING", "UNDEFINED", "Plannu mensal", "https://i", null, false)));
+			new PaymentGateway.Payment("pay_old", LocalDate.parse("2026-11-22"), LocalDate.parse("2026-11-22"), 1990, "RECEIVED", "PIX", null, null, null, false, null),
+			new PaymentGateway.Payment("pay_gone", LocalDate.parse("2026-12-01"), null, 1990, "PENDING", "UNDEFINED", null, null, null, true, null),
+			new PaymentGateway.Payment("pay_new", LocalDate.parse("2026-12-22"), null, 1990, "PENDING", "UNDEFINED", "Plannu mensal", "https://i", null, false, null)));
 
 		api.call(HttpMethod.GET, "/billing/payments").andExpect(jsonPath("$.available").value(true))
 			.andExpect(jsonPath("$.payments.length()").value(2)).andExpect(jsonPath("$.payments[0].id").value("pay_new"))

@@ -1,5 +1,6 @@
 package com.yelvo.plannu.admin.internal.controllers;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -50,7 +51,10 @@ class AdminEndpointTests extends BillingTestBase {
 	private List<String> adminPaths() {
 		TreeSet<String> paths = new TreeSet<>();
 		for (RequestMappingInfo info : handlers.getHandlerMethods().keySet()) {
-			info.getPathPatternsCondition().getPatternValues().stream().filter(p -> p.startsWith("/admin")).forEach(paths::add);
+			// Only what a GET can open: the writes under /admin have their own tests (CourtesyEndpointTests).
+			if (info.getMethodsCondition().getMethods().contains(org.springframework.web.bind.annotation.RequestMethod.GET)) {
+				info.getPathPatternsCondition().getPatternValues().stream().filter(p -> p.startsWith("/admin")).forEach(paths::add);
+			}
 		}
 		return new ArrayList<>(paths);
 	}
@@ -90,7 +94,7 @@ class AdminEndpointTests extends BillingTestBase {
 		ApiTestSupport payer = user();
 		// Someone who signed up and has not subscribed.
 		user().call(HttpMethod.GET, "/me").andExpect(status().isOk());
-		payer.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		payer.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(payer).asaasSubscriptionId();
 		event(uid(), "PAYMENT_CONFIRMED", subscription, 1990L, LocalDate.now(ZoneOffset.ofHours(-3)).toString()).andExpect(status().isOk());
 		// Renews in three days; the other paid account of the test run is far from it.

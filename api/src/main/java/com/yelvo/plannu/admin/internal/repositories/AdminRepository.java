@@ -23,7 +23,7 @@ public class AdminRepository {
 	}
 
 	public record UserRow(UUID id, String name, String email, Instant createdAt, Instant lastSeenAt, String plan, String status,
-			Instant endsAt, long transactions, long attachmentBytes, long total) {
+			Instant endsAt, long transactions, long attachmentBytes, boolean ownerSeen, boolean granted, long total) {
 	}
 
 	public record TableBytes(String name, long bytes) {
@@ -55,7 +55,7 @@ public class AdminRepository {
 			.query((rs, row) -> new UserRow(rs.getObject("user_id", UUID.class), rs.getString("name"), rs.getString("email"),
 				instant(rs.getObject("created_at", OffsetDateTime.class)), instant(rs.getObject("last_seen_at", OffsetDateTime.class)),
 				rs.getString("plan"), rs.getString("status"), instant(rs.getObject("ends_at", OffsetDateTime.class)),
-				rs.getLong("transactions"), rs.getLong("attachment_bytes"), rs.getLong("total")))
+				rs.getLong("transactions"), rs.getLong("attachment_bytes"), rs.getBoolean("owner_seen"), rs.getBoolean("granted"), rs.getLong("total")))
 			.list();
 	}
 

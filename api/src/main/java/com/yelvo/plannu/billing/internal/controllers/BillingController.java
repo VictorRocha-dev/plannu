@@ -1,9 +1,11 @@
 package com.yelvo.plannu.billing.internal.controllers;
 
 import com.yelvo.plannu.billing.internal.dto.BillingResponse;
-import com.yelvo.plannu.billing.internal.dto.CheckoutResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
+import com.yelvo.plannu.billing.internal.dto.PaymentMethodRequest;
+import com.yelvo.plannu.billing.internal.dto.PlanRequest;
 import com.yelvo.plannu.billing.internal.dto.SubscribeRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import com.yelvo.plannu.billing.internal.services.CheckoutService;
 import com.yelvo.plannu.billing.internal.services.SubscriptionService;
 import com.yelvo.plannu.identity.CurrentUser;
@@ -45,17 +47,47 @@ class BillingController {
 	}
 
 	@PostMapping("/subscribe")
-	@Operation(summary = "Subscribe to a plan",
-		description = "Answers the Asaas invoice URL, where the person picks Pix, boleto or card. The CPF is needed only the "
-			+ "first time and is never stored. Works even when the access is read only.")
-	@ApiResponse(responseCode = "400", description = "Invalid CPF or a plan that is not offered; field errors under \"errors\"",
+	@Operation(summary = "Subscribe and pay without leaving Plannu",
+		description = "Pix, boleto or card, with the data Asaas asks for. Answers the same body as GET /billing: for Pix or boleto "
+			+ "`pendingPayment` carries the QR code or the digitable line; a card is approved (status ACTIVE) or in analysis at once. "
+			+ "Repeating the request while a charge of the same plan and method is open returns that charge, never a new one. "
+			+ "The CPF and the card are never stored.")
+	@ApiResponse(responseCode = "400", description = "Invalid data; field errors under \"errors\"",
 		content = @Content(mediaType = "application/problem+json"))
-	@ApiResponse(responseCode = "409", description = "Already active, or billing is off on this server",
+	@ApiResponse(responseCode = "409", description = "code already_subscribed (already paying), or billing is off on this server",
+		content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "422", description = "code card_refused, with the reason in Portuguese",
+		content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "429", description = "code too_many_attempts: too many card attempts for this account",
 		content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "503", description = "Payments unavailable (no Asaas key) or Asaas did not answer",
 		content = @Content(mediaType = "application/problem+json"))
-	CheckoutResponse subscribe(@Valid @RequestBody SubscribeRequest request) {
-		return checkout.subscribe(currentUser.require(), request.plan(), request.cpf());
+	BillingResponse subscribe(@Valid @RequestBody SubscribeRequest request, HttpServletRequest http) {
+		return checkout.subscribe(currentUser.require(), request, remoteIp(http));
+	}
+
+	@PostMapping("/payment-method")
+	@Operation(summary = "Change how the account pays, or swap the card",
+		description = "From the next charge on. For CREDIT_CARD, holder and card are required. Same errors as subscribe.")
+	@ApiResponse(responseCode = "409", description = "No subscription yet",
+		content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "422", description = "code card_refused", content = @Content(mediaType = "application/problem+json"))
+	@ApiResponse(responseCode = "429", description = "code too_many_attempts", content = @Content(mediaType = "application/problem+json"))
+	BillingResponse paymentMethod(@Valid @RequestBody PaymentMethodRequest request, HttpServletRequest http) {
+		return checkout.changePaymentMethod(currentUser.require(), request, remoteIp(http));
+	}
+
+	@PostMapping("/plan")
+	@Operation(summary = "Change the plan from the next period on",
+		description = "The charge already generated keeps its price. `nextPlan` says what starts next.")
+	@ApiResponse(responseCode = "409", description = "Not paying yet", content = @Content(mediaType = "application/problem+json"))
+	BillingResponse plan(@Valid @RequestBody PlanRequest request) {
+		return checkout.changePlan(currentUser.require(), request.plan());
+	}
+
+	/** The address of the buyer, which Asaas asks for with a card (behind a proxy, the forwarded header must be trusted by the server). */
+	private static String remoteIp(HttpServletRequest http) {
+		return http.getRemoteAddr();
 	}
 
 	@PostMapping("/cancel")

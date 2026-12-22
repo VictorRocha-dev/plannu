@@ -87,16 +87,98 @@ class HttpAsaasGatewayTests {
 	@Test
 	void createsASubscriptionInReaisWithTheCustomerPickingTheMethod() {
 		server.expect(requestTo(BASE + "/subscriptions")).andExpect(method(HttpMethod.POST))
-			.andExpect(jsonPath("$.value").value(19.9)).andExpect(jsonPath("$.billingType").value("UNDEFINED"))
+			.andExpect(jsonPath("$.value").value(19.9)).andExpect(jsonPath("$.billingType").value("PIX"))
 			.andExpect(jsonPath("$.cycle").value("MONTHLY")).andExpect(jsonPath("$.nextDueDate").value("2026-12-22"))
-			.andExpect(jsonPath("$.callback.successUrl").value("https://plannu.test/assinatura/sucesso"))
-			.andExpect(jsonPath("$.callback.autoRedirect").value(true))
+			.andExpect(jsonPath("$.creditCard").doesNotExist())
 			.andRespond(withSuccess("{\"id\":\"sub_1\",\"cycle\":\"MONTHLY\",\"status\":\"ACTIVE\"}", MediaType.APPLICATION_JSON));
 
-		PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput("cus_1", 1990, "MONTHLY",
-			LocalDate.parse("2026-12-22"), "Plannu mensal", "user-1", "https://plannu.test/assinatura/sucesso"));
+		PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput("cus_1",
+			com.yelvo.plannu.billing.PaymentMethod.PIX, 1990, "MONTHLY", LocalDate.parse("2026-12-22"), "Plannu mensal", "user-1", null, null, null));
 
-		assertThat(created).isEqualTo(new PaymentGateway.GatewaySubscription("sub_1", "MONTHLY", "ACTIVE", false));
+		assertThat(created).isEqualTo(new PaymentGateway.GatewaySubscription("sub_1", "MONTHLY", "ACTIVE", false, null));
+	}
+
+	@Test
+	void aCardSubscriptionSendsTheCardTheHolderAndTheBuyersIpAndReadsOnlyBrandAndLastFour() {
+		server.expect(requestTo(BASE + "/subscriptions")).andExpect(method(HttpMethod.POST))
+			.andExpect(jsonPath("$.billingType").value("CREDIT_CARD")).andExpect(jsonPath("$.creditCard.number").value("4444444444444444"))
+			.andExpect(jsonPath("$.creditCard.ccv").value("123")).andExpect(jsonPath("$.creditCard.expiryYear").value("2030"))
+			.andExpect(jsonPath("$.creditCardHolderInfo.cpfCnpj").value("52998224725")).andExpect(jsonPath("$.creditCardHolderInfo.phone").value("11987654321"))
+			.andExpect(jsonPath("$.remoteIp").value("186.220.10.20"))
+			.andRespond(withSuccess("{\"id\":\"sub_9\",\"cycle\":\"MONTHLY\",\"status\":\"ACTIVE\",\"creditCard\":{\"creditCardNumber\":\"4444\","
+				+ "\"creditCardBrand\":\"VISA\",\"creditCardToken\":\"tok-secret\"}}", MediaType.APPLICATION_JSON));
+		PaymentGateway.CardInput card = new PaymentGateway.CardInput("MARIA", "4444444444444444", "12", "2030", "123");
+		PaymentGateway.HolderInput holder = new PaymentGateway.HolderInput("Maria", "m@example.com", "52998224725", "01310100", "10", "11987654321");
+
+		PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput("cus_1",
+			com.yelvo.plannu.billing.PaymentMethod.CREDIT_CARD, 1990, "MONTHLY", LocalDate.parse("2026-12-22"), "Plannu", "u", card, holder, "186.220.10.20"));
+
+		assertThat(created.card()).isEqualTo(new PaymentGateway.CardOnFile("VISA", "4444"));
+		assertThat(created.toString()).doesNotContain("tok-secret");
+		assertThat(card.toString()).doesNotContain("4444444444444444").doesNotContain("123");
+		assertThat(holder.toString()).doesNotContain("52998224725");
+		server.verify();
+	}
+
+	@Test
+	void changesTheSubscriptionWithoutTouchingTheChargesAlreadyMade() {
+		server.expect(requestTo(BASE + "/subscriptions/sub_1")).andExpect(method(HttpMethod.PUT))
+			.andExpect(jsonPath("$.value").value(199.0)).andExpect(jsonPath("$.cycle").value("YEARLY"))
+			.andExpect(jsonPath("$.billingType").value("BOLETO")).andExpect(jsonPath("$.updatePendingPayments").value(false))
+			.andRespond(withSuccess("{\"id\":\"sub_1\",\"cycle\":\"YEARLY\"}", MediaType.APPLICATION_JSON));
+
+		assertThat(gateway.updateSubscription("sub_1", new PaymentGateway.SubscriptionChange(19900L, "YEARLY",
+			com.yelvo.plannu.billing.PaymentMethod.BOLETO)).cycle()).isEqualTo("YEARLY");
+		server.verify();
+	}
+
+	@Test
+	void swapsTheCardAndFallsBackToTheTypedLastFourWhenAsaasDoesNotEchoIt() {
+		server.expect(requestTo(BASE + "/subscriptions/sub_1/updateCreditCard")).andExpect(method(HttpMethod.POST))
+			.andExpect(jsonPath("$.remoteIp").value("1.2.3.4"))
+			.andRespond(withSuccess("{\"id\":\"sub_1\",\"creditCard\":{\"creditCardNumber\":\"9999\",\"creditCardBrand\":\"MASTERCARD\"}}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(BASE + "/subscriptions/sub_1/updateCreditCard")).andExpect(method(HttpMethod.POST))
+			.andRespond(withSuccess("{\"id\":\"sub_1\"}", MediaType.APPLICATION_JSON));
+		PaymentGateway.CardInput card = new PaymentGateway.CardInput("MARIA", "5555555555559999", "12", "2030", "123");
+		PaymentGateway.HolderInput holder = new PaymentGateway.HolderInput("Maria", "m@example.com", "52998224725", "01310100", "10", "11987654321");
+
+		assertThat(gateway.updateCreditCard("sub_1", card, holder, "1.2.3.4")).isEqualTo(new PaymentGateway.CardOnFile("MASTERCARD", "9999"));
+		assertThat(gateway.updateCreditCard("sub_1", card, holder, "1.2.3.4")).isEqualTo(new PaymentGateway.CardOnFile(null, "9999"));
+		server.verify();
+	}
+
+	@Test
+	void readsThePixQrCodeAndTheBoletoLine() {
+		server.expect(requestTo(BASE + "/payments/pay_1/pixQrCode"))
+			.andRespond(withSuccess("{\"encodedImage\":\"aW1n\",\"payload\":\"0002\",\"expirationDate\":\"2026-12-23 23:59:59\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(BASE + "/payments/pay_1/pixQrCode"))
+			.andRespond(withSuccess("{\"encodedImage\":\"aW1n\",\"payload\":\"0002\",\"expirationDate\":\"2026-12-23T23:59:59Z\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(BASE + "/payments/pay_1/pixQrCode"))
+			.andRespond(withSuccess("{\"encodedImage\":\"aW1n\",\"payload\":\"0002\",\"expirationDate\":\"never\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(BASE + "/payments/pay_1/pixQrCode")).andRespond(withSuccess("{\"payload\":\"0002\"}", MediaType.APPLICATION_JSON));
+		server.expect(requestTo(BASE + "/payments/pay_1/identificationField"))
+			.andRespond(withSuccess("{\"identificationField\":\"23793.38128\",\"barCode\":\"1\"}", MediaType.APPLICATION_JSON));
+
+		PaymentGateway.PixCode code = gateway.pixQrCode("pay_1");
+		assertThat(code.encodedImage()).isEqualTo("aW1n");
+		assertThat(code.payload()).isEqualTo("0002");
+		assertThat(code.expiresAt()).isEqualTo(java.time.Instant.parse("2026-12-24T02:59:59Z"));
+		assertThat(gateway.pixQrCode("pay_1").expiresAt()).isEqualTo(java.time.Instant.parse("2026-12-23T23:59:59Z"));
+		assertThat(gateway.pixQrCode("pay_1").expiresAt()).isNull();
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> gateway.pixQrCode("pay_1")).isInstanceOf(AsaasException.class);
+		assertThat(gateway.boletoLine("pay_1")).isEqualTo("23793.38128");
+		server.verify();
+	}
+
+	@Test
+	void aCardNumberInAnErrorTextIsMasked() {
+		server.expect(requestTo(BASE + "/subscriptions")).andRespond(org.springframework.test.web.client.response.MockRestResponseCreators
+			.withBadRequest().contentType(MediaType.APPLICATION_JSON)
+			.body("{\"errors\":[{\"code\":\"invalid_creditCard\",\"description\":\"Cartao 4444 4444 4444 4444 recusado\"}]}"));
+
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> gateway.createSubscription(new PaymentGateway.SubscriptionInput("cus_1",
+			com.yelvo.plannu.billing.PaymentMethod.PIX, 1990, "MONTHLY", LocalDate.parse("2026-12-22"), "Plannu", "u", null, null, null)))
+			.isInstanceOf(AsaasException.class).hasMessageNotContaining("4444 4444").hasMessageContaining("recusado");
 	}
 
 	@Test
@@ -123,7 +205,7 @@ class HttpAsaasGatewayTests {
 
 		assertThat(payments).hasSize(2);
 		assertThat(payments.get(0)).isEqualTo(new PaymentGateway.Payment("pay_1", LocalDate.parse("2026-12-22"), LocalDate.parse("2026-12-20"), 1990,
-			"PENDING", "UNDEFINED", "Plannu mensal", "https://sandbox.asaas.com/i/1", null, false));
+			"PENDING", "UNDEFINED", "Plannu mensal", "https://sandbox.asaas.com/i/1", null, false, null));
 		assertThat(payments.get(1).dueDate()).isNull();
 		assertThat(payments.get(1).deleted()).isTrue();
 		assertThat(gateway.listCustomerPayments("cus_1", 24)).hasSize(2);

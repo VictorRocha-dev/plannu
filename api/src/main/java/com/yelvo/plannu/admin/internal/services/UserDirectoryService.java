@@ -5,6 +5,8 @@ import com.yelvo.plannu.admin.internal.dto.AdminUserResponse;
 import com.yelvo.plannu.admin.internal.dto.SortOrder;
 import com.yelvo.plannu.admin.internal.dto.UserSort;
 import com.yelvo.plannu.admin.internal.repositories.AdminRepository;
+import com.yelvo.plannu.billing.Courtesy;
+import com.yelvo.plannu.billing.CourtesyGrants;
 import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.SubscriptionStatus;
 import java.util.List;
@@ -22,8 +24,11 @@ public class UserDirectoryService {
 
 	private final AdminRepository admin;
 
-	UserDirectoryService(AdminRepository admin) {
+	private final CourtesyGrants courtesies;
+
+	UserDirectoryService(AdminRepository admin, CourtesyGrants courtesies) {
 		this.admin = admin;
+		this.courtesies = courtesies;
 	}
 
 	/** Page numbers start at 0; an out of range page or size is brought into range. */
@@ -37,9 +42,20 @@ public class UserDirectoryService {
 			.map(row -> new AdminUserResponse(row.id(), row.name(), row.email(), row.createdAt(), row.lastSeenAt(),
 				row.plan() == null ? null : Plan.valueOf(row.plan()),
 				row.status() == null ? null : SubscriptionStatus.valueOf(row.status()), row.endsAt(), row.transactions(),
-				row.attachmentBytes()))
+				row.attachmentBytes(), courtesyOf(row)))
 			.toList();
 		return new AdminUserPage(items, total(rows, query, sort, safePage), safePage, safeSize);
+	}
+
+	/** Owner first (the account was used with the admin role), then a grant, then the configuration list. */
+	private Courtesy courtesyOf(AdminRepository.UserRow row) {
+		if (row.ownerSeen()) {
+			return Courtesy.OWNER;
+		}
+		if (row.granted()) {
+			return Courtesy.GRANTED;
+		}
+		return courtesies.isConfigured(row.email()) ? Courtesy.CONFIGURATION : null;
 	}
 
 	/** The total rides on every row; a page past the end has none, so the first page is asked for it. */

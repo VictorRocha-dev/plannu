@@ -19,14 +19,25 @@ public final class WritePolicy {
 	 * <li>subscribing, canceling and the Asaas webhook: the way back to full access;
 	 * <li>the two import previews: they only read a file and save nothing (the web allowed them too).
 	 * </ul>
-	 * There is no account route yet; preferences are not here because the web does not allow them in read only mode either.
+	 * The writes of the account (PATCH /me, POST /me/terms, DELETE /me, POST /me/restore) are here too: a new account has no subscription yet and must accept the terms, and anyone must be able to leave; preferences are not here because the web does not allow them in read only mode either.
 	 */
 	public static final Set<String> ALLOWED = Set.of(
 		"POST /billing/subscribe",
+		"POST /billing/payment-method",
+		"POST /billing/plan",
 		"POST /billing/cancel",
 		"POST /billing/webhook",
 		"POST /imports/statements/preview",
-		"POST /investments/imports/b3/preview");
+		"POST /investments/imports/b3/preview",
+		// The owner's panel: security decides who may call it (403 for everyone else), and the owner never pays.
+		"POST /admin/grants",
+		"DELETE /admin/grants/{id}",
+		// The account (name, terms, deletion and restoring it): a new account has no subscription yet and must still accept the
+		// terms, and someone whose subscription ended must still be able to leave.
+		"PATCH /me",
+		"POST /me/terms",
+		"DELETE /me",
+		"POST /me/restore");
 
 	private WritePolicy() {
 	}

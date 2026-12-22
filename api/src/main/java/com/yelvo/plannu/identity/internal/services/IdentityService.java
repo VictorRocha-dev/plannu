@@ -1,6 +1,8 @@
 package com.yelvo.plannu.identity.internal.services;
 
 import com.yelvo.plannu.identity.WorkspaceRef;
+import com.yelvo.plannu.identity.internal.entities.UserAccount;
+import com.yelvo.plannu.identity.internal.repositories.UserAccountRepository;
 import com.yelvo.plannu.identity.internal.repositories.IdentityRepository;
 import java.util.Optional;
 import java.util.UUID;
@@ -15,11 +17,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class IdentityService {
 
 	private final IdentityRepository repository;
+	private final UserAccountRepository accounts;
 	private final RequestIdentityContext context;
 	private final TransactionTemplate transactions;
 
-	IdentityService(IdentityRepository repository, RequestIdentityContext context, PlatformTransactionManager txManager) {
+	private record Membership(Optional<WorkspaceRef> workspace, UserAccount account) {
+	}
+
+	IdentityService(IdentityRepository repository, UserAccountRepository accounts, RequestIdentityContext context,
+			PlatformTransactionManager txManager) {
 		this.repository = repository;
+		this.accounts = accounts;
 		this.context = context;
 		this.transactions = new TransactionTemplate(txManager);
 	}
@@ -34,10 +42,12 @@ public class IdentityService {
 
 		UUID target = requestedWorkspaceId.orElse(provisioned.personalWorkspaceId());
 		// Scope the session to the candidate workspace: the membership row is only visible if the user really is in it.
-		WorkspaceRef workspace = context.callIn(target,
-				() -> transactions.execute(status -> repository.findMembership(provisioned.user().id(), target)))
-			.orElseThrow(() -> new WorkspaceAccessDeniedException(target));
-		return new RequestIdentity(provisioned.user(), workspace);
+		// The account (terms, deletion) is read in the same transaction: one round trip more, no second transaction per request.
+		Membership membership = context.callIn(target, () -> transactions.execute(status -> new Membership(
+			repository.findMembership(provisioned.user().id(), target),
+			accounts.find(provisioned.user().id()).orElseThrow())));
+		WorkspaceRef workspace = membership.workspace().orElseThrow(() -> new WorkspaceAccessDeniedException(target));
+		return new RequestIdentity(provisioned.user(), workspace, membership.account());
 	}
 
 }

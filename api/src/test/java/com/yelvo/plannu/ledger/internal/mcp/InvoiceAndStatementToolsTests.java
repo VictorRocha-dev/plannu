@@ -173,4 +173,21 @@ class InvoiceAndStatementToolsTests extends McpTestBase {
 		assertThat(user.call("transactions_list", Map.of("start", "2026-04-01", "end", "2026-04-30")).path("count").asInt()).isEqualTo(2);
 	}
 
+	@Test
+	void theOriginLabelDefaultsAndIsCappedAndTheBatchListHasItsLimits() throws Exception {
+		McpUser user = newUser();
+		String account = user.id("accounts_save", Map.of("name", "Conta"));
+
+		Map<String, Object> noLabel = new HashMap<>(Map.of("accountId", account, "rows", List.of(row("a-1", "2026-04-01", "Um", -100))));
+		user.call("statements_import", noLabel);
+		user.call("statements_import", new HashMap<>(Map.of("accountId", account, "source", "x".repeat(500), "rows", List.of(row("a-2", "2026-04-02", "Dois", -100)))));
+
+		JsonNode batches = user.call("statements_list", Map.of("limit", 5));
+		assertThat(batches.toString()).contains("Assistente de IA: Open Finance");
+		assertThat(batches.size()).isEqualTo(2);
+		assertThat(batches.toString()).doesNotContain("x".repeat(200));
+		assertThat(user.fail("statements_list", Map.of("limit", 0)).path("errors").get(0).path("field").asText()).isEqualTo("limit");
+		assertThat(user.fail("statements_list", Map.of("limit", 201)).path("status").asInt()).isEqualTo(400);
+	}
+
 }

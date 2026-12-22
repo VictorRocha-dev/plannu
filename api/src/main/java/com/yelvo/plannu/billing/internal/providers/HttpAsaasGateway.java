@@ -25,7 +25,8 @@ import tools.jackson.databind.ObjectMapper;
  * Asaas REST v3 (https://docs.asaas.com, "Autenticação"): sandbox https://api-sandbox.asaas.com/v3, production
  * https://api.asaas.com/v3, the key in the {@code access_token} header and a User-Agent (required for accounts created
  * after 13/06/2024). Every call has a timeout and fails with a typed {@link AsaasException}. Nothing here logs, and no call
- * is retried: creating a customer or a subscription twice is worse than asking the person to try again.
+ * is retried: creating a customer or a subscription twice is worse than asking the person to try again. Card data is only
+ * ever in the body of a request: it is not kept, logged, or put in an error message.
  * Without an API key every call fails with {@link Kind#CONFIG}, so the app starts and says payments are unavailable.
  */
 public class HttpAsaasGateway implements PaymentGateway {
@@ -95,14 +96,76 @@ public class HttpAsaasGateway implements PaymentGateway {
 		body.put("customer", input.customerId());
 		body.put("value", BigDecimal.valueOf(input.valueCents(), 2));
 		body.put("cycle", input.cycle());
-		body.put("billingType", "UNDEFINED");
+		body.put("billingType", input.method().name());
 		body.put("nextDueDate", input.nextDueDate().toString());
 		body.put("description", input.description());
 		body.put("externalReference", input.externalReference());
-		if (input.successUrl() != null) {
-			body.put("callback", Map.of("successUrl", input.successUrl(), "autoRedirect", true));
+		if (input.card() != null) {
+			body.put("creditCard", cardBody(input.card()));
+			body.put("creditCardHolderInfo", holderBody(input.holder()));
+			body.put("remoteIp", input.remoteIp());
 		}
 		return subscription(call(HttpMethod.POST, "/subscriptions", body));
+	}
+
+	@Override
+	public GatewaySubscription updateSubscription(String id, SubscriptionChange change) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		if (change.valueCents() != null) {
+			body.put("value", BigDecimal.valueOf(change.valueCents(), 2));
+		}
+		if (change.cycle() != null) {
+			body.put("cycle", change.cycle());
+		}
+		if (change.method() != null) {
+			body.put("billingType", change.method().name());
+		}
+		// Charges already generated keep their value and type: the change starts with the next one.
+		body.put("updatePendingPayments", false);
+		return subscription(call(HttpMethod.PUT, "/subscriptions/{id}", body, id));
+	}
+
+	@Override
+	public CardOnFile updateCreditCard(String id, CardInput card, HolderInput holder, String remoteIp) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("creditCard", cardBody(card));
+		body.put("creditCardHolderInfo", holderBody(holder));
+		body.put("remoteIp", remoteIp);
+		JsonNode answer = call(HttpMethod.POST, "/subscriptions/{id}/updateCreditCard", body, id);
+		CardOnFile on = cardOf(answer);
+		return on != null ? on : new CardOnFile(null, card.number().substring(Math.max(0, card.number().length() - 4)));
+	}
+
+	@Override
+	public PixCode pixQrCode(String paymentId) {
+		JsonNode node = call(HttpMethod.GET, "/payments/{id}/pixQrCode", null, paymentId);
+		return new PixCode(required(node, "encodedImage"), required(node, "payload"), instant(node.path("expirationDate")));
+	}
+
+	@Override
+	public String boletoLine(String paymentId) {
+		return required(call(HttpMethod.GET, "/payments/{id}/identificationField", null, paymentId), "identificationField");
+	}
+
+	private static Map<String, Object> cardBody(CardInput card) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("holderName", card.holderName());
+		body.put("number", card.number());
+		body.put("expiryMonth", card.expiryMonth());
+		body.put("expiryYear", card.expiryYear());
+		body.put("ccv", card.cvv());
+		return body;
+	}
+
+	private static Map<String, Object> holderBody(HolderInput holder) {
+		Map<String, Object> body = new LinkedHashMap<>();
+		body.put("name", holder.name());
+		body.put("email", holder.email());
+		body.put("cpfCnpj", holder.cpfCnpj());
+		body.put("postalCode", holder.postalCode());
+		body.put("addressNumber", holder.addressNumber());
+		body.put("phone", holder.phone());
+		return body;
 	}
 
 	@Override
@@ -203,7 +266,36 @@ public class HttpAsaasGateway implements PaymentGateway {
 
 	private static GatewaySubscription subscription(JsonNode node) {
 		return new GatewaySubscription(required(node, "id"), node.path("cycle").asString(""), node.path("status").asString(""),
-			node.path("deleted").asBoolean(false));
+			node.path("deleted").asBoolean(false), cardOf(node));
+	}
+
+	/** The brand and last four digits Asaas answers for a card subscription; the token is deliberately not read. */
+	private static CardOnFile cardOf(JsonNode node) {
+		JsonNode card = node.path("creditCard");
+		if (!card.hasNonNull("creditCardNumber")) {
+			return null;
+		}
+		String number = card.get("creditCardNumber").asString();
+		return new CardOnFile(card.hasNonNull("creditCardBrand") ? card.get("creditCardBrand").asString() : null,
+			number.substring(Math.max(0, number.length() - 4)));
+	}
+
+	private static java.time.Instant instant(JsonNode node) {
+		if (!node.isString()) {
+			return null;
+		}
+		String text = node.asString();
+		try {
+			return java.time.LocalDateTime.parse(text.replace(' ', 'T')).atZone(java.time.ZoneId.of("America/Sao_Paulo")).toInstant();
+		}
+		catch (DateTimeParseException e) {
+			try {
+				return java.time.OffsetDateTime.parse(text).toInstant();
+			}
+			catch (DateTimeParseException ignored) {
+				return null;
+			}
+		}
 	}
 
 	private static List<Payment> payments(JsonNode page) {
@@ -215,7 +307,7 @@ public class HttpAsaasGateway implements PaymentGateway {
 				p.hasNonNull("description") ? p.get("description").asString() : null,
 				p.hasNonNull("invoiceUrl") ? p.get("invoiceUrl").asString() : null,
 				p.hasNonNull("transactionReceiptUrl") ? p.get("transactionReceiptUrl").asString() : null,
-				p.path("deleted").asBoolean(false)));
+				p.path("deleted").asBoolean(false), p.hasNonNull("bankSlipUrl") ? p.get("bankSlipUrl").asString() : null));
 		}
 		return payments;
 	}

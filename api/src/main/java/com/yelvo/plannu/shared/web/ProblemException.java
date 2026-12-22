@@ -27,6 +27,13 @@ public class ProblemException extends ErrorResponseException {
 		return problem;
 	}
 
+	/** Any status with a machine-readable {@code code} next to the text (card_refused, too_many_attempts, already_subscribed). */
+	public static ProblemException coded(HttpStatus status, String code, String detail) {
+		ProblemException problem = new ProblemException(status, status.getReasonPhrase(), detail, List.of());
+		problem.getBody().setProperty("code", code);
+		return problem;
+	}
+
 	/** 404: the id does not exist in the current workspace (rows of other workspaces are invisible, never 403). */
 	public static ProblemException notFound(String detail) {
 		return new ProblemException(HttpStatus.NOT_FOUND, "Not found", detail, List.of());

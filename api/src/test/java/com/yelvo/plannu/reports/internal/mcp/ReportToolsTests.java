@@ -40,6 +40,7 @@ class ReportToolsTests extends McpTestBase {
 		assertThat(user.call("reports_category_totals", Map.of("start", "2026-05-01", "end", "2026-05-31", "kind", "INCOME", "basis", "INVOICE")).isArray()).isTrue();
 
 		assertThat(user.call("reports_tags", Map.of("month", "2026-05")).toString()).contains("Casa");
+		assertThat(user.call("reports_tags", Map.of("month", "2026-05", "basis", "INVOICE")).toString()).isNotBlank();
 		assertThat(user.call("reports_cash_flow", Map.of("month", "2026-05", "period", "MONTHLY", "includeUnpaid", true)).isArray()).isTrue();
 		assertThat(user.call("reports_cash_flow", Map.of("month", "2026-05", "accountId", account)).isArray()).isTrue();
 		assertThat(user.call("reports_pending").toString()).contains("Conta de luz");

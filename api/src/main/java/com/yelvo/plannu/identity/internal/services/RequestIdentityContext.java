@@ -4,6 +4,7 @@ import com.yelvo.plannu.identity.CurrentWorkspace;
 import com.yelvo.plannu.identity.UserRef;
 import com.yelvo.plannu.identity.WorkspaceRef;
 import com.yelvo.plannu.identity.WorkspaceScope;
+import com.yelvo.plannu.identity.internal.entities.UserAccount;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -62,6 +63,11 @@ public class RequestIdentityContext implements CurrentWorkspace, WorkspaceScope 
 
 	public Optional<UserRef> user() {
 		return Optional.ofNullable(identity.get()).map(RequestIdentity::user);
+	}
+
+	/** The account of the user of the request, as it was when the request began. */
+	public Optional<UserAccount> account() {
+		return Optional.ofNullable(identity.get()).map(RequestIdentity::account);
 	}
 
 }

@@ -29,7 +29,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AdminIsolationTests extends BillingTestBase {
 
 	private static final List<String> FUNCTIONS = List.of("admin_subscription_counts()", "admin_periods_ending(integer)",
-		"admin_signups_per_day(integer)", "admin_list_users(text,text,boolean,integer,integer)", "billing_workspace_of_asaas_subscription(text)");
+		"admin_signups_per_day(integer)", "admin_list_users(text,text,boolean,integer,integer)", "billing_workspace_of_asaas_subscription(text)",
+		"billing_courtesy_ends(text)", "admin_courtesy_grants()", "admin_courtesy_grant(text,text,date,text)", "admin_courtesy_revoke(uuid)");
 
 	@Autowired
 	private JdbcClient app;

@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 class BillingPropertiesTests {
 
 	private static BillingProperties with(boolean enabled, String token) {
-		return new BillingProperties(enabled, List.of(), Duration.ofSeconds(30), 1990, 0, "", Duration.ofSeconds(5),
+		return new BillingProperties(enabled, List.of(), Duration.ofSeconds(30), 1990, 0, Duration.ofSeconds(5),
 			new BillingProperties.Asaas("sandbox", null, "key", token, Duration.ofSeconds(10)));
 	}
 

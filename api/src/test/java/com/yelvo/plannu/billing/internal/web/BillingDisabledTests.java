@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.web;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,7 +33,7 @@ class BillingDisabledTests extends BillingTestBase {
 	void thereIsNothingToSubscribeToOrCancelAndNoWebhook() throws Exception {
 		ApiTestSupport api = user();
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isConflict())
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isConflict())
 			.andExpect(jsonPath("$.detail").value("A cobrança está desativada neste servidor."));
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isConflict());
 		api.call(HttpMethod.GET, "/billing/payments").andExpect(status().isConflict());

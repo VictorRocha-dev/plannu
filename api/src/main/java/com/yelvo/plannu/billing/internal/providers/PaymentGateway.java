@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.providers;
 
+import com.yelvo.plannu.billing.PaymentMethod;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -12,8 +13,23 @@ public interface PaymentGateway {
 	/** The customer whose externalReference is the user id, or a new one. */
 	Customer findOrCreateCustomer(CustomerInput input);
 
-	/** billingType UNDEFINED: the customer picks Pix, boleto or card on the Asaas invoice page. */
+	/**
+	 * Creates the subscription with the billing type the person chose. For a card the card is validated by Asaas at once, and
+	 * the first charge is made when {@code nextDueDate} is today.
+	 */
 	GatewaySubscription createSubscription(SubscriptionInput input);
+
+	/** Changes what the next charges are: value, cycle, billing type. Charges already generated stay as they are. */
+	GatewaySubscription updateSubscription(String id, SubscriptionChange change);
+
+	/** Swaps the card of a subscription for the next charges. The card passes through memory only. */
+	CardOnFile updateCreditCard(String id, CardInput card, HolderInput holder, String remoteIp);
+
+	/** The Pix QR code of a charge. */
+	PixCode pixQrCode(String paymentId);
+
+	/** The digitable line of a boleto charge. */
+	String boletoLine(String paymentId);
 
 	GatewaySubscription getSubscription(String id);
 
@@ -36,19 +52,67 @@ public interface PaymentGateway {
 	}
 
 	/**
+	 * @param method PIX, BOLETO or CREDIT_CARD
 	 * @param cycle MONTHLY or YEARLY
 	 * @param nextDueDate the first charge
-	 * @param successUrl where the payment page sends the person after paying; null for none
+	 * @param card only for CREDIT_CARD
+	 * @param holder only for CREDIT_CARD
+	 * @param remoteIp the buyer's IP address (never the server's), only for CREDIT_CARD
 	 */
-	record SubscriptionInput(String customerId, long valueCents, String cycle, LocalDate nextDueDate, String description,
-			String externalReference, String successUrl) {
+	record SubscriptionInput(String customerId, PaymentMethod method, long valueCents, String cycle, LocalDate nextDueDate,
+			String description, String externalReference, CardInput card, HolderInput holder, String remoteIp) {
+
+		@Override
+		public String toString() {
+			return "SubscriptionInput[" + method + ", " + cycle + ", card " + (card == null ? "none" : "***") + "]";
+		}
+
+	}
+
+	/** What changes for the next charges; a null field stays as it is. */
+	record SubscriptionChange(Long valueCents, String cycle, PaymentMethod method) {
+	}
+
+	/**
+	 * A card as typed. It exists only in memory, only on the way to Asaas: nothing prints it, whatever the call.
+	 */
+	record CardInput(String holderName, String number, String expiryMonth, String expiryYear, String cvv) {
+
+		@Override
+		public String toString() {
+			return "CardInput[***]";
+		}
+
+	}
+
+	/** The holder data Asaas requires with a card. Personal data: never printed. */
+	record HolderInput(String name, String email, String cpfCnpj, String postalCode, String addressNumber, String phone) {
+
+		@Override
+		public String toString() {
+			return "HolderInput[***]";
+		}
+
+	}
+
+	/** What Asaas says about the card it holds: the brand and the last four digits, nothing more. */
+	record CardOnFile(String brand, String last4) {
+	}
+
+	/**
+	 * @param encodedImage the QR code as a base64 PNG
+	 * @param payload the "copy and paste" text
+	 * @param expiresAt when the code stops working, as Asaas gives it; may be null
+	 */
+	record PixCode(String encodedImage, String payload, java.time.Instant expiresAt) {
 	}
 
 	/**
 	 * @param cycle MONTHLY or YEARLY
 	 * @param status ACTIVE, EXPIRED or INACTIVE
+	 * @param card brand and last four digits when Asaas answered with them (a card subscription); else null
 	 */
-	record GatewaySubscription(String id, String cycle, String status, boolean deleted) {
+	record GatewaySubscription(String id, String cycle, String status, boolean deleted, CardOnFile card) {
 	}
 
 	/**
@@ -56,9 +120,10 @@ public interface PaymentGateway {
 	 * @param method the Asaas billing type (UNDEFINED, PIX, BOLETO, CREDIT_CARD...)
 	 * @param paidOn the day the customer paid, when known
 	 * @param invoiceUrl the Asaas invoice, where the customer pays it or sees it
+	 * @param bankSlipUrl the boleto PDF, for a boleto charge
 	 */
 	record Payment(String id, LocalDate dueDate, LocalDate paidOn, long cents, String status, String method,
-			String description, String invoiceUrl, String receiptUrl, boolean deleted) {
+			String description, String invoiceUrl, String receiptUrl, boolean deleted, String bankSlipUrl) {
 	}
 
 }

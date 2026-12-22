@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.web;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -38,7 +39,7 @@ class NoAsaasKeyTests {
 
 	@Test
 	void subscribingSaysPaymentsAreUnavailable() throws Exception {
-		new ApiTestSupport(mvc, json).call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", "529.982.247-25"))
+		new ApiTestSupport(mvc, json).call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix())
 			.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.detail").value("Pagamentos indisponíveis no momento."));
 		new ApiTestSupport(mvc, json).call(HttpMethod.GET, "/billing/payments").andExpect(status().isOk()).andExpect(jsonPath("$.payments.length()").value(0));
 	}
@@ -60,7 +61,7 @@ class NoAsaasKeyTests {
 		ApiTestSupport stranger = new ApiTestSupport(mvc, json);
 
 		friend.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("COMP")).andExpect(jsonPath("$.access").value("FULL"));
-		friend.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", "529.982.247-25")).andExpect(status().isConflict());
+		friend.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isConflict());
 		stranger.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 	}
 

@@ -2476,10 +2476,13 @@ paths:
     post:
       tags:
       - Billing
-      summary: Subscribe to a plan
-      description: "Answers the Asaas invoice URL, where the person picks Pix, boleto\
-        \ or card. The CPF is needed only the first time and is never stored. Works\
-        \ even when the access is read only."
+      summary: Subscribe and pay without leaving Plannu
+      description: "Pix, boleto or card, with the data Asaas asks for. Answers the\
+        \ same body as GET /billing: for Pix or boleto `pendingPayment` carries the\
+        \ QR code or the digitable line; a card is approved (status ACTIVE) or in\
+        \ analysis at once. Repeating the request while a charge of the same plan\
+        \ and method is open returns that charge, never a new one. The CPF and the\
+        \ card are never stored."
       operationId: subscribeBilling
       parameters:
       - name: X-Workspace-Id
@@ -2498,12 +2501,20 @@ paths:
         required: true
       responses:
         "400":
-          description: Invalid CPF or a plan that is not offered; field errors under
-            "errors"
+          description: Invalid data; field errors under "errors"
           content:
             application/problem+json: {}
         "409":
-          description: "Already active, or billing is off on this server"
+          description: "code already_subscribed (already paying), or billing is off\
+            \ on this server"
+          content:
+            application/problem+json: {}
+        "422":
+          description: "code card_refused, with the reason in Portuguese"
+          content:
+            application/problem+json: {}
+        "429":
+          description: "code too_many_attempts: too many card attempts for this account"
           content:
             application/problem+json: {}
         "503":
@@ -2515,7 +2526,83 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CheckoutResponse"
+                $ref: "#/components/schemas/BillingResponse"
+  /billing/plan:
+    post:
+      tags:
+      - Billing
+      summary: Change the plan from the next period on
+      description: The charge already generated keeps its price. `nextPlan` says what
+        starts next.
+      operationId: planBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlanRequest"
+        required: true
+      responses:
+        "409":
+          description: Not paying yet
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingResponse"
+  /billing/payment-method:
+    post:
+      tags:
+      - Billing
+      summary: "Change how the account pays, or swap the card"
+      description: "From the next charge on. For CREDIT_CARD, holder and card are\
+        \ required. Same errors as subscribe."
+      operationId: paymentMethodBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentMethodRequest"
+        required: true
+      responses:
+        "409":
+          description: No subscription yet
+          content:
+            application/problem+json: {}
+        "422":
+          description: code card_refused
+          content:
+            application/problem+json: {}
+        "429":
+          description: code too_many_attempts
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingResponse"
   /billing/cancel:
     post:
       tags:
@@ -2621,6 +2708,81 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+  /admin/grants:
+    get:
+      tags:
+      - Admin
+      summary: The e-mails with free access
+      description: "Newest first, with whether an account already uses each e-mail\
+        \ and whether that account pays."
+      operationId: listAdminCourtesy
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: "The token does not carry the plannu-admin role, or was not\
+            \ issued to plannu-web"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CourtesyGrant"
+    post:
+      tags:
+      - Admin
+      summary: Give free access to an e-mail
+      description: "Idempotent: the same e-mail again updates the note and the end\
+        \ date. Takes effect at once, also for an account that already exists. If\
+        \ the person pays (payingToo), the subscription is not canceled: warn on the\
+        \ screen."
+      operationId: grantAdminCourtesy
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CourtesyGrantRequest"
+        required: true
+      responses:
+        "400":
+          description: Not an e-mail address; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "409":
+          description: 500 grants already
+          content:
+            application/problem+json: {}
+        "403":
+          description: "The token does not carry the plannu-admin role, or was not\
+            \ issued to plannu-web"
+          content:
+            application/problem+json: {}
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CourtesyGrant"
   /accounts:
     get:
       tags:
@@ -4764,6 +4926,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/UndoStatementResponse"
+  /admin/grants/{id}:
+    delete:
+      tags:
+      - Admin
+      summary: Take the free access back
+      description: "Idempotent (204 even when it is already gone). The person goes\
+        \ back to what they have of their own: no subscription, or the paid one they\
+        \ kept. Takes effect at once."
+      operationId: revokeAdminCourtesy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: "The token does not carry the plannu-admin role, or was not\
+            \ issued to plannu-web"
+          content:
+            application/problem+json: {}
+        "204":
+          description: No Content
 components:
   schemas:
     FolderIdsRequest:
@@ -6351,6 +6545,47 @@ components:
       - name
       - paymentAccountId
       - position
+    CardInput:
+      type: object
+      description: "The card as typed. Only passes through to Asaas: it is never stored\
+        \ nor logged."
+      properties:
+        holderName:
+          type: string
+        number:
+          type: string
+        expiryMonth:
+          type: string
+        expiryYear:
+          type: string
+        cvv:
+          type: string
+    PayerInput:
+      type: object
+      description: "The person who pays. The CPF goes to Asaas and is never stored.\
+        \ A card also needs phone, postalCode and addressNumber (Asaas asks for them)."
+      properties:
+        name:
+          type: string
+          description: Full name
+        cpf:
+          type: string
+          description: "CPF, with or without punctuation"
+        phone:
+          type:
+          - string
+          - "null"
+          description: Digits with the area code; required for a card
+        postalCode:
+          type:
+          - string
+          - "null"
+          description: CEP; required for a card
+        addressNumber:
+          type:
+          - string
+          - "null"
+          description: Number of the address; required for a card
     SubscribeRequest:
       type: object
       properties:
@@ -6361,14 +6596,54 @@ components:
           enum:
           - MONTHLY
           - YEARLY
-        cpf:
-          type:
-          - string
-          - "null"
-          description: "Needed only the first time (to create the customer in Asaas).\
-            \ Sent to Asaas, never stored."
+        method:
+          type: string
+          description: "PIX, BOLETO or CREDIT_CARD"
+          enum:
+          - PIX
+          - BOLETO
+          - CREDIT_CARD
+        holder:
+          $ref: "#/components/schemas/PayerInput"
+          description: Who pays
+        card:
+          type: "null"
+          $ref: "#/components/schemas/CardInput"
+          description: Only for CREDIT_CARD
+      required:
+      - holder
+      - method
+      - plan
+    PlanRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          description: A plan listed in GET /billing; valid from the next period on
+          enum:
+          - MONTHLY
+          - YEARLY
       required:
       - plan
+    PaymentMethodRequest:
+      type: object
+      properties:
+        method:
+          type: string
+          enum:
+          - PIX
+          - BOLETO
+          - CREDIT_CARD
+        holder:
+          type: "null"
+          $ref: "#/components/schemas/PayerInput"
+          description: Required for CREDIT_CARD
+        card:
+          type: "null"
+          $ref: "#/components/schemas/CardInput"
+          description: Required for CREDIT_CARD
+      required:
+      - method
     AppointmentResponse:
       type: object
       description: "An appointment: one row per series, its occurrences are worked\
@@ -6404,6 +6679,99 @@ components:
       - repeat
       - time
       - title
+    CourtesyGrantRequest:
+      type: object
+      description: "Free access for an e-mail address, with or without an account\
+        \ yet."
+      properties:
+        email:
+          type: string
+          description: "Matched against the verified e-mail of the person, trimmed\
+            \ and lower case; Gmail dots and plus tags are different addresses"
+          maxLength: 254
+          minLength: 0
+        note:
+          type:
+          - string
+          - "null"
+          description: "Free text for the owner (who is this, why)"
+          maxLength: 200
+          minLength: 0
+        endsOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: "Last day of the free access; empty: no end"
+      required:
+      - email
+    CourtesyGrant:
+      type: object
+      description: "Free access given to an e-mail address. It works from the next\
+        \ check of that person, account or not."
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          description: "Normalised: trimmed, lower case"
+        note:
+          type:
+          - string
+          - "null"
+        endsOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: "Last day of the free access; empty: no end"
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: Who granted it
+        inUse:
+          type: boolean
+          description: A person with this e-mail already has an account
+        payingToo:
+          type: boolean
+          description: "That account has its own paid subscription: the grant does\
+            \ not touch or cancel it; warn on the screen"
+        active:
+          type: boolean
+          description: false once the end date has passed
+        paidStatus:
+          type:
+          - string
+          - "null"
+          description: Status of that paid subscription
+          enum:
+          - NONE
+          - ACTIVE
+          - PAST_DUE
+          - CANCELED
+          - EXPIRED
+          - COMP
+        paidUntil:
+          type:
+          - string
+          - "null"
+          format: date
+          description: Last day of that paid subscription's period
+      required:
+      - active
+      - createdAt
+      - createdBy
+      - email
+      - endsOn
+      - id
+      - inUse
+      - note
+      - paidStatus
+      - paidUntil
+      - payingToo
     AccountResponse:
       type: object
       properties:
@@ -6705,6 +7073,23 @@ components:
           enum:
           - FULL
           - READ_ONLY
+        courtesy:
+          type:
+          - string
+          - "null"
+          description: "Why the access is free (status COMP): OWNER (admin role),\
+            \ GRANTED (by e-mail in the panel), CONFIGURATION. Hide everything about\
+            \ subscribing when it is set."
+          enum:
+          - OWNER
+          - GRANTED
+          - CONFIGURATION
+        courtesyEndsOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: "Last day of a granted courtesy; empty: no end"
         plan:
           type:
           - string
@@ -6712,6 +7097,19 @@ components:
           enum:
           - MONTHLY
           - YEARLY
+        method:
+          type:
+          - string
+          - "null"
+          description: How the account pays
+          enum:
+          - PIX
+          - BOLETO
+          - CREDIT_CARD
+        card:
+          type: "null"
+          $ref: "#/components/schemas/CardOnFile"
+          description: "The card on file: brand and last four digits only"
         periodEndsOn:
           type:
           - string
@@ -6721,8 +7119,15 @@ components:
         nextCharge:
           type: "null"
           $ref: "#/components/schemas/NextCharge"
-          description: "The next charge Asaas will make, when the subscription is\
-            \ on"
+          description: "The next charge, when the subscription is on"
+        nextPlan:
+          type:
+          - string
+          - "null"
+          description: A plan change that starts with the next period
+          enum:
+          - MONTHLY
+          - YEARLY
         hasCustomer:
           type: boolean
           description: The CPF was already given (an Asaas customer exists)
@@ -6738,17 +7143,51 @@ components:
           description: "The plans that can be subscribed to, with their prices"
           items:
             $ref: "#/components/schemas/PlanOption"
+        pendingPayment:
+          type: "null"
+          $ref: "#/components/schemas/PendingPaymentResponse"
       required:
       - access
       - awaitingPayment
       - canCancel
+      - card
+      - courtesy
+      - courtesyEndsOn
       - enabled
       - hasCustomer
+      - method
       - nextCharge
+      - nextPlan
+      - pendingPayment
       - periodEndsOn
       - plan
       - plans
       - status
+    Boleto:
+      type: object
+      properties:
+        digitableLine:
+          type: string
+          description: The digitable line
+        pdfUrl:
+          type:
+          - string
+          - "null"
+          description: The PDF of the boleto
+      required:
+      - digitableLine
+      - pdfUrl
+    CardOnFile:
+      type: object
+      description: Brand and last four digits only
+      properties:
+        brand:
+          type: string
+        last4:
+          type: string
+      required:
+      - brand
+      - last4
     NextCharge:
       type: object
       properties:
@@ -6761,6 +7200,70 @@ components:
       required:
       - cents
       - date
+    PendingPaymentResponse:
+      type: object
+      description: "The charge the person has to pay now (or is being analysed). Reloading\
+        \ the page returns the same one, so the Pix code or the boleto is never created\
+        \ twice."
+      properties:
+        id:
+          type: string
+        method:
+          type: string
+          enum:
+          - PIX
+          - BOLETO
+          - CREDIT_CARD
+        plan:
+          type: string
+          enum:
+          - MONTHLY
+          - YEARLY
+        cents:
+          type: integer
+          format: int64
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - WAITING
+          - IN_ANALYSIS
+          - OVERDUE
+        pix:
+          type: "null"
+          $ref: "#/components/schemas/Pix"
+        boleto:
+          type: "null"
+          $ref: "#/components/schemas/Boleto"
+      required:
+      - boleto
+      - cents
+      - dueDate
+      - id
+      - method
+      - pix
+      - plan
+      - status
+    Pix:
+      type: object
+      properties:
+        qrCodePng:
+          type: string
+          description: "The QR code as a base64 PNG (no data: prefix)"
+        copyPaste:
+          type: string
+          description: The copy and paste text
+        expiresAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+      required:
+      - copyPaste
+      - expiresAt
+      - qrCodePng
     PlanOption:
       type: object
       description: "A plan and its price, in cents"
@@ -6781,12 +7284,18 @@ components:
         monthlyCents:
           type: integer
           format: int64
+        savingsPercent:
+          type: integer
+          format: int32
+          description: "How much cheaper than paying the shortest plan for the same\
+            \ months, in percent"
       required:
       - chargeCents
       - id
       - label
       - monthlyCents
       - months
+      - savingsPercent
     Entry:
       type: object
       properties:
@@ -8801,8 +9310,19 @@ components:
           type: integer
           format: int64
           description: Size of the attachments in the personal workspace
+        courtesy:
+          type:
+          - string
+          - "null"
+          description: "Where free access comes from: OWNER (admin role seen on the\
+            \ account), GRANTED (panel), CONFIGURATION (comp-emails); empty: none"
+          enum:
+          - OWNER
+          - GRANTED
+          - CONFIGURATION
       required:
       - attachmentBytes
+      - courtesy
       - createdAt
       - email
       - endsAt
@@ -9167,15 +9687,6 @@ components:
       - expenses
       - incomes
       - periods
-    CheckoutResponse:
-      type: object
-      description: "Where to send the person to pay: the Asaas invoice, where they\
-        \ pick Pix, boleto or card"
-      properties:
-        url:
-          type: string
-      required:
-      - url
     StatementPreviewResponse:
       type: object
       description: "What a statement file says, row by row: what is new, what the\

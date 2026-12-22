@@ -35,8 +35,16 @@ class McpOverviewTests extends McpTestBase {
 		user.call("tags_save", Map.of("name", "Viagem"));
 		user.call("transactions_create", new HashMap<>(Map.of("kind", "EXPENSE", "description", "Pendente", "amountCents", 1000, "date", java.time.LocalDate.now().plusDays(5).toString(), "accountId", account)));
 
+		user.call("budget_save", Map.of("plan", Map.of("totalCents", 300000, "parts", java.util.List.of(
+			Map.of("name", "Casa", "icon", "home", "color", "5468dc", "kind", "SPENDING", "amountCents", 100000)))));
+		user.call("reserve_save", Map.of("plan", Map.of("targetCents", 1000000, "extraCents", 0, "accountIds", java.util.List.of(), "yieldKind", "NONE",
+			"cdiShare", 1.0, "cdiRate", 0.1, "fixedRate", 0.1, "planMode", "MONTHLY", "monthlyCents", 50000),
+			"newAccount", Map.of("name", "Reserva", "balanceCents", 200000)));
+
 		JsonNode overview = user.call("plannu_overview");
 
+		assertThat(overview.path("planning").path("budget").path("parts").size()).isEqualTo(1);
+		assertThat(overview.path("planning").path("reserve").path("currentFormatted").asText()).isEqualTo("R$ 2.000,00");
 		assertThat(overview.path("accounts").path("totalBalanceFormatted").asText()).isEqualTo("R$ 1.000,00");
 		assertThat(overview.path("accounts").path("items").get(0).path("name").asText()).isEqualTo("Conta");
 		assertThat(overview.path("accounts").path("cardCount").asInt()).isEqualTo(1);

@@ -1,48 +1,88 @@
 package com.yelvo.plannu.billing.internal;
 
+import com.yelvo.plannu.billing.PaymentMethod;
 import com.yelvo.plannu.billing.internal.providers.AsaasException;
 import com.yelvo.plannu.billing.internal.providers.PaymentGateway;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Stands in for Asaas: remembers what it was asked and answers like a sandbox would. Nothing here reaches the network.
+ * Every charge it makes has a Pix code or a boleto line to ask for; a card is approved, refused or analysed as the test says.
  */
 public class FakePaymentGateway implements PaymentGateway {
 
 	public final List<String> calls = new CopyOnWriteArrayList<>();
 	public final List<CustomerInput> customersAsked = new CopyOnWriteArrayList<>();
 	public final List<SubscriptionInput> subscriptionsAsked = new CopyOnWriteArrayList<>();
+	public final List<String> cardUpdates = new CopyOnWriteArrayList<>();
+	public final List<SubscriptionChange> changes = new CopyOnWriteArrayList<>();
 	public final List<Payment> customerPayments = new ArrayList<>();
 	public final Map<String, String> cycles = new HashMap<>();
+	private final Map<String, SubscriptionInput> inputs = new ConcurrentHashMap<>();
+	private final Map<String, String> statuses = new ConcurrentHashMap<>();
+	private final Set<String> canceled = new HashSet<>();
 	/** When set, every call fails with it. */
 	public volatile AsaasException failure;
 	/** When set, canceling answers that the subscription is already gone. */
 	public volatile boolean cancelNotFound;
 	/** When false the first charge of a new subscription is not there yet. */
 	public volatile boolean invoiceReady = true;
-	/** When set, a subscription that asks for a return link is refused with 400, as Asaas does for a domain it does not know. */
-	public volatile boolean refuseReturnLink;
-	/** The Asaas status of the charge of every subscription (PENDING until the test pays it). */
+	/** The Asaas status of the charge of every subscription that has no status of its own (PENDING until the test pays it). */
 	public volatile String paymentStatus = "PENDING";
+	/** What a card does when a subscription is created with it: APPROVED, REFUSED or ANALYSIS. */
+	public volatile String cardResult = "APPROVED";
+	/** What the refusal says, as Asaas would. */
+	public volatile String refusal = "Transação não autorizada. Tente novamente com outro cartão.";
+	/** When set, the Pix code cannot be drawn. */
+	public volatile boolean pixUnavailable;
+	/** When set, the charges show this billing type (Asaas answers UNDEFINED before the payer chooses). */
+	public volatile String methodShown;
+	/** When set, the charges are due on this day. */
+	public volatile LocalDate dueShown;
+	public final AtomicInteger pixCalls = new AtomicInteger();
 	private final AtomicInteger sequence = new AtomicInteger();
 
 	public void reset() {
 		calls.clear();
 		customersAsked.clear();
 		subscriptionsAsked.clear();
+		cardUpdates.clear();
+		changes.clear();
 		customerPayments.clear();
 		cycles.clear();
+		inputs.clear();
+		statuses.clear();
+		canceled.clear();
 		failure = null;
 		cancelNotFound = false;
 		invoiceReady = true;
-		refuseReturnLink = false;
 		paymentStatus = "PENDING";
+		cardResult = "APPROVED";
+		refusal = "Transação não autorizada. Tente novamente com outro cartão.";
+		pixCalls.set(0);
+		pixUnavailable = false;
+		methodShown = null;
+		dueShown = null;
+	}
+
+	/** The subscriptions that were removed, in the order they were. */
+	public Set<String> canceled() {
+		return Set.copyOf(canceled);
+	}
+
+	/** The status the charge of a subscription is in. */
+	public void setStatus(String subscriptionId, String status) {
+		statuses.put(subscriptionId, status);
 	}
 
 	private void check(String call) {
@@ -62,13 +102,51 @@ public class FakePaymentGateway implements PaymentGateway {
 	@Override
 	public GatewaySubscription createSubscription(SubscriptionInput input) {
 		check("createSubscription");
-		if (refuseReturnLink && input.successUrl() != null) {
-			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 400", 400, List.of("invalid callback"), null);
+		if (input.method() == PaymentMethod.CREDIT_CARD && "REFUSED".equals(cardResult)) {
+			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 400 (POST /subscriptions): " + refusal, 400,
+				List.of("invalid_creditCard"), null);
 		}
 		subscriptionsAsked.add(input);
 		String id = "sub_" + sequence.incrementAndGet();
 		cycles.put(id, input.cycle());
-		return new GatewaySubscription(id, input.cycle(), "ACTIVE", false);
+		inputs.put(id, input);
+		CardOnFile on = null;
+		if (input.method() == PaymentMethod.CREDIT_CARD) {
+			String number = input.card().number();
+			on = new CardOnFile("VISA", number.substring(number.length() - 4));
+			statuses.put(id, "ANALYSIS".equals(cardResult) ? "AWAITING_RISK_ANALYSIS" : "CONFIRMED");
+		}
+		return new GatewaySubscription(id, input.cycle(), "ACTIVE", false, on);
+	}
+
+	@Override
+	public GatewaySubscription updateSubscription(String id, SubscriptionChange change) {
+		check("updateSubscription:" + id);
+		changes.add(change);
+		return new GatewaySubscription(id, cycles.getOrDefault(id, "MONTHLY"), "ACTIVE", false, null);
+	}
+
+	@Override
+	public CardOnFile updateCreditCard(String id, CardInput card, HolderInput holder, String remoteIp) {
+		check("updateCreditCard:" + id);
+		cardUpdates.add(id + "|" + remoteIp);
+		return new CardOnFile("MASTERCARD", card.number().substring(card.number().length() - 4));
+	}
+
+	@Override
+	public PixCode pixQrCode(String paymentId) {
+		check("pixQrCode:" + paymentId);
+		if (pixUnavailable) {
+			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 404", 404, List.of(), null);
+		}
+		pixCalls.incrementAndGet();
+		return new PixCode("iVBORw0KGgoFAKEPNG" + paymentId, "00020126FAKEPIX" + paymentId, Instant.parse("2027-12-22T14:00:00Z"));
+	}
+
+	@Override
+	public String boletoLine(String paymentId) {
+		check("boletoLine:" + paymentId);
+		return "23793.38128 60000.000003 00000.000400 1 84340000019900";
 	}
 
 	@Override
@@ -77,7 +155,7 @@ public class FakePaymentGateway implements PaymentGateway {
 		if (!cycles.containsKey(id)) {
 			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 404", 404, List.of(), null);
 		}
-		return new GatewaySubscription(id, cycles.get(id), "ACTIVE", false);
+		return new GatewaySubscription(id, cycles.get(id), "ACTIVE", false, null);
 	}
 
 	@Override
@@ -86,16 +164,22 @@ public class FakePaymentGateway implements PaymentGateway {
 		if (cancelNotFound) {
 			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 404", 404, List.of(), null);
 		}
+		canceled.add(id);
 	}
 
 	@Override
 	public List<Payment> listSubscriptionPayments(String subscriptionId) {
 		check("listSubscriptionPayments");
-		if (!invoiceReady) {
+		if (!invoiceReady || canceled.contains(subscriptionId)) {
 			return List.of();
 		}
-		return List.of(new Payment("pay_" + subscriptionId, LocalDate.parse("2026-12-22"), null, 1990, paymentStatus, "UNDEFINED", null,
-			"https://sandbox.asaas.com/i/" + subscriptionId, null, false));
+		SubscriptionInput input = inputs.get(subscriptionId);
+		String method = methodShown != null ? methodShown : input == null ? "PIX" : input.method().name();
+		LocalDate due = dueShown != null ? dueShown : input == null ? LocalDate.parse("2026-12-22") : input.nextDueDate();
+		long cents = input == null ? 1990 : input.valueCents();
+		String status = statuses.getOrDefault(subscriptionId, paymentStatus);
+		return List.of(new Payment("pay_" + subscriptionId, due, null, cents, status, method, null,
+			"https://sandbox.asaas.com/i/" + subscriptionId, null, false, "https://sandbox.asaas.com/b/pdf/" + subscriptionId));
 	}
 
 	@Override

@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.repositories;
 
+import com.yelvo.plannu.billing.PaymentMethod;
 import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
@@ -19,7 +20,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class SubscriptionRepository {
 
-	private static final String COLUMNS = "workspace_id, user_id, status, plan, current_period_end, asaas_customer_id, asaas_subscription_id, charge_cents";
+	private static final String COLUMNS = "workspace_id, user_id, status, plan, current_period_end, asaas_customer_id, asaas_subscription_id, charge_cents,\n\t\tpayment_method, card_brand, card_last4, next_plan, previous_charge_cents";
 
 	private final JdbcClient jdbc;
 
@@ -52,10 +53,16 @@ public class SubscriptionRepository {
 			.query((rs, row) -> rs.getObject(1, UUID.class)).optional().filter(java.util.Objects::nonNull);
 	}
 
+	/** Remembers that the owner used this account: only so the admin list can say where its courtesy comes from. */
+	public void markOwner(UUID userId) {
+		jdbc.sql("UPDATE subscriptions SET owner_seen_at = now() WHERE user_id = :user").param("user", userId).update();
+	}
+
 	public void save(Subscription s) {
 		int changed = jdbc.sql("""
 				UPDATE subscriptions SET status = :status, plan = :plan, current_period_end = :period, charge_cents = :charge,
-					asaas_customer_id = :customer, asaas_subscription_id = :asaas, updated_at = now()
+					asaas_customer_id = :customer, asaas_subscription_id = :asaas, payment_method = :method, card_brand = :brand,
+					card_last4 = :last4, next_plan = :nextPlan, previous_charge_cents = :previous, updated_at = now()
 				WHERE user_id = :user
 				""")
 			.param("status", s.status().name())
@@ -64,6 +71,11 @@ public class SubscriptionRepository {
 			.param("period", s.currentPeriodEnd())
 			.param("customer", s.asaasCustomerId())
 			.param("asaas", s.asaasSubscriptionId())
+			.param("method", s.paymentMethod() == null ? null : s.paymentMethod().name())
+			.param("brand", s.cardBrand())
+			.param("last4", s.cardLast4())
+			.param("nextPlan", s.nextPlan() == null ? null : s.nextPlan().name())
+			.param("previous", s.previousChargeCents())
 			.param("user", s.userId())
 			.update();
 		if (changed == 0) {
@@ -79,10 +91,15 @@ public class SubscriptionRepository {
 		String plan = rs.getString("plan");
 		long charge = rs.getLong("charge_cents");
 		Long chargeCents = rs.wasNull() ? null : charge;
+		String method = rs.getString("payment_method");
+		String nextPlan = rs.getString("next_plan");
+		long previousValue = rs.getLong("previous_charge_cents");
+		Long previous = rs.wasNull() ? null : previousValue;
 		return new Subscription(rs.getObject("workspace_id", UUID.class), rs.getObject("user_id", UUID.class),
 			SubscriptionStatus.valueOf(rs.getString("status")), plan == null ? null : Plan.valueOf(plan),
 			rs.getObject("current_period_end", LocalDate.class), rs.getString("asaas_customer_id"),
-			rs.getString("asaas_subscription_id"), chargeCents);
+			rs.getString("asaas_subscription_id"), chargeCents, method == null ? null : PaymentMethod.valueOf(method),
+			rs.getString("card_brand"), rs.getString("card_last4"), nextPlan == null ? null : Plan.valueOf(nextPlan), previous);
 	}
 
 }

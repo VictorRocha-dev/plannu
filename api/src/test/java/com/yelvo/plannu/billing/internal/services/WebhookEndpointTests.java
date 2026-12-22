@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.services;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -26,7 +27,7 @@ class WebhookEndpointTests extends BillingTestBase {
 
 	/** A person who subscribed and whose first charge Asaas confirmed: ACTIVE, paid up to a month after the due date. */
 	private String paying(ApiTestSupport api) throws Exception {
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 		event(uid(), "PAYMENT_CONFIRMED", subscription, 1990L, TODAY_ISH.toString()).andExpect(status().isOk())
 			.andExpect(jsonPath("$.outcome").value("APPLIED"));
@@ -65,7 +66,7 @@ class WebhookEndpointTests extends BillingTestBase {
 	void aConfirmedPaymentActivatesTheAccountRightAway() throws Exception {
 		ApiTestSupport api = user();
 		String id = uid();
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 		// The account's subscription is cached by the guard; the webhook must make the change visible at once.
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
@@ -80,7 +81,7 @@ class WebhookEndpointTests extends BillingTestBase {
 	@Test
 	void aCourtesyAccountIsNeverChangedByAsaas() throws Exception {
 		ApiTestSupport api = user();
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 		change(api, s -> s.withStatus(SubscriptionStatus.COMP));
 
@@ -107,7 +108,7 @@ class WebhookEndpointTests extends BillingTestBase {
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.periodEndsOn").value(paidUntil.toString()));
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk());
 		// Subscribing again after canceling used to overwrite the id, so the refund of the first charge matched nothing.
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String second = subscriptionOf(api).asaasSubscriptionId();
 		assertThat(second).isNotEqualTo(first);
 		assertThat(asaas.subscriptionsAsked.get(1).nextDueDate()).isEqualTo(paidUntil);
@@ -125,7 +126,7 @@ class WebhookEndpointTests extends BillingTestBase {
 		ApiTestSupport api = user();
 		String first = paying(api);
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk());
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		Subscription before = subscriptionOf(api);
 
 		event(uid(), "SUBSCRIPTION_DELETED", first, null, null).andExpect(jsonPath("$.outcome").value("IGNORED"));
@@ -180,7 +181,7 @@ class WebhookEndpointTests extends BillingTestBase {
 		String first = paying(api);
 		LocalDate firstEnd = subscriptionOf(api).currentPeriodEnd();
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk());
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String second = subscriptionOf(api).asaasSubscriptionId();
 		event(uid(), "PAYMENT_CONFIRMED", second, 1990L, firstEnd.toString()).andExpect(jsonPath("$.outcome").value("APPLIED"));
 		LocalDate secondEnd = subscriptionOf(api).currentPeriodEnd();
@@ -217,7 +218,7 @@ class WebhookEndpointTests extends BillingTestBase {
 	@Test
 	void b4AnEventOfAnotherCustomerOrAmountDoesNotActivateTheAccount() throws Exception {
 		ApiTestSupport api = user();
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 
 		webhook(TOKEN, "{\"id\":\"" + uid() + "\",\"event\":\"PAYMENT_CONFIRMED\",\"payment\":{\"subscription\":\"" + subscription

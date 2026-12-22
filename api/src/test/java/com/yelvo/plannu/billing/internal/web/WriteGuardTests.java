@@ -1,5 +1,6 @@
 package com.yelvo.plannu.billing.internal.web;
 
+import com.yelvo.plannu.billing.internal.PaymentBodies;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -78,7 +79,7 @@ class WriteGuardTests extends BillingTestBase {
 	void theWayBackToFullAccessStaysOpen() throws Exception {
 		ApiTestSupport api = readOnlyUser();
 
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk());
 		api.call(HttpMethod.POST, "/imports/statements/preview").andExpect(status().is(org.hamcrest.Matchers.not(402)));
 	}
@@ -87,7 +88,7 @@ class WriteGuardTests extends BillingTestBase {
 	void aNewAccountCannotWriteUntilThePaymentAndThenItCanAtOnce() throws Exception {
 		ApiTestSupport api = user();
 		api.call(HttpMethod.POST, "/accounts", Map.of("name", "No free period")).andExpect(status().isPaymentRequired());
-		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 		// The refusal is now cached for this account...
 		api.call(HttpMethod.POST, "/accounts", Map.of("name", "Blocked")).andExpect(status().isPaymentRequired());
