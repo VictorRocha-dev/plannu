@@ -25,10 +25,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="web/src/features/landing/screens/overview-dark.webp">
-    <img src="web/src/features/landing/screens/overview-light.webp" alt="Visão geral do Plannu com dados de exemplo: receitas e despesas do mês, saldo das contas e faturas dos cartões" width="900">
-  </picture>
+  <img src="web/src/features/landing/screens/overview-light.webp" alt="Visão geral do Plannu com dados de exemplo: receitas e despesas do mês, saldo das contas e faturas dos cartões" width="900">
 </p>
 
 > **English summary.** Plannu is a free and open source (MIT) personal finance web app in Brazilian Portuguese: accounts, credit cards and bills, budget, emergency reserve, investments, reports, statement import (OFX, CSV, B3). Self-host it for free, or use the hosted version for R$ 19.90 a month, which pays for the server. Stack: Next.js 16, Spring Boot 4 (Java 25), Postgres, Keycloak.
