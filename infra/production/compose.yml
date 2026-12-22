@@ -28,6 +28,7 @@ services:
       REDIRECT_DOMAINS: ${REDIRECT_DOMAINS:-http://redirect.invalid} # by default a name that does not exist
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
       ADMIN_ALLOWED_IPS: ${ADMIN_ALLOWED_IPS:-127.0.0.1/32}
+      DEMO_HOST: web${PLANNU_DEMO_ENABLED:+-demo} # with the demo off, /demo is an unknown page of the site
       CADDY_EXTRA_OPTIONS: ${CADDY_EXTRA_OPTIONS:-}
     ports:
       - "${HTTP_PORT:-80}:80"
@@ -76,7 +77,7 @@ services:
     image: ${IMAGE_PREFIX:-plannu}/web:${PLANNU_TAG:-latest}
     build:
       context: ../../web
-      args:
+      args: &web-args
         # These go inside the JavaScript of the pages: changing one asks for a new build (scripts/deploy.sh does it).
         NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
         NEXT_PUBLIC_SOURCE_URL: ${NEXT_PUBLIC_SOURCE_URL:-}
@@ -89,9 +90,6 @@ services:
       AUTH_KEYCLOAK_ID: plannu-web
       AUTH_KEYCLOAK_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?set PLANNU_WEB_CLIENT_SECRET in .env}
       AUTH_KEYCLOAK_ISSUER: https://${AUTH_DOMAIN}/realms/plannu
-      DEMO_CLIENT_ID: plannu-demo
-      # The site shows the demo when it has the secret, so it only gets it while PLANNU_DEMO_ENABLED is not empty.
-      DEMO_CLIENT_SECRET: ${PLANNU_DEMO_ENABLED:+${PLANNU_DEMO_CLIENT_SECRET}}
       API_URL: http://api:8080
       PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET:?set PLANNU_BFF_SECRET in .env}
       PLANNU_TRUSTED_PROXY_HOPS: ${PLANNU_TRUSTED_PROXY_HOPS:-1}
@@ -101,6 +99,32 @@ services:
       COMPANY_EMAIL_ENCARREGADO: ${COMPANY_EMAIL_ENCARREGADO:-}
       COMPANY_ENDERECO: ${COMPANY_ENDERECO:-}
       COMPANY_TELEFONE: ${COMPANY_TELEFONE:-}
+    networks: [edge, app]
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache:uid=1000,gid=1000"]
+    cap_drop: [ALL]
+    mem_limit: 512m
+
+  # The live demo: the code of the site built for /demo, in a container of its own. It has no login and gets no secret of it.
+  web-demo:
+    <<: *service
+    profiles: [demo] # the scripts turn it on with PLANNU_DEMO_ENABLED=true
+    image: ${IMAGE_PREFIX:-plannu}/web-demo:${PLANNU_TAG:-latest}
+    build:
+      context: ../../web
+      args:
+        <<: *web-args
+        NEXT_PUBLIC_BASE_PATH: /demo
+    environment:
+      AUTH_URL: https://${APP_DOMAIN} # where "Criar conta" and "Sair da demonstração" go
+      AUTH_KEYCLOAK_ISSUER: https://${AUTH_DOMAIN}/realms/plannu
+      DEMO_CLIENT_ID: plannu-demo
+      DEMO_CLIENT_SECRET: ${PLANNU_DEMO_CLIENT_SECRET:?set PLANNU_DEMO_CLIENT_SECRET in .env}
+      API_URL: http://api:8080
+      PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET:?set PLANNU_BFF_SECRET in .env}
+      PLANNU_TRUSTED_PROXY_HOPS: ${PLANNU_TRUSTED_PROXY_HOPS:-1}
     networks: [edge, app]
     depends_on:
       api: { condition: service_healthy }

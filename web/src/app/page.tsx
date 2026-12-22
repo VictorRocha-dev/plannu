@@ -17,7 +17,7 @@ import { redirect } from "next/navigation";
 import { withApi } from "@/server/api/page";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { landingMetadata } from "@/features/landing/metadata";
-import { isDemoSession } from "@/server/demo-session";
+import { DEMO_APP } from "@/config/app-base";
 import { currentAccount, pageFor, requireUser, UnauthorizedError } from "@/server/session";
 
 type Who = "visitor" | "user" | { to: string };
@@ -42,7 +42,7 @@ export default withApi(async function OverviewPage() {
   const who = await whoIsAsking();
   if (typeof who === "object") redirect(who.to);
   // An account that never paid goes to its subscription page, not to the guide or the home it cannot change.
-  if (who === "user" && lockedOnSubscription(await readBilling().catch(() => null)) && !(await isDemoSession())) redirect("/assinatura");
+  if (!DEMO_APP && who === "user" && lockedOnSubscription(await readBilling().catch(() => null))) redirect("/assinatura");
   if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} />;
   const today = todayIso();
   const month = monthOf(today);
@@ -64,8 +64,8 @@ export default withApi(async function OverviewPage() {
   ]);
   // Someone who has just created the account goes to the guide; whoever left it for later gets a line to come back.
   const offer = guideOffer(guide, { accounts: accounts.length, cards: cards.length, categories: categories.filter((c) => !c.system_key).length });
-  // The demo never has the guide (its page sends the demo back here).
-  if (offer === "start" && !(await isDemoSession())) redirect("/onboarding");
+  // The demo never has the guide (the proxy sends its page back here).
+  if (offer === "start" && !DEMO_APP) redirect("/onboarding");
   const firstName = (account.name ?? "").split(" ")[0];
   return <OverviewView firstName={firstName} resumeGuide={offer === "resume"} month={month} today={today} totals={totals} accounts={accounts} cards={cards} toPay={toPay} toReceive={toReceive} top={top} reserve={reserve} budget={budget} portfolio={portfolio} />;
 });

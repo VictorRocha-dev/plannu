@@ -4,6 +4,7 @@ import { PlanInactiveCard } from "@/features/billing/PlanInactiveCard";
 import { LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldCheckIcon } from "@/components/icons";
 import Link from "next/link";
 import type { ReactElement } from "react";
+import { PRODUCT_HOME } from "@/config/app-base";
 import { adminLink, isActive, isCurrentItem, navigationGroups, type NavItem } from "@/config/navigation";
 import { cx } from "@/lib/cx";
 import { signOutAction } from "@/server/auth-actions";
@@ -69,7 +70,7 @@ export function Sidebar({ pathname, collapsed, onToggleCollapsed, user, features
       {collapsed ? null : (
         <span className="min-w-0">
           <span className="block truncate text-[14px] font-semibold">{person.name}</span>
-          <span className="block truncate text-[12.5px] text-nav-muted">{features.demo ? "Conta de exemplo" : person.email}</span>
+          <span className="block truncate text-[12.5px] text-nav-muted">{features.demo ? "Dados de exemplo" : person.email}</span>
         </span>
       )}
     </>
@@ -125,12 +126,19 @@ export function Sidebar({ pathname, collapsed, onToggleCollapsed, user, features
           </WithTooltip>
         ) : null}
 
-        {user ? (
+        {features.demo ? (
+          <WithTooltip collapsed={collapsed} content="Sair da demonstração">
+            <a href={PRODUCT_HOME} aria-label={collapsed ? "Sair da demonstração" : undefined} className={cx(itemClasses(collapsed), "mt-1")}>
+              <LogOutIcon aria-hidden="true" className="size-[22px]" />
+              {collapsed ? null : "Sair da demonstração"}
+            </a>
+          </WithTooltip>
+        ) : user ? (
           <form action={signOutAction} className="mt-1 w-full">
             <WithTooltip collapsed={collapsed} content="Sair">
               <button type="submit" aria-label={collapsed ? "Sair" : undefined} className={itemClasses(collapsed)}>
                 <LogOutIcon aria-hidden="true" className="size-[22px]" />
-                {collapsed ? null : features.demo ? "Sair da demonstração" : "Sair"}
+                {collapsed ? null : "Sair"}
               </button>
             </WithTooltip>
           </form>

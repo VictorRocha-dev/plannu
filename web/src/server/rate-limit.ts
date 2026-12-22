@@ -32,7 +32,7 @@ export function memoryRateLimiter({ limit, windowMs, maxKeys = 10_000 }: { limit
   };
 }
 
-export type LimitKind = "login" | "upload" | "import" | "market" | "demo";
+export type LimitKind = "login" | "upload" | "import" | "market";
 
 const MINUTE = 60_000;
 const g = globalThis as unknown as { plannuLimits?: Record<LimitKind, RateLimiter> };
@@ -41,8 +41,6 @@ const limiters = (g.plannuLimits ??= {
   upload: memoryRateLimiter({ limit: 60, windowMs: 10 * MINUTE }),
   import: memoryRateLimiter({ limit: 30, windowMs: 10 * MINUTE }),
   market: memoryRateLimiter({ limit: 240, windowMs: MINUTE }),
-  // Each /demo mints a token at Keycloak: a visitor needs one a visit.
-  demo: memoryRateLimiter({ limit: 20, windowMs: 10 * MINUTE }),
 });
 
 /** Takes one use for each key (a user id, an e-mail, an address); false when any of them is over its limit. */

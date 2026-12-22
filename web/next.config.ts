@@ -12,6 +12,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The live demo is this same code built for "/demo" (src/config/app-base.ts); empty for the product.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   // The Docker image runs the standalone server (web/Dockerfile sets NEXT_OUTPUT); everything else builds as before.
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // The dev terminal prints the arguments of every server function call: a card typed in the payment form would show there.

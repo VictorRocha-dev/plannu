@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/config/app-base";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleAlertIcon, RefreshIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
@@ -28,7 +29,7 @@ export function ServerSection({ initial }: { initial: ServerStatus }) {
     inFlight.current = true;
     setBusy(true);
     try {
-      const response = await fetch("/api/admin/server", { cache: "no-store" });
+      const response = await fetch(withBase("/api/admin/server"), { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
       const status = (await response.json()) as ServerStatus;
       setReading({ status, at: new Date() });

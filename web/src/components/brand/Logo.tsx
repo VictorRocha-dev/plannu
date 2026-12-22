@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { brand } from "@/config/brand";
 import { cx } from "@/lib/cx";
 
@@ -5,9 +6,9 @@ import { cx } from "@/lib/cx";
 // The files come from scripts/build-brand.mjs. They are made for the navy bars, except LOGO_LIGHT, for a white page.
 
 type LogoFile = { file: string; ratio: number };
-const LOGO: LogoFile = { file: "/brand/plannu-logo.svg", ratio: 996 / 322.2 };
-const LOGO_LIGHT: LogoFile = { ...LOGO, file: "/brand/plannu-logo-light.svg" };
-const SYMBOL: LogoFile = { file: "/brand/plannu-symbol.svg", ratio: 130 / 179 };
+const LOGO: LogoFile = { file: withBase("/brand/plannu-logo.svg"), ratio: 996 / 322.2 };
+const LOGO_LIGHT: LogoFile = { ...LOGO, file: withBase("/brand/plannu-logo-light.svg") };
+const SYMBOL: LogoFile = { file: withBase("/brand/plannu-symbol.svg"), ratio: 130 / 179 };
 
 type ImageProps = { height: number; className?: string };
 

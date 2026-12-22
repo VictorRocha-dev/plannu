@@ -10,25 +10,11 @@ vi.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 vi.mock("@/server/session", () => ({ requireUser: async () => ({}), UnauthorizedError: class extends Error {} }));
 vi.mock("@/server/session-token", () => ({ currentTokens: vi.fn() }));
 
-const jwt = authConfig.callbacks.jwt as unknown as (p: { token: Record<string, unknown>; account?: null }) => Promise<Record<string, unknown>>;
-const session = authConfig.callbacks.session as unknown as (p: { session: { user: Record<string, unknown> }; token: Record<string, unknown> }) => Record<string, unknown>;
-const nowSeconds = () => Math.floor(Date.now() / 1000);
+const jwt = authConfig.callbacks.jwt as unknown as (p: { token: Record<string, unknown>; account?: null }) => Promise<Record<string, unknown> | null>;
 
-describe("the session of a demo visit", () => {
-  it("is kept while its token lives", async () => {
-    const token = { sub: "d", demo: true, accessToken: "t", expiresAt: nowSeconds() + 600 };
-    expect(await jwt({ token })).toBe(token);
-  });
-
-  it("ends when its token runs out: there is no refresh token to ask for another", async () => {
-    const out = await jwt({ token: { sub: "d", demo: true, accessToken: "t", expiresAt: nowSeconds() - 5 } });
-    expect(out.error).toBe("RefreshTokenError");
-  });
-
-  it("tells the app it is the demo, and only then", () => {
-    const base = { user: {} as Record<string, unknown> };
-    expect(session({ session: { ...base }, token: { sub: "d", demo: true } }).demo).toBe(true);
-    expect(session({ session: { ...base }, token: { sub: "u" } }).demo).toBe(false);
+describe("a session left by a demo visit", () => {
+  it("ends: the demo is an app of its own and has no session here", async () => {
+    expect(await jwt({ token: { sub: "d", demo: true, accessToken: "t", expiresAt: Math.floor(Date.now() / 1000) + 600 } })).toBeNull();
   });
 });
 

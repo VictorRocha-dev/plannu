@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/config/app-base";
 import { DownloadIcon, FileImageIcon, FileTextIcon, XIcon } from "@/components/icons";
 import { useCallback, useState } from "react";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -15,7 +16,7 @@ export function AttachmentList({ items, onRemove }: { items: AttachmentItem[]; o
   return (
     <ul className="flex flex-col gap-2">
       {items.map((item) => {
-        const url = "id" in item ? `/api/attachments/${item.id}` : null;
+        const url = "id" in item ? withBase(`/api/attachments/${item.id}`) : null;
         const text = (
           <>
             <Thumbnail item={item} />
@@ -63,7 +64,7 @@ function Thumbnail({ item }: { item: AttachmentItem }) {
   const ref = useCallback(
     (img: HTMLImageElement | null) => {
       if (!img) return;
-      const url = file ? URL.createObjectURL(file) : `/api/attachments/${id}`;
+      const url = file ? URL.createObjectURL(file) : withBase(`/api/attachments/${id}`);
       img.src = url;
       return () => {
         if (file) URL.revokeObjectURL(url);

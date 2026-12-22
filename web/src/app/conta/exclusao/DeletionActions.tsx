@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/config/app-base";
 import { useActionState } from "react";
 import { DownloadIcon, LogOutIcon } from "@/components/icons";
 import { buttonClasses } from "@/components/ui/Button";
@@ -23,11 +24,11 @@ export function DeletionActions() {
         </p>
       ) : null}
       <div className="grid gap-3 sm:grid-cols-2">
-        <a href="/api/conta/exportar" download className={buttonClasses("soft", "md", "w-full")}>
+        <a href={withBase("/api/conta/exportar")} download className={buttonClasses("soft", "md", "w-full")}>
           <DownloadIcon aria-hidden="true" className="size-5" />
           Baixar meus dados
         </a>
-        <a href="/api/export" download className={buttonClasses("soft", "md", "w-full")}>
+        <a href={withBase("/api/export")} download className={buttonClasses("soft", "md", "w-full")}>
           <DownloadIcon aria-hidden="true" className="size-5" />
           Baixar lançamentos
         </a>

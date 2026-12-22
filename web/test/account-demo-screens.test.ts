@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/" }));
 vi.mock("@/server/account-actions", () => ({ deleteAccountAction: vi.fn(), renameAccountAction: vi.fn() }));
-vi.mock("@/server/auth-actions", () => ({ signOutAction: vi.fn(), createAccountFromDemoAction: vi.fn() }));
+vi.mock("@/server/auth-actions", () => ({ signOutAction: vi.fn() }));
 
 const { AccountView } = await import("@/features/account/AccountView");
 const { DeleteAccountForm } = await import("@/features/account/AccountForms");

@@ -4,6 +4,7 @@ import { PlanInactiveCard } from "@/features/billing/PlanInactiveCard";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { LogOutIcon, ShieldCheckIcon, UserIcon } from "@/components/icons";
+import { PRODUCT_HOME } from "@/config/app-base";
 import { adminLink, isCurrentItem, navigation } from "@/config/navigation";
 import { cx } from "@/lib/cx";
 import { readTheme, serverTheme, setTheme, subscribeTheme } from "@/lib/theme";
@@ -62,11 +63,16 @@ export function MobileMenu({ open, onClose, pathname, user, features }: MobileMe
           </Link>
         ) : null}
 
-        {user ? (
+        {features.demo ? (
+          <a href={PRODUCT_HOME} className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
+            <LogOutIcon aria-hidden="true" className="size-6 text-ink-muted" />
+            Sair da demonstração
+          </a>
+        ) : user ? (
           <form action={signOutAction} className="flex">
             <button type="submit" className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
               <LogOutIcon aria-hidden="true" className="size-6 text-ink-muted" />
-              {features.demo ? "Sair da demonstração" : "Sair"}
+              Sair
             </button>
           </form>
         ) : null}

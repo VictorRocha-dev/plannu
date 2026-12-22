@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { QuotedClass } from "@/server/api/market-types";
 
@@ -20,7 +21,7 @@ function pump() {
   while (running.size < AT_ONCE && queue.length) {
     const url = queue.shift()!;
     running.add(url);
-    fetch(url)
+    fetch(withBase(url))
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => known.set(url, body === null ? null : (parsers.get(url)?.(body) ?? null)))
       .catch(() => known.set(url, null))

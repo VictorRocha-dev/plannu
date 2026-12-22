@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { DEMO_READ_ONLY_MESSAGE } from "./messages";
 
 // The demo refuses every change in the API (402 demo_read_only) and each screen shows that as an error of its own, inline or
@@ -15,9 +16,9 @@ const urlOf = (input: RequestInfo | URL) => (typeof input === "string" ? input :
 export function isWatched(input: RequestInfo | URL, init?: RequestInit): boolean {
   if (headerOf(input, init)) return true;
   const url = urlOf(input);
-  if (url.startsWith("/api/")) return true;
+  if (url.startsWith(withBase("/api/"))) return true;
   const origin = globalThis.location?.origin;
-  return Boolean(origin) && url.startsWith(`${origin}/api/`);
+  return Boolean(origin) && url.startsWith(`${origin}${withBase("/api/")}`);
 }
 
 /**

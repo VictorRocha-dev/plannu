@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import type { MetadataRoute } from "next";
 import { brand } from "@/config/brand";
 
@@ -8,15 +9,15 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: brand.name,
     description: brand.description,
     lang: "pt-BR",
-    start_url: "/",
+    start_url: withBase("/"),
     display: "standalone",
     background_color: "#ffffff",
     theme_color: brand.themeColor,
     categories: ["finance", "productivity"],
     icons: [
-      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: withBase("/brand/icon-192.png"), sizes: "192x192", type: "image/png" },
+      { src: withBase("/brand/icon-512.png"), sizes: "512x512", type: "image/png" },
+      { src: withBase("/brand/icon-maskable-512.png"), sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

@@ -1,6 +1,6 @@
 import type { NextAuthConfig } from "next-auth";
 import Keycloak from "next-auth/providers/keycloak";
-import { needsRefresh, tokensFromAccount, withFreshTokens } from "@/server/auth-keycloak";
+import { tokensFromAccount, withFreshTokens } from "@/server/auth-keycloak";
 
 /**
  * What the proxy needs to read a session: JWT settings, pages and the shape of the session. No database anywhere (the account is
@@ -14,15 +14,14 @@ export const authConfig = {
   trustHost: true,
   callbacks: {
     async jwt({ token, account }) {
-      // A demo visit has no refresh token: when its access token runs out the visit is over (the proxy sends to /demo for a new one).
-      if (token.demo) return needsRefresh(token) ? { ...token, error: "RefreshTokenError" } : token;
+      // The demo used to be a session in this same cookie. It is an app of its own now, so what is left of a visit ends here.
+      if (token.demo) return null;
       return account ? { ...token, ...tokensFromAccount(account) } : withFreshTokens(token);
     },
     session({ session, token }) {
       session.user.id = token.sub ?? "";
       // Only the error goes to the browser; the tokens stay in the cookie (server side).
       session.error = token.error;
-      session.demo = token.demo === true;
       return session;
     },
   },
@@ -33,14 +32,12 @@ declare module "next-auth" {
     user: { id: string; name?: string | null; email?: string | null; image?: string | null };
     /** The Keycloak refresh failed: the user has to log in again. */
     error?: "RefreshTokenError";
-    /** The live demo: the shared example account, read only. */
-    demo?: boolean;
   }
 }
 
 declare module "@auth/core/jwt" {
   interface JWT {
-    /** A visit to the live demo (see server/demo.ts). */
+    /** Set by versions that kept the demo in this cookie. */
     demo?: boolean;
     /** Keycloak tokens, server side only (see auth-keycloak.ts). */
     accessToken?: string;

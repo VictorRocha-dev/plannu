@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { useState } from "react";
 import { InstitutionMark } from "@/components/finance/InstitutionMark";
 import { isQuoted, type AssetClass } from "@/domain/investments";
@@ -36,7 +37,7 @@ export function AssetMark({ assetClass, symbol, name, institution = null, color 
     </span>
   );
   if (failed === symbol) return letters;
-  const src = `/api/market/logo/${encodeURIComponent(symbol)}${assetClass === "crypto" ? "?crypto" : ""}`;
+  const src = withBase(`/api/market/logo/${encodeURIComponent(symbol)}${assetClass === "crypto" ? "?crypto" : ""}`);
   return (
     <span aria-hidden="true" className={cx(box, "bg-white after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-ink/10 after:ring-inset")} style={{ width: size, height: size }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- small logo served by the app, no resizing needed */}

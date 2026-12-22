@@ -10,7 +10,16 @@
 	request_body {
 		max_size 12MB
 	}
-	reverse_proxy web:3000
+	# The live demo is another container on the same address. It has no session, and the one of the site never reaches it.
+	@demo path /demo /demo/*
+	handle @demo {
+		reverse_proxy {$DEMO_HOST:web}:3000 {
+			header_up Cookie "(?:__Secure-|__Host-)?authjs\.[^;]*;?\s*" ""
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
 }
 
 # Other names of the site (www), sent to the official one.

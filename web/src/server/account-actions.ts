@@ -3,13 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { auth } from "@/auth";
+import { DEMO_APP } from "@/config/app-base";
 import { DELETE_CONFIRMATION } from "@/domain/account";
 import { DEMO_READ_ONLY_MESSAGE } from "@/features/demo/messages";
 import { ApiError } from "./api-client";
 import { apiErrorMessage } from "./api/action";
 import { acceptTerms, requestDeletion, restoreAccount, saveName } from "./api/me";
-import { authBypassed, safeCallbackUrl } from "./auth-mode";
+import { safeCallbackUrl } from "./auth-mode";
 import { currentAccount, DELETION_PAGE, forgetAccount, pageFor, requireUser, UnauthorizedError } from "./session";
 
 // "Criar conta", the new terms and "Minha conta": the account lives in the Spring API (GET/PATCH/DELETE /me, POST /me/terms and /me/restore).
@@ -21,8 +21,6 @@ const personName = z
   .string()
   .transform((v) => v.replace(/\s+/g, " ").trim())
   .pipe(z.string().min(1, "Informe seu nome.").max(80, "Use até 80 caracteres."));
-
-const isDemo = async () => !authBypassed() && (await auth())?.demo === true;
 
 const GENERIC = "Não foi possível salvar. Tente de novo.";
 
@@ -39,7 +37,7 @@ export async function completeSignUpAction(_previous: FormState, formData: FormD
   let to: string;
   try {
     await requireUser({ pendingTerms: true });
-    if (await isDemo()) return { error: DEMO_READ_ONLY_MESSAGE };
+    if (DEMO_APP) return { error: DEMO_READ_ONLY_MESSAGE };
     const name = personName.safeParse(formData.get("name") ?? "");
     if (!name.success) return { error: name.error.issues[0]?.message ?? "Informe seu nome." };
     if (formData.get("terms") !== "on") return { error: "Para continuar, aceite os Termos de uso e a Política de privacidade." };
@@ -62,7 +60,7 @@ export async function acceptNewTermsAction(_previous: FormState, formData: FormD
   let to: string;
   try {
     await requireUser({ pendingTerms: true });
-    if (await isDemo()) return { error: DEMO_READ_ONLY_MESSAGE };
+    if (DEMO_APP) return { error: DEMO_READ_ONLY_MESSAGE };
     if (formData.get("terms") !== "on") return { error: "Para continuar, aceite os Termos de uso e a Política de privacidade." };
     await acceptTerms((await currentAccount()).termsVersion);
     forgetAccount();
@@ -79,7 +77,7 @@ export async function acceptNewTermsAction(_previous: FormState, formData: FormD
 export async function renameAccountAction(_previous: FormState, formData: FormData): Promise<FormState> {
   try {
     await requireUser();
-    if (await isDemo()) return { error: DEMO_READ_ONLY_MESSAGE };
+    if (DEMO_APP) return { error: DEMO_READ_ONLY_MESSAGE };
     const name = personName.safeParse(formData.get("name") ?? "");
     if (!name.success) return { error: name.error.issues[0]?.message ?? "Informe seu nome." };
     await saveName(name.data);
@@ -98,7 +96,7 @@ export async function renameAccountAction(_previous: FormState, formData: FormDa
 export async function deleteAccountAction(_previous: FormState, formData: FormData): Promise<FormState> {
   try {
     await requireUser();
-    if (await isDemo()) return { error: DEMO_READ_ONLY_MESSAGE };
+    if (DEMO_APP) return { error: DEMO_READ_ONLY_MESSAGE };
     if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== DELETE_CONFIRMATION) return { error: `Digite ${DELETE_CONFIRMATION} para confirmar.` };
     await requestDeletion();
     forgetAccount();

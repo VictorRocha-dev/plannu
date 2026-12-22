@@ -4,13 +4,11 @@ import { AccountView } from "@/features/account/AccountView";
 import { deletionInstantFrom } from "@/domain/account";
 import { authBypassed } from "@/server/auth-mode";
 import { readBilling, showsPlan } from "@/server/api/billing";
-import { leaveIfDemo } from "@/server/demo-session";
 import { currentAccount, pageUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
 export default async function AccountPage() {
-  await leaveIfDemo();
   await pageUser();
   const [account, overview] = await Promise.all([currentAccount(), readBilling().catch(() => undefined)]);
   const billing = overview === undefined ? true : showsPlan(overview);

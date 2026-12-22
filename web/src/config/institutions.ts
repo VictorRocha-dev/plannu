@@ -2,6 +2,8 @@
 // Ids are stable keys stored with each account and card, so they keep their logo. The files live in public/institutions.
 // The logos belong to each institution and only identify the user's own account.
 
+import { withBase } from "./app-base";
+
 export type Institution = { id: string; name: string; file: string };
 
 const ROWS: [id: string, name: string][] = [
@@ -449,7 +451,7 @@ const ROWS: [id: string, name: string][] = [
   ["orama", "Órama"],
 ];
 
-const fileOf = (id: string) => `/institutions/${id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+const fileOf = (id: string) => withBase(`/institutions/${id.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`);
 
 export const INSTITUTIONS: Institution[] = ROWS.map(([id, name]) => ({ id, name, file: fileOf(id) }));
 

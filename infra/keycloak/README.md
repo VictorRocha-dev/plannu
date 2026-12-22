@@ -26,7 +26,7 @@
 |---|---|---|---|
 | `PLANNU_WEB_CLIENT_SECRET` | yes | none | Secret of `plannu-web` (same value in the web app, `AUTH_KEYCLOAK_SECRET`) |
 | `PLANNU_DEMO_ENABLED` | no | `false` | `true` creates the client `plannu-demo` (the live demo; the API needs `PLANNU_DEMO_ENABLED=true` too) |
-| `PLANNU_DEMO_CLIENT_SECRET` | with the demo | `unset` | Secret of `plannu-demo` (same value in the web app, `DEMO_CLIENT_SECRET`) |
+| `PLANNU_DEMO_CLIENT_SECRET` | with the demo | `unset` | Secret of `plannu-demo` (same value in the demo app, `DEMO_CLIENT_SECRET`) |
 | `PLANNU_ACCOUNT_ADMIN_ENABLED` | no | `false` | `true` creates the client `plannu-account-admin` (the API deletes a person's login when they delete the account; its service account may only manage users, through fine-grained permissions: run `account-admin-permissions.sh` once, see `docs/account-deletion.md`) |
 | `PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET` | with account deletion | `unset` | Secret of `plannu-account-admin` (same value in the API, `PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET`). On a realm that already exists the file is ignored: create the client by hand, see `docs/account-deletion.md` |
 | `GOOGLE_IDP_ENABLED` | no | `false` | `true` turns the Google button on |
@@ -44,7 +44,7 @@ Google redirect URI to register in Google Cloud: `http://localhost:8180/realms/p
 
 ## The live demo client
 
-`plannu-demo` is a confidential client with a service account and no user, no roles and no browser flow. The web server asks it for a token with `client_credentials` when someone opens `/demo`; the access token lasts 30 minutes and carries the audience `plannu-api`. The API recognizes it by the `azp` claim and treats it as one fixed, read-only example account (it never reads a subject, an e-mail or a name from it). The client exists only with `PLANNU_DEMO_ENABLED=true`; set the same secret as `DEMO_CLIENT_SECRET` in the web app and turn the demo on in the API too (`PLANNU_DEMO_ENABLED=true`). With the API switch off, a token of this client is refused with 401.
+`plannu-demo` is a confidential client with a service account and no user, no roles and no browser flow. The demo (the web app built for `/demo`) asks for a token with `client_credentials` and shares it between all visits; nothing is sent to the browser. The access token lasts 30 minutes and carries the audience `plannu-api`. The API recognizes it by the `azp` claim and treats it as one fixed, read-only example account (it never reads a subject, an e-mail or a name from it). The client exists only with `PLANNU_DEMO_ENABLED=true`; set the same secret as `DEMO_CLIENT_SECRET` in the demo app and turn the demo on in the API too (`PLANNU_DEMO_ENABLED=true`). With the API switch off, a token of this client is refused with 401.
 
 ## Important behaviours
 

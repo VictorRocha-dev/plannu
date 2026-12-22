@@ -7,13 +7,15 @@ const mocks = vi.hoisted(() => ({
   acceptTerms: vi.fn(),
   requestDeletion: vi.fn(),
   restoreAccount: vi.fn(),
-  session: null as null | { user?: { id: string; name?: string }; error?: string; demo?: boolean },
+  session: null as null | { user?: { id: string; name?: string }; error?: string },
+  demoApp: false,
   redirect: vi.fn((to: string) => {
     throw new Error(`redirect:${to}`);
   }),
 }));
 
 vi.mock("@/auth", () => ({ auth: async () => mocks.session }));
+vi.mock("@/config/app-base", () => ({ get DEMO_APP() { return mocks.demoApp; } }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("react", async (original) => ({ ...(await original<typeof import("react")>()), cache: <T,>(fn: T) => fn }));
@@ -46,6 +48,7 @@ const problem = (status: number, code?: string) => new ApiError(status, "Erro", 
 
 beforeEach(() => {
   forgetAccount();
+  mocks.demoApp = false;
   vi.stubEnv("AUTH_DISABLED", "");
   vi.stubEnv("NODE_ENV", "test");
   mocks.session = { user: { id: "kc-1", name: "Ana K" } };
@@ -103,7 +106,7 @@ describe("who is asking", () => {
     await expect(requireUser()).rejects.toBeInstanceOf(UnauthorizedError);
   });
   it("lets the demo through with no account of its own", async () => {
-    mocks.session = { user: { id: "plannu-demo-visitor" }, demo: true };
+    mocks.demoApp = true;
     await expect(requireUser()).resolves.toMatchObject({ userId: "plannu-demo-visitor" });
     expect(mocks.me).not.toHaveBeenCalled();
   });
@@ -166,7 +169,7 @@ describe("Minha conta", () => {
     expect((await deleteAccountAction({}, form({ confirm: "EXCLUIR" }))).error).toBe("Mensagem da API");
   });
   it("does not delete the demo", async () => {
-    mocks.session = { user: { id: "plannu-demo-visitor" }, demo: true };
+    mocks.demoApp = true;
     expect((await deleteAccountAction({}, form({ confirm: "EXCLUIR" }))).error).toBeTruthy();
     expect(mocks.requestDeletion).not.toHaveBeenCalled();
   });
@@ -202,7 +205,7 @@ describe("account actions at the edges", () => {
   });
 
   it("the demo cannot sign up, accept terms or rename, and nothing reaches the API", async () => {
-    mocks.session = { user: { id: "plannu-demo-visitor" }, demo: true };
+    mocks.demoApp = true;
     expect((await completeSignUpAction({}, form({ name: "Ana", terms: "on" }))).error).toBeTruthy();
     expect((await acceptNewTermsAction({}, form({ terms: "on" }))).error).toBeTruthy();
     expect((await renameAccountAction({}, form({ name: "Ana" }))).error).toBeTruthy();

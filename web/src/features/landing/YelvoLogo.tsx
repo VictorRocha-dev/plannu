@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { cx } from "@/lib/cx";
 
 // The name of Yelvo, who makes Plannu, always small beside the words that introduce it. The files are the official ones of the brand
@@ -12,12 +13,12 @@ function Picture({ file, width, className }: Props & { file: string }) {
 }
 
 /** For a background that is always dark. */
-export const YelvoNameWhite = (props: Props) => <Picture file="/brand/yelvo-wordmark-white.svg" {...props} />;
+export const YelvoNameWhite = (props: Props) => <Picture file={withBase("/brand/yelvo-wordmark-white.svg")} {...props} />;
 
 /** Forest on the light theme, white on the dark one. */
 export const YelvoName = ({ width }: { width: number }) => (
   <>
-    <Picture file="/brand/yelvo-wordmark-forest.svg" width={width} className="dark:hidden" />
+    <Picture file={withBase("/brand/yelvo-wordmark-forest.svg")} width={width} className="dark:hidden" />
     <YelvoNameWhite width={width} className="hidden dark:block" />
   </>
 );

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PRODUCT_LOGIN } from "@/config/app-base";
 import { InfoIcon } from "@/components/icons";
 import { Yel } from "@/components/brand/Yel";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
-import { createAccountFromDemoAction } from "@/server/auth-actions";
 import { watchDemoRefusals } from "./refusals";
 
 /** The reminder above the app in the live demo, and the invitation that opens when someone tries to save. */
@@ -27,11 +27,9 @@ export function DemoBar({ sourceHref }: { sourceHref: string | null }) {
                 Ver no GitHub<span className="sr-only"> (abre em outra aba)</span>
               </a>
             ) : null}
-            <form action={createAccountFromDemoAction}>
-              <Button type="submit" variant="soft" size="sm">
-                Criar conta
-              </Button>
-            </form>
+            <a href={PRODUCT_LOGIN} className={buttonClasses("soft", "sm")}>
+              Criar conta
+            </a>
           </div>
         </div>
       </div>
@@ -68,11 +66,9 @@ function Invitation({ open, onClose, sourceHref }: { open: boolean; onClose: () 
         <section className="rounded-2xl border border-line bg-surface-muted p-4">
           <h3 className="text-[15px] font-semibold text-ink">Plannu Cloud</h3>
           <p className="mt-1 text-[14px] leading-relaxed text-ink-muted">Sem instalar nada. Crie sua conta e comece agora.</p>
-          <form action={createAccountFromDemoAction}>
-            <Button type="submit" variant="primary" size="sm" className="mt-3">
+          <a href={PRODUCT_LOGIN} className={buttonClasses("primary", "sm", "mt-3")}>
               Criar conta
-            </Button>
-          </form>
+            </a>
         </section>
       </div>
     </Dialog>

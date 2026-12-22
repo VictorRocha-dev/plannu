@@ -3,14 +3,12 @@ import { notFound, redirect } from "next/navigation";
 import { SuccessView } from "@/features/billing/SuccessView";
 import { readBilling } from "@/server/api/billing";
 import { withApi } from "@/server/api/page";
-import { leaveIfDemo } from "@/server/demo-session";
 import { pageUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Assinatura" };
 
 /** Where the payment page sends the person back to. The status is read again on every refresh of the client. */
 export default withApi(async function SubscriptionSuccessPage() {
-  await leaveIfDemo();
   await pageUser();
   const overview = await readBilling();
   // A server that does not charge (self-hosted) has nothing to confirm.

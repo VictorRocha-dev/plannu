@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { useEffect, useState } from "react";
 import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 
@@ -31,7 +32,7 @@ export function useMarketList(assetClass: QuotedClass, text: string, pageSize = 
     const timer = setTimeout(
       async () => {
         try {
-          const res = await fetch(`/api/market/list?class=${assetClass}&q=${encodeURIComponent(query)}&offset=${offset}&limit=${pageSize}`, { signal: request.signal });
+          const res = await fetch(withBase(`/api/market/list?class=${assetClass}&q=${encodeURIComponent(query)}&offset=${offset}&limit=${pageSize}`), { signal: request.signal });
           const body = (await res.json().catch(() => null)) as { assets?: MarketAsset[]; total?: number; error?: string } | null;
           if (!res.ok || !body?.assets) throw new Error(body?.error ?? FAILED);
           const page = body.assets;

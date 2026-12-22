@@ -1,5 +1,4 @@
 import { demoUrl, publicSiteUrl, sourceUrl } from "@/config/public-links";
-import { demoEnabled } from "@/server/demo";
 import { Closing } from "./Closing";
 import { Community } from "./Community";
 import { Demo } from "./Demo";
@@ -20,7 +19,7 @@ import "./landing.css";
 /** What a signed-out visitor sees at "/". */
 export function LandingPage({ nonce }: { nonce?: string }) {
   const source = sourceUrl();
-  const demo = demoUrl() ?? (demoEnabled() ? "/demo" : null);
+  const demo = demoUrl();
   const data = landingGraph({ siteUrl: publicSiteUrl(), sourceUrl: source, description: LANDING_DESCRIPTION });
   return (
     <div id="topo" className="lp relative min-h-dvh bg-page text-ink">

@@ -2,9 +2,11 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { auth } from "@/auth";
+import { DEMO_APP } from "@/config/app-base";
 import { ApiError } from "./api-client";
 import { readMe, type Me } from "./api/me";
 import { authBypassed } from "./auth-mode";
+import { DEMO_EMAIL, DEMO_NAME, DEMO_USER_ID } from "./demo";
 import { e2eUser } from "./session-token";
 
 // Who is asking: the Keycloak session (Auth.js keeps its tokens) and, for everything about the account (name, terms, deletion),
@@ -73,15 +75,13 @@ async function meOf(key: string): Promise<Me> {
  * is the only one whose terms are checked there, so the other specs do not stop at "Criar conta".
  */
 export const currentAccount = cache(async (): Promise<Account> => {
+  // The live demo: a shared example account, read only, with no session and no account of its own in the API.
+  if (DEMO_APP) return { userId: DEMO_USER_ID, email: DEMO_EMAIL, name: DEMO_NAME, image: null, termsAccepted: true, acceptedTermsBefore: true, termsVersion: "", deletionScheduledFor: null };
   const bypass = authBypassed();
   const session = bypass ? null : await auth();
   const id = session?.user?.id;
   // A failed Keycloak refresh (session.error) counts as signed out: the user logs in again.
   if (!bypass && (!id || session?.error)) throw new UnauthorizedError("signed-out");
-  // The live demo: a shared example account, read only, with no account of its own in the API.
-  if (session?.demo) {
-    return { userId: id!, email: session.user.email ?? "", name: session.user.name ?? null, image: null, termsAccepted: true, acceptedTermsBefore: true, termsVersion: "", deletionScheduledFor: null };
-  }
   const e2e = bypass ? await e2eUser() : null;
   const me = await meOf(bypass ? `local:${e2e ?? ""}` : id!);
   const checksTerms = !bypass || Boolean(e2e?.startsWith("acc-"));

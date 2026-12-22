@@ -8,7 +8,7 @@ from="$(current_release)"
 to="${1:-$(grep -vxF "$from" "$RELEASES" 2>/dev/null | tail -1 || true)}"
 [ -n "$to" ] || die "não há versão anterior registrada."
 prefix="$(value IMAGE_PREFIX)"; prefix="${prefix:-plannu}"
-for image in web api keycloak backup; do
+for image in "${images[@]}"; do
   docker image inspect "$prefix/$image:$to" >/dev/null 2>&1 || die "a imagem $prefix/$image:$to não está mais neste servidor."
 done
 

@@ -14,8 +14,8 @@ import { themeInitScript } from "@/lib/theme";
 import { openWithoutSubscription } from "@/features/billing/gate";
 import { PlanInactiveGate } from "@/features/billing/PlanInactiveGate";
 import { DemoBar } from "@/features/demo/DemoBar";
+import { DEMO_APP } from "@/config/app-base";
 import { sourceUrl } from "@/config/public-links";
-import { isDemoSession } from "@/server/demo-session";
 import { ComposerProvider } from "@/components/finance/Composer";
 import { RefsProvider, type Refs } from "@/components/finance/RefsContext";
 import { isAdmin } from "@/server/admin-role";
@@ -56,8 +56,8 @@ async function shellData() {
   // Without login (local use) the menu shows "Uso local" and no "Sair".
   const user = authBypassed() ? null : { name: account.name ?? account.email, email: account.email, image: account.image };
   // If the API cannot say, nothing is hidden and the panel stays out.
-  const [overview, admin, demo] = await Promise.all([readBilling().catch(() => undefined), isAdmin(), isDemoSession()]);
-  const features = { admin, focused: !demo && overview?.status === "none", demo, inactive: !demo && overview?.access === "read_only" };
+  const [overview, admin] = await Promise.all([readBilling().catch(() => undefined), isAdmin()]);
+  const features = { admin, focused: !DEMO_APP && overview?.status === "none", demo: DEMO_APP, inactive: !DEMO_APP && overview?.access === "read_only" };
   try {
     const [accounts, cards, categories, tags, budget, places] = await Promise.all([listAccounts(), listCards(), listCategories(), listTags(), readBudget(), lastPlaces()]);
     return { signedIn: true, user, refs: { accounts, cards, categories, tags, budget, lastPlaces: places }, features };

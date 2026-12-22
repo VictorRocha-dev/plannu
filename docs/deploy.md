@@ -118,6 +118,8 @@ Preencha no `.env` (cada variável está explicada nele):
 | Demonstração | `PLANNU_DEMO_ENABLED=true` e `NEXT_PUBLIC_DEMO_URL=https://plannu.com.br/demo` |
 | Cobrança | veja o passo 6 |
 
+A demonstração é o mesmo site construído uma segunda vez para `/demo`, num contêiner só dela (`web-demo`). Ela não tem conta, login nem sessão: o servidor lê os dados de exemplo na API, que recusa qualquer mudança. Quem está com a própria conta aberta continua nela em outra aba.
+
 **Guarde uma cópia do `.env` num gerenciador de senhas.** Sem ele um backup não volta.
 
 Decida **antes da primeira subida** a demonstração e o login com Google: o Keycloak lê essas opções uma vez só, ao criar o realm. Depois, a mudança é feita no console dele. Para o Google, o endereço de retorno a cadastrar é `https://AUTH_DOMAIN/realms/plannu/broker/google/endpoint`.

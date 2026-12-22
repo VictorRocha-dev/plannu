@@ -1,3 +1,4 @@
+import { DEMO_APP, withBase } from "@/config/app-base";
 import type { DataStats } from "@/server/api/stats";
 import Link from "next/link";
 import { CreditCardIcon, DatabaseIcon, DownloadIcon, LogOutIcon, UserIcon } from "@/components/icons";
@@ -49,28 +50,31 @@ function Profile({ user, billing }: { user: ProfileUser | null; billing: boolean
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-[18px] leading-7 font-semibold tracking-tight text-ink">{name}</p>
-          <p className="truncate text-[14.5px] text-ink-muted">{user?.email ?? "Login desativado neste ambiente"}</p>
+          <p className="truncate text-[14.5px] text-ink-muted">{DEMO_APP ? "Dados de exemplo" : (user?.email ?? "Login desativado neste ambiente")}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/conta" className={buttonClasses("secondary")}>
-            <UserIcon aria-hidden="true" className="size-5" />
-            Minha conta
-          </Link>
-          {billing ? (
-            <Link href="/assinatura" className={buttonClasses("secondary")}>
-              <CreditCardIcon aria-hidden="true" className="size-5" />
-              Assinatura
+        {/* The demo has no account to manage, no plan and nobody to sign out. */}
+        {DEMO_APP ? null : (
+          <div className="flex flex-wrap gap-2">
+            <Link href="/conta" className={buttonClasses("secondary")}>
+              <UserIcon aria-hidden="true" className="size-5" />
+              Minha conta
             </Link>
-          ) : null}
-          {user ? (
-            <form action={signOutAction}>
-              <button type="submit" className={buttonClasses("secondary")}>
-                <LogOutIcon aria-hidden="true" className="size-5" />
-                Sair
-              </button>
-            </form>
-          ) : null}
-        </div>
+            {billing ? (
+              <Link href="/assinatura" className={buttonClasses("secondary")}>
+                <CreditCardIcon aria-hidden="true" className="size-5" />
+                Assinatura
+              </Link>
+            ) : null}
+            {user ? (
+              <form action={signOutAction}>
+                <button type="submit" className={buttonClasses("secondary")}>
+                  <LogOutIcon aria-hidden="true" className="size-5" />
+                  Sair
+                </button>
+              </form>
+            ) : null}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -94,16 +98,18 @@ function DataSection({ stats }: { stats: DataStats }) {
           </div>
         ))}
       </dl>
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
-        <div>
-          <p className="text-[15px] font-medium text-ink">Exportar lançamentos</p>
-          <p className="text-[14px] text-ink-muted">Planilha CSV com todo o histórico. Abre no Excel.</p>
+      {DEMO_APP ? null : (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6">
+          <div>
+            <p className="text-[15px] font-medium text-ink">Exportar lançamentos</p>
+            <p className="text-[14px] text-ink-muted">Planilha CSV com todo o histórico. Abre no Excel.</p>
+          </div>
+          <a href={withBase("/api/export")} className={buttonClasses("soft")}>
+            <DownloadIcon aria-hidden="true" className="size-5" />
+            Exportar CSV
+          </a>
         </div>
-        <a href="/api/export" className={buttonClasses("soft")}>
-          <DownloadIcon aria-hidden="true" className="size-5" />
-          Exportar CSV
-        </a>
-      </div>
+      )}
     </Section>
   );
 }

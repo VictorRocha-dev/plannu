@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { ATTACHMENT_ERRORS, MAX_ATTACHMENT_BYTES, SIGNATURE_BYTES, attachmentType } from "@/domain/attachments";
 import type { Attachment } from "@/domain/types";
 import type { AttachmentItem } from "./AttachmentList";
@@ -26,7 +27,7 @@ export async function uploadFiles(transactionId: string, items: AttachmentItem[]
   for (const item of items) {
     if (!("file" in item)) continue;
     try {
-      const response = await fetch(`/api/attachments?transaction=${transactionId}`, { method: "POST", headers: { "X-File-Name": encodeURIComponent(item.name), "Content-Type": item.mime }, body: item.file });
+      const response = await fetch(withBase(`/api/attachments?transaction=${transactionId}`), { method: "POST", headers: { "X-File-Name": encodeURIComponent(item.name), "Content-Type": item.mime }, body: item.file });
       if (response.ok) saved.push(item.key);
       else errors.push(`${item.name}: ${((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "não foi possível enviar."}`);
     } catch {

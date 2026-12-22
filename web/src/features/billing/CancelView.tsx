@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/config/app-base";
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 import { PageLogo } from "@/components/brand/Logo";
@@ -144,7 +145,7 @@ function SelfHosting() {
           Ver como hospedar
           <span className="sr-only"> (abre em nova aba)</span>
         </Link>
-        <a href="/api/conta/exportar" download className={buttonClasses("secondary", "sm")}>
+        <a href={withBase("/api/conta/exportar")} download className={buttonClasses("secondary", "sm")}>
           <DownloadIcon aria-hidden="true" className="size-[18px]" />
           Exportar meus dados
         </a>

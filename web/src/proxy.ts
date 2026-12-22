@@ -1,6 +1,8 @@
 import NextAuth, { type NextAuthRequest } from "next-auth";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
+import { BASE_PATH, DEMO_APP } from "@/config/app-base";
+import { siteUrl } from "@/config/public-links";
 import { keycloakIssuer } from "@/server/auth-keycloak";
 import { authBypassed } from "@/server/auth-mode";
 
@@ -8,7 +10,7 @@ import { authBypassed } from "@/server/auth-mode";
  * Every page and /api route needs a session: pages go to /login (and come back through callbackUrl), /api answers 401 JSON.
  * The data itself, and the terms and the deletion of the account, are checked where they are read (requireUser, with GET /me). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page. Pages also get a Content-Security-Policy with a fresh nonce.
  */
-const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/demo\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/docs(\/|$)/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
+const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/docs(\/|$)/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
 
 const isApi = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
 
@@ -67,23 +69,34 @@ const guarded = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
     return pass(req);
   }
   if (isApi(pathname)) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  // A demo visit that ran out: a new one, not a login (the demo has no account to sign in to).
-  if (req.auth?.demo) {
-    const again = new URL("/demo", req.nextUrl.origin);
-    if (pathname !== "/") again.searchParams.set("callbackUrl", `${pathname}${search}`);
-    return NextResponse.redirect(again);
-  }
   const login = new URL("/login", req.nextUrl.origin);
   if (pathname !== "/") login.searchParams.set("callbackUrl", `${pathname}${search}`);
   return NextResponse.redirect(login);
 });
 
+/** Pages of the product that the demo links to: they open there. */
+const PRODUCT_PAGES = /^\/(login|criar-conta|termos|privacidade|precos|docs)(\/|$)/;
+/** What makes no sense with example data and nobody signed in: account, plan, connections, first-use guide, administration. */
+const NOT_IN_DEMO = /^\/(conta|assinatura|open-finance|onboarding|admin)(\/|$)/;
+const API_NOT_IN_DEMO = /^\/api\/(auth|admin|conta|export)(\/|$)/;
+
+/** The demo has no session to check: everything it has is open, and the API refuses any change. */
+function demoProxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (API_NOT_IN_DEMO.test(pathname)) return NextResponse.json({ error: "Não existe na demonstração." }, { status: 404 });
+  if (PRODUCT_PAGES.test(pathname)) return NextResponse.redirect(`${siteUrl()}${pathname}`);
+  if (NOT_IN_DEMO.test(pathname)) return NextResponse.redirect(`${siteUrl()}${BASE_PATH}`);
+  return pass(request);
+}
+
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  if (DEMO_APP) return demoProxy(request);
   if (authBypassed() || PUBLIC.some((p) => p.test(request.nextUrl.pathname))) return pass(request);
   return guarded(request, event);
 }
 
 export const config = {
+  // "/" by itself: with a base path (the demo) the pattern below does not match the first page.
   // Static files (build output, brand assets, fonts, the icon) never need a session.
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?|ttf)$).*)"],
+  matcher: ["/", "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?|ttf)$).*)"],
 };

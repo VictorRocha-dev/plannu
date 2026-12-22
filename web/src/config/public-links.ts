@@ -14,7 +14,7 @@ const clean = (value: string | undefined): string | null => {
 /** Where the open source code lives (NEXT_PUBLIC_SOURCE_URL). Null until the repository is public. */
 export const sourceUrl = (): string | null => clean(process.env.NEXT_PUBLIC_SOURCE_URL);
 
-/** The live demo (NEXT_PUBLIC_DEMO_URL): the app with an example account. Null until it is online. */
+/** The live demo (NEXT_PUBLIC_DEMO_URL): an app of its own with example data. Null until it is online. */
 export const demoUrl = (): string | null => clean(process.env.NEXT_PUBLIC_DEMO_URL);
 
 /** Where the product lives (NEXT_PUBLIC_SITE_URL, then AUTH_URL), for canonical, Open Graph and the sitemap. No trailing slash. */

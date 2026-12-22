@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signInAction } from "@/server/auth-actions";
 import { safeCallbackUrl } from "@/server/auth-mode";
-import { isDemoSession } from "@/server/demo-session";
 import { pageFor, requireUser, UnauthorizedError } from "@/server/session";
 import { AuthFrame } from "./AuthFrame";
 import { SubmitButton } from "./SubmitButton";
@@ -15,16 +14,11 @@ const ERRORS: Record<string, string> = {
   AccessDenied: "Este e-mail ainda não tem acesso ao Plannu.",
   Configuration: "O login não está configurado no servidor.",
   Verification: "Este link de acesso expirou ou já foi usado. Peça um novo.",
-  Demo: "Não foi possível abrir a demo agora. Tente de novo em instantes.",
   TooMany: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.",
 };
 
-/**
- * Signed in already (and done with "Criar conta"): go on; anything else shows the login. A demo visit is nobody's account:
- * whoever closed the demo without leaving it and clicks "Entrar" wants their own.
- */
+/** Signed in already (and done with "Criar conta"): go on; anything else shows the login. */
 async function signedIn() {
-  if (await isDemoSession()) return false;
   try {
     await requireUser();
     return true;

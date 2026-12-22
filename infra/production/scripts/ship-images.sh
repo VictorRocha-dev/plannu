@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # For a server too small to build: builds the images on YOUR computer, for the architecture of the server, and sends them over
-# SSH. No registry and no extra account. No secret leaves the server: only its NEXT_PUBLIC_ values are read, to go in the pages.
+# SSH. No registry and no extra account. No secret leaves the server: only its NEXT_PUBLIC_ values (they go in the pages) and whether the demo is on are read.
 # Usage, from your computer: infra/production/scripts/ship-images.sh plannu@server [folder on the server, default: plannu]
 # Then, on the server and in the same commit: infra/production/scripts/deploy.sh --no-build
 set -euo pipefail
@@ -21,12 +21,16 @@ export DOCKER_DEFAULT_PLATFORM="linux/$arch"
 settings=.ship.env # a relative path also works in Git Bash on Windows
 trap 'rm -f "$settings"' EXIT
 sed -E 's/^(APP_DOMAIN|AUTH_DOMAIN|API_DOMAIN|ACME_EMAIL|SMTP_HOST|MAIL_FROM_ADDRESS|AUTH_SECRET|[A-Z_]*_PASSWORD|[A-Z_]*_SECRET)=$/\1=unused/' .env.example |
-  grep -vE '^(NEXT_PUBLIC_|IMAGE_PREFIX)' >"$settings"
-ssh "$server" "grep -E '^(NEXT_PUBLIC_[A-Z_]+|IMAGE_PREFIX)=' '$folder/infra/production/.env'" | tr -d '\r' >>"$settings"
+  grep -vE '^(NEXT_PUBLIC_|IMAGE_PREFIX|PLANNU_DEMO_ENABLED)' >"$settings"
+ssh "$server" "grep -E '^(NEXT_PUBLIC_[A-Z_]+|IMAGE_PREFIX|PLANNU_DEMO_ENABLED)=' '$folder/infra/production/.env'" | tr -d '\r' >>"$settings"
 prefix="$(sed -n 's/^IMAGE_PREFIX=//p' "$settings" | tail -1)"; prefix="${prefix:-plannu}"
+images=("$prefix/web:$PLANNU_TAG" "$prefix/api:$PLANNU_TAG" "$prefix/keycloak:$PLANNU_TAG" "$prefix/backup:$PLANNU_TAG"); profile=()
+if grep -q '^PLANNU_DEMO_ENABLED=true' "$settings"; then
+  images+=("$prefix/web-demo:$PLANNU_TAG"); profile=(--profile demo)
+fi
 
 echo "==> Construindo a versão $PLANNU_TAG para linux/$arch"
-docker compose --env-file "$settings" -f compose.yml build
+docker compose --env-file "$settings" -f compose.yml "${profile[@]}" build
 echo "==> Enviando as imagens (algumas centenas de MB)"
-docker save "$prefix/web:$PLANNU_TAG" "$prefix/api:$PLANNU_TAG" "$prefix/keycloak:$PLANNU_TAG" "$prefix/backup:$PLANNU_TAG" | gzip | ssh "$server" 'gunzip | docker load'
+docker save "${images[@]}" | gzip | ssh "$server" 'gunzip | docker load'
 echo "==> Agora, no servidor: cd $folder && git pull && infra/production/scripts/deploy.sh --no-build"

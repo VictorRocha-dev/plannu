@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import Link from "next/link";
 import { ArrowRightIcon, CreditCardIcon, DownloadIcon, LogOutIcon, MailIcon, ShieldCheckIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { panelClasses } from "@/components/layout/Page";
@@ -76,7 +77,7 @@ export function AccountView({ profile, billing, freeAccess = null, protectedAcco
         ) : null}
         <Section title="Seus dados" description="Uma cópia de tudo o que está na sua conta" icon={ShieldCheckIcon}>
           <p className="mb-4 text-[14px] leading-relaxed text-ink-muted">Arquivo ZIP com cada tabela em JSON e os anexos dos lançamentos.</p>
-          <a href="/api/conta/exportar" className={buttonClasses("soft")} download>
+          <a href={withBase("/api/conta/exportar")} className={buttonClasses("soft")} download>
             <DownloadIcon aria-hidden="true" className="size-5" />
             Exportar meus dados
           </a>

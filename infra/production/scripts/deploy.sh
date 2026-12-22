@@ -17,7 +17,7 @@ dc config --quiet || die "o .env está incompleto (veja a linha acima)."
 
 prefix="$(value IMAGE_PREFIX)"; prefix="${prefix:-plannu}"
 if [ "${1:-}" = "--no-build" ]; then
-  for image in web api keycloak backup; do
+  for image in "${images[@]}"; do
     docker image inspect "$prefix/$image:$PLANNU_TAG" >/dev/null 2>&1 || die "falta a imagem $prefix/$image:$PLANNU_TAG. Rode scripts/ship-images.sh no seu computador, no mesmo commit."
   done
 else
@@ -50,7 +50,7 @@ smoke || die "a versão subiu, mas uma verificação falhou."
 # Keeps the images of the last three versions to go back to.
 tail -3 "$RELEASES" >"$RELEASES.keep"
 head -n -3 "$RELEASES" | grep -vxFf "$RELEASES.keep" | sort -u | while read -r old; do
-  for image in web api keycloak backup; do docker image rm "$prefix/$image:$old" >/dev/null 2>&1 || true; done
+  for image in "${images[@]}"; do docker image rm "$prefix/$image:$old" >/dev/null 2>&1 || true; done
 done || true
 rm -f "$RELEASES.keep"
 

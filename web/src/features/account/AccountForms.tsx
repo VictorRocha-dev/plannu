@@ -1,5 +1,6 @@
 "use client";
 
+import { withBase } from "@/config/app-base";
 import { useActionState, useState } from "react";
 import { DownloadIcon, TrashIcon } from "@/components/icons";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -46,7 +47,7 @@ export function DeleteAccountForm({ date }: { date: string }) {
         </p>
         <p>Depois dessa data não há como recuperar. Baixe uma cópia dos seus dados antes, se quiser guardá-los.</p>
       </div>
-      <a href="/api/conta/exportar" download className={buttonClasses("soft", "md", "self-start")}>
+      <a href={withBase("/api/conta/exportar")} download className={buttonClasses("soft", "md", "self-start")}>
         <DownloadIcon aria-hidden="true" className="size-5" />
         Baixar meus dados
       </a>

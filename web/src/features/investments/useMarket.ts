@@ -1,3 +1,4 @@
+import { withBase } from "@/config/app-base";
 import { useEffect, useState } from "react";
 
 const FAILED = "Não foi possível falar com o servidor. Confira a conexão e tente de novo.";
@@ -18,7 +19,7 @@ export function useMarket<T>(url: string | null, delay = 0) {
     const request = new AbortController();
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(url, { signal: request.signal });
+        const res = await fetch(withBase(url), { signal: request.signal });
         const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
         // A route may answer null on purpose (nothing to show yet).
         if (res.ok) setAnswer({ key, data: body, error: null });

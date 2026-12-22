@@ -2,7 +2,9 @@ import "server-only";
 import { headers } from "next/headers";
 import { getToken } from "next-auth/jwt";
 import { type KeycloakTokens, withFreshTokens } from "./auth-keycloak";
+import { DEMO_APP } from "@/config/app-base";
 import { authBypassed } from "./auth-mode";
+import { demoToken } from "./demo";
 
 /** How long a token from E2E_TOKEN_URL is reused (the issuer's tokens last an hour). */
 const TEST_TOKEN_MS = 60_000;
@@ -48,9 +50,11 @@ async function testTokens(): Promise<KeycloakTokens | null> {
 
 /**
  * The Keycloak tokens of the current request, read from the encrypted session cookie (they are never in the session object
- * the browser gets). The access token is refreshed if it is about to expire. Null without a session.
+ * the browser gets). The access token is refreshed if it is about to expire. Null without a session. The demo never reads the
+ * cookie: on the same address it may belong to somebody signed in to the product.
  */
 export async function currentTokens({ refresh = true }: { refresh?: boolean } = {}): Promise<KeycloakTokens | null> {
+  if (DEMO_APP) return demoToken();
   const fromHarness = await testTokens();
   if (fromHarness) return fromHarness;
   const token = await getToken({ req: { headers: await headers() }, secret: process.env.AUTH_SECRET, secureCookie: (process.env.AUTH_URL ?? "").startsWith("https://") });

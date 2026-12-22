@@ -1,23 +1,10 @@
-import { decode } from "next-auth/jwt";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DEMO_EMAIL, DEMO_USER_ID, demoEnabled, demoSessionCookie, requestDemoToken, sessionCookieName } from "@/server/demo";
-
-const SECRET = "test-secret-for-the-demo-cookie";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { demoToken, requestDemoToken } from "@/server/demo";
 
 beforeEach(() => {
   vi.stubEnv("AUTH_KEYCLOAK_ISSUER", "https://id.example.com/realms/plannu/");
   vi.stubEnv("DEMO_CLIENT_SECRET", "shh");
   vi.stubEnv("DEMO_CLIENT_ID", "");
-});
-
-describe("the demo switch", () => {
-  it("is on only where its secret is set", () => {
-    expect(demoEnabled()).toBe(true);
-    vi.stubEnv("DEMO_CLIENT_SECRET", "   ");
-    expect(demoEnabled()).toBe(false);
-    vi.stubEnv("DEMO_CLIENT_SECRET", "");
-    expect(demoEnabled()).toBe(false);
-  });
 });
 
 describe("requestDemoToken", () => {
@@ -37,7 +24,7 @@ describe("requestDemoToken", () => {
     const fetchMock = vi.fn(async () => Response.json({ access_token: "tok" }));
     const token = await requestDemoToken(fetchMock as unknown as typeof fetch, 10);
     expect(new URLSearchParams((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string).get("client_id")).toBe("other-demo");
-    expect(token.expiresAt).toBe(10 + 30 * 60);
+    expect(token.expiresAt).toBe(10 + 60);
   });
 
   it("fails when Keycloak refuses or answers without a token", async () => {
@@ -47,27 +34,31 @@ describe("requestDemoToken", () => {
   });
 });
 
-describe("demoSessionCookie", () => {
-  const inAnHour = () => Math.floor(Date.now() / 1000) + 3600;
+describe("demoToken", () => {
+  const inSeconds = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
 
-  it("is the encrypted Auth.js session of the demo, with the client's token and no refresh token", async () => {
-    const cookie = await demoSessionCookie({ accessToken: "tok", expiresAt: inAnHour() }, false, SECRET);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2030-01-01T00:00:00Z"));
+  });
+  afterEach(() => vi.useRealTimers());
 
-    expect(cookie.name).toBe("authjs.session-token");
-    expect(cookie.maxAge).toBe(30 * 60);
-    const token = await decode({ token: cookie.value, secret: SECRET, salt: cookie.name });
-    expect(token).toMatchObject({ sub: DEMO_USER_ID, email: DEMO_EMAIL, demo: true, accessToken: "tok" });
-    expect(token).not.toHaveProperty("refreshToken");
+  it("is asked for once for every visit, and again only when it is about to run out", async () => {
+    const request = vi.fn(async () => ({ accessToken: `tok-${request.mock.calls.length}`, expiresAt: inSeconds(1800) }));
+    const together = await Promise.all([demoToken(request), demoToken(request), demoToken(request)]);
+    expect(together.map((token) => token.accessToken)).toEqual(["tok-1", "tok-1", "tok-1"]);
+
+    vi.advanceTimersByTime(1700_000);
+    expect((await demoToken(request)).accessToken).toBe("tok-1");
+    vi.advanceTimersByTime(50_000);
+    const renewed = await Promise.all([demoToken(request), demoToken(request)]);
+    expect(renewed.map((token) => token.accessToken)).toEqual(["tok-2", "tok-2"]);
+    expect(request).toHaveBeenCalledTimes(2);
   });
 
-  it("uses the secure name on https and never lives longer than its token", async () => {
-    const expiresAt = Math.floor(Date.now() / 1000) + 300;
-    const cookie = await demoSessionCookie({ accessToken: "tok", expiresAt }, true, SECRET);
-    expect(cookie.name).toBe("__Secure-authjs.session-token");
-    expect(sessionCookieName(true)).toBe(cookie.name);
-    expect(cookie.maxAge).toBeGreaterThan(290);
-    expect(cookie.maxAge).toBeLessThanOrEqual(300);
-    // The salt is the cookie name: a cookie of one name does not open under the other.
-    await expect(decode({ token: cookie.value, secret: SECRET, salt: "authjs.session-token" })).rejects.toThrow();
+  it("does not keep a failure: the next page asks again", async () => {
+    vi.setSystemTime(new Date("2031-01-01T00:00:00Z"));
+    await expect(demoToken(async () => Promise.reject(new Error("down")))).rejects.toThrow("down");
+    expect((await demoToken(async () => ({ accessToken: "back", expiresAt: inSeconds(1800) }))).accessToken).toBe("back");
   });
 });

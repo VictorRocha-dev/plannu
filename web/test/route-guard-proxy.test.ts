@@ -86,7 +86,7 @@ describe("proxy", () => {
     expect(a!.headers.get("x-middleware-request-x-nonce")).toBe(nonce(policy));
   });
 
-  it.each(["/", "/login", "/demo", "/termos", "/privacidade", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest"])("%s is open to a visitor", async (path) => {
+  it.each(["/", "/login", "/termos", "/privacidade", "/sitemap.xml", "/robots.txt", "/manifest.webmanifest"])("%s is open to a visitor", async (path) => {
     const { default: proxy } = await import("@/proxy");
     const response = await proxy(nextRequest(path), {} as never);
     expect(response!.status).toBe(200);

@@ -6,13 +6,11 @@ import { SettingsFrame } from "@/features/settings/SettingsFrame";
 import { demoUrl } from "@/config/public-links";
 import { readBilling, readPayments } from "@/server/api/billing";
 import { withApi } from "@/server/api/page";
-import { leaveIfDemo } from "@/server/demo-session";
 import { currentAccount, pageUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Assinatura" };
 
 export default withApi(async function SubscriptionPage() {
-  await leaveIfDemo();
   await pageUser();
   const overview = await readBilling();
   // A server that does not charge (self-hosted) has no subscription to show.
