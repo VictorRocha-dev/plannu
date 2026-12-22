@@ -213,3 +213,14 @@
   stroke: var(--yv-surface);
   stroke-width: 2.5;
 }
+
+/* The prop group is the last child of the actor's svg: it fades out before the scene changes. */
+.scn-result[data-leaving="true"] svg > g:last-child {
+  opacity: 0;
+  transition: opacity 0.38s ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scn-result[data-leaving="true"] svg > g:last-child {
+    transition: none;
+  }
+}

@@ -10,6 +10,7 @@ const kcContextExtension: KcContextExtension = {
 };
 const kcContextExtensionPerPage: KcContextExtensionPerPage = {
   "view-email.ftl": {},
+  "login-oauth-grant.ftl": { user: { email: "victor@exemplo.com" } },
 };
 
 export const { getKcContextMock } = createGetKcContextMock({

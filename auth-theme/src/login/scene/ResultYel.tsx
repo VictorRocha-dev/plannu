@@ -31,25 +31,38 @@ const SEQUENCE: Record<ResultTone, Act[]> = {
   ],
 };
 
+const PROP_FADE_MS = 380;
+
 const STILL: Record<ResultTone, YelScene> = { waiting: "wave", problem: "think", success: "cheer" };
 
 export function ResultYel({ tone }: { tone: ResultTone }) {
   const hidden = useHidden();
   const [reduced] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [step, setStep] = useState(0);
+  // The last moment of an act: the prop fades out first, so it never vanishes between two scenes.
+  const [leaving, setLeaving] = useState(false);
   const sequence = SEQUENCE[tone];
   const current = useRef(step);
   current.current = step;
 
   useEffect(() => {
     if (reduced || hidden) return;
-    const timer = window.setTimeout(() => setStep((current.current + 1) % sequence.length), sequence[current.current % sequence.length].ms);
-    return () => window.clearTimeout(timer);
+    setLeaving(false);
+    const ms = sequence[current.current % sequence.length].ms;
+    const fade = window.setTimeout(() => setLeaving(true), ms - PROP_FADE_MS);
+    const next = window.setTimeout(() => {
+      setLeaving(false);
+      setStep((current.current + 1) % sequence.length);
+    }, ms);
+    return () => {
+      window.clearTimeout(fade);
+      window.clearTimeout(next);
+    };
   }, [step, hidden, reduced, sequence]);
 
   const scene = reduced ? STILL[tone] : sequence[step % sequence.length].scene;
   return (
-    <div className="scn-result flex justify-center" data-paused={hidden} aria-hidden="true">
+    <div className="scn-result flex justify-center" data-paused={hidden} data-leaving={leaving} aria-hidden="true">
       {/* The actor's box leaves room for his props on the right: shift it so Yel himself sits in the middle. */}
       <YelActor scene={scene} size={150} className="translate-x-[8%]" />
     </div>

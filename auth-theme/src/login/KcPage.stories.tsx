@@ -26,3 +26,15 @@ export const InfoPage: Story = { render: () => <Info kcContext={{ messageHeader:
 export const ErrorPage: Story = { render: () => <Error kcContext={{ message: { type: "error", summary: "Este link de acesso expirou. Peça um novo." } }} /> };
 export const SignOut: Story = { render: () => <LogoutConfirm /> };
 export const VerifyEmailPage: Story = { render: () => <VerifyEmail /> };
+
+const { KcPageStory: OauthGrant } = createKcPageStory({ pageId: "login-oauth-grant.ftl" });
+export const ConsentAssistant: Story = {
+  render: () => (
+    <OauthGrant
+      kcContext={{
+        client: { clientId: "plannu-mcp", name: "Plannu MCP (AI assistants)" } as never,
+        oauth: { code: "x", client: "plannu-mcp", clientScopesRequested: [{ consentScreenText: "Ler e alterar os seus dados do Plannu." }] },
+      }}
+    />
+  ),
+};
