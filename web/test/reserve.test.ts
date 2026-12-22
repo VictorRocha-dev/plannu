@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  accruedYield,
   annualYield,
-  DEFAULT_CDI_RATE,
   defaultMilestones,
   forecastReserve,
   isBusinessDay,
@@ -303,65 +301,5 @@ describe("annualYield", () => {
     expect(annualYield({ ...terms, yield_kind: "fixed" })).toBe(0.09);
     expect(annualYield({ ...terms, yield_kind: "none" })).toBe(0);
   });
-
-  it.each<[YieldKind, number]>([
-    ["cdi", 136500],
-    ["savings", 61678],
-    ["fixed", 90000],
-    ["none", 0],
-  ])("earns the whole year of %s over 252 business days", (yield_kind, cents) => {
-    const earned = accruedYield(reais(10000), [], "2024-12-31", "2025-12-31", annualYield({ ...terms, yield_kind }));
-    expect(Math.abs(earned - cents)).toBeLessThanOrEqual(1);
-  });
 });
 
-describe("accrued yield", () => {
-  /** Banco Central, series 12. */
-  const DAILY = 1.00050788;
-
-  it("has a default rate that matches the daily one", () => {
-    expect(DEFAULT_CDI_RATE).toBeCloseTo(DAILY ** 252 - 1, 4);
-  });
-
-  it("earns the annual rate over 252 business days", () => {
-    // 2025 has 261 weekdays and 9 bank holidays on weekdays: exactly 252 business days.
-    const earned = accruedYield(reais(10000), [], "2024-12-31", "2025-12-31", 0.1365);
-    expect(Math.abs(earned - reais(1365))).toBeLessThanOrEqual(1);
-  });
-
-  it("earns one day on a business day and nothing on a weekend", () => {
-    // 10.000,00 x 0,050788% = 5,08
-    expect(accruedYield(reais(10000), [], "2026-12-10", "2026-12-11", 0.1365)).toBe(508);
-    expect(accruedYield(reais(10000), [], "2026-12-11", "2026-12-13", 0.1365)).toBe(0);
-    expect(accruedYield(reais(10000), [], "2026-12-11", "2026-12-14", 0.1365)).toBe(508);
-  });
-
-  it("starts yielding on a deposit in the next business day", () => {
-    const friday = [{ date: "2026-12-11", cents: reais(10000) }];
-    expect(accruedYield(0, friday, "2026-12-10", "2026-12-11", 0.1365)).toBe(0);
-    expect(accruedYield(0, friday, "2026-12-10", "2026-12-13", 0.1365)).toBe(0);
-    expect(accruedYield(0, friday, "2026-12-10", "2026-12-14", 0.1365)).toBe(508);
-  });
-
-  it("stops yielding on money the day after it leaves", () => {
-    const out = [{ date: "2026-12-14", cents: -reais(10000) }];
-    expect(accruedYield(reais(10000), out, "2026-12-11", "2026-12-14", 0.1365)).toBe(508);
-    // What was earned keeps yielding fractions of a cent.
-    expect(accruedYield(reais(10000), out, "2026-12-11", "2026-12-18", 0.1365)).toBeLessThanOrEqual(510);
-  });
-
-  it("adds up the changes of the same day", () => {
-    const changes = [
-      { date: "2026-12-11", cents: reais(15000) },
-      { date: "2026-12-11", cents: -reais(5000) },
-    ];
-    expect(accruedYield(0, changes, "2026-12-10", "2026-12-14", 0.1365)).toBe(508);
-  });
-
-  it("earns nothing without a rate, on a negative balance or before the first day", () => {
-    expect(accruedYield(reais(10000), [], "2025-01-01", "2026-01-01", 0)).toBe(0);
-    expect(accruedYield(-reais(10000), [], "2026-12-10", "2026-12-18", 0.1365)).toBe(0);
-    expect(accruedYield(reais(10000), [], "2026-12-14", "2026-12-14", 0.1365)).toBe(0);
-    expect(accruedYield(reais(10000), [], "2026-12-14", "2026-12-13", 0.1365)).toBe(0);
-  });
-});

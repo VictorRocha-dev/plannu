@@ -23,9 +23,3 @@ export function occurrenceDate(start: IsoDate, periodicity: Periodicity, index: 
   return addDays(start, (DAY_STEP[periodicity] ?? 30) * index);
 }
 
-/** How many occurrences of a fixed (endless) series are written ahead: about five years. */
-export function fixedHorizon(periodicity: Periodicity): number {
-  const months = MONTH_STEP[periodicity];
-  if (months) return Math.ceil(60 / months);
-  return Math.ceil((5 * 365) / (DAY_STEP[periodicity] ?? 30));
-}

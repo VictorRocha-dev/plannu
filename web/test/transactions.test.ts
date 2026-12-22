@@ -1,12 +1,8 @@
-// @ts-nocheck -- uses the legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Category, Invoice, Transaction } from "@/domain/types";
 import { expensesByCategory, invoiceDayLabel, invoiceFigures } from "@/features/cards/InvoiceBreakdown";
 import { csvText, transactionsCsv } from "@/features/transactions/csv";
 import { accountInView, groupByDate, listedTransactions, listTotals } from "@/features/transactions/totals";
-import { createTransaction, payInvoice, saveAccount, saveCard, saveTag } from "@/server/mutations";
-import { createDb, migrate, sql, type Q } from "@/server/sql";
-import { duplicateTransaction, transactionDetails, updateInvoicePayment } from "@/server/transactions-repo";
 
 const CHECKING = "1";
 const SAVINGS = "2";
@@ -98,45 +94,3 @@ describe("card bill", () => {
   });
 });
 
-describe("transactions-repo", () => {
-  let q: Q;
-  let account: number;
-  let card: number;
-
-  beforeEach(async () => {
-    const db = createDb(":memory:");
-    await migrate(db);
-    q = sql(db);
-    account = await saveAccount(q, { name: "Itau" });
-    card = await saveCard(q, { name: "Card", limit_cents: 100000, closing_day: 4, due_day: 10, payment_account_id: account });
-  });
-
-  it("gives the neighbors of an occurrence in its series", async () => {
-    const ids = await createTransaction(q, { kind: "expense", description: "TV", amount_cents: 30000, date: "2026-12-01", paid: true, origin: { type: "account", id: account }, category_id: null, repeat: { mode: "installment", count: 3, periodicity: "monthly" } });
-    expect(await transactionDetails(q, ids[1])).toMatchObject({ transaction: { id: ids[1], installment_number: 2 }, periodicity: "monthly", previous_id: ids[0], next_id: ids[2] });
-    expect((await transactionDetails(q, ids[0]))!.previous_id).toBeNull();
-    expect((await transactionDetails(q, ids[2]))!.next_id).toBeNull();
-    expect(await transactionDetails(q, 999)).toBeNull();
-  });
-
-  it("duplicates one occurrence outside the series, with its tags and bill", async () => {
-    const tag = await saveTag(q, "Casa");
-    const ids = await createTransaction(q, { kind: "expense", description: "TV", amount_cents: 30000, date: "2026-12-01", paid: true, origin: { type: "card", id: card }, category_id: null, tag_ids: [tag], repeat: { mode: "installment", count: 3, periodicity: "monthly" } });
-    const copy = (await transactionDetails(q, await duplicateTransaction(q, ids[1])))!.transaction;
-    expect(copy).toMatchObject({ description: "TV", amount_cents: -10000, date: "2027-01-01", invoice_month: "2027-01", series_id: null, installment_total: null, tag_ids: String(tag) });
-  });
-
-  it("edits a bill payment without moving it to another bill", async () => {
-    const other = await saveAccount(q, { name: "Nubank" });
-    await payInvoice(q, { card_id: card, month: "2026-12", account_id: account, amount_cents: 5000, date: "2026-12-07" });
-    const { id } = (await q.get<{ id: number }>("SELECT id FROM transactions WHERE type = 'invoice_payment'"))!;
-    await updateInvoicePayment(q, id, { account_id: other, amount_cents: 6000, date: "2026-12-20" });
-    expect((await transactionDetails(q, id))!.transaction).toMatchObject({ card_id: card, invoice_month: "2026-12", account_id: other, amount_cents: -6000, date: "2026-12-20" });
-    await expect(duplicateTransaction(q, id)).rejects.toThrow("Pagamentos de fatura");
-  });
-
-  it("refuses to edit as a payment something that is not one", async () => {
-    const [id] = await createTransaction(q, { kind: "expense", description: "Café", amount_cents: 500, date: "2026-12-01", paid: true, origin: { type: "account", id: account }, category_id: null });
-    await expect(updateInvoicePayment(q, id, { account_id: account, amount_cents: 1, date: "2026-12-01" })).rejects.toThrow("Pagamento não encontrado.");
-  });
-});

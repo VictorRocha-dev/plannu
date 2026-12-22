@@ -1,6 +1,6 @@
-import { addDays, brDate, type IsoDate } from "../dates";
+import { brDate, type IsoDate } from "../dates";
 import { isQuoted, roundQuantity, type AssetClass, type FixedProduct, type FixedTerms, type MoveKind } from "../investments";
-import { classify, guessAsset, normalize, rowKeys, sourceOfKey, tickerOf, type ImportSource, type ListedAsset, type ParsedFile, type RawRow } from "./b3";
+import { type ImportSource, type ParsedFile } from "./b3";
 
 // From the rows of the files to what the import proposes: one asset per paper, with the moves Plannu can take, the duplicates
 // and the rows it cannot take, each with a reason. Pure: the server gives what the database already has.
@@ -39,8 +39,6 @@ export type PlannedMove = {
 export type PlannedNote = { file: number; line: number; date: IsoDate; label: string; text: string; /** Worth a warning. */ warn: boolean };
 
 export type ExistingMove = { kind: MoveKind; date: IsoDate; quantity: number | null; amount_cents: number; import_key: string | null };
-export type ExistingInvestment = { id: string; class: AssetClass; symbol: string | null; name: string; moves: ExistingMove[] };
-
 export type PlannedAsset = {
   key: string;
   class: AssetClass;
@@ -75,270 +73,14 @@ export type ImportPlan = {
   selected: string[];
 };
 
-export type PlanContext = {
-  /** The stored market list, by code. */
-  list: ReadonlyMap<string, ListedAsset>;
-  /** Investments of the chosen account. */
-  existing: ExistingInvestment[];
-  /** Keys of the rows found already imported. */
-  imported: ReadonlySet<string>;
-};
-
 /** Quantities closer than this are equal. */
 const EPS = 1e-6;
-/** Days between a trade and its settlement, at most. */
-const SETTLEMENT_DAYS = 7;
-/** Days between the two sides of a transfer between institutions. */
-const TRANSFER_DAYS = 5;
-
 const QUANTITY = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 8 });
 const qty = (n: number) => QUANTITY.format(n);
-const same = (a: number | null, b: number | null) => (a === null || b === null ? a === b : Math.abs(a - b) < EPS);
-const LIQUIDATION = "transferencia - liquidacao";
-
-type Item = { row: RawRow; key: string; file: number };
 
 const SELL_SUGGESTION = "Envie a Movimentação desde a primeira compra (a B3 tem dados desde 2019) ou registre a compra antiga em Novo investimento antes de importar.";
 
-/** Drops the Liquidações that the trades of the Negociação already cover. Returns how many. */
-function dropSettled(items: Item[]): { kept: Item[]; replaced: number } {
-  const trades = items.filter((i) => i.row.source === "trade");
-  if (!trades.length) return { kept: items, replaced: 0 };
-  type Group = { ticker: string; direction: string; institution: string; date: IsoDate; quantity: number; used: boolean };
-  const groups = new Map<string, Group>();
-  for (const { row } of trades) {
-    const ticker = tickerOf(row.product);
-    if (!ticker || classify(row).kind === "ignored") continue;
-    const id = [ticker, row.direction, normalize(row.institution), row.date].join("|");
-    const g = groups.get(id) ?? { ticker, direction: row.direction, institution: normalize(row.institution), date: row.date, quantity: 0, used: false };
-    g.quantity += row.quantity ?? 0;
-    groups.set(id, g);
-  }
-  const all = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  let replaced = 0;
-  const kept = items.filter(({ row }) => {
-    if (row.source !== "movement" || normalize(row.type) !== LIQUIDATION) return true;
-    const ticker = tickerOf(row.product);
-    const institution = normalize(row.institution);
-    const from = addDays(row.date, -SETTLEMENT_DAYS);
-    const match = all.find(
-      (g) => !g.used && g.ticker === ticker && g.direction === row.direction && (!g.institution || !institution || g.institution === institution) && g.date <= row.date && g.date >= from && same(g.quantity, row.quantity),
-    );
-    if (!match) return true;
-    match.used = true;
-    replaced++;
-    return false;
-  });
-  return { kept, replaced };
-}
-
-/** Pairs the two sides of a transfer between institutions; what has no pair is told. */
-function transferNotes(items: Item[]): Map<string, PlannedNote> {
-  const notes = new Map<string, PlannedNote>();
-  const transfers = items.filter((i) => classify(i.row).kind === "transfer");
-  const paired = new Set<string>();
-  for (const a of transfers) {
-    if (paired.has(a.key) || a.row.direction !== "in") continue;
-    const b = transfers.find(
-      (t) => !paired.has(t.key) && t.row.direction === "out" && normalize(t.row.product) === normalize(a.row.product) && same(t.row.quantity, a.row.quantity) && Math.abs(Date.parse(t.row.date) - Date.parse(a.row.date)) <= TRANSFER_DAYS * 86_400_000,
-    );
-    if (!b) continue;
-    paired.add(a.key).add(b.key);
-  }
-  for (const t of transfers) {
-    const { row } = t;
-    const what = `${qty(row.quantity ?? 0)} ${tickerOf(row.product) ?? row.product}`;
-    const base = { file: t.file, line: row.line, date: row.date, label: "Transferência" };
-    if (paired.has(t.key)) notes.set(t.key, { ...base, text: "Transferência entre instituições: a quantidade e o custo continuam os mesmos.", warn: false });
-    else if (row.direction === "in")
-      notes.set(t.key, { ...base, text: `Chegaram ${what} de outra instituição em ${brDate(row.date)}, sem o custo da compra. Registre a compra em Novo investimento com o preço médio da instituição de origem.`, warn: true });
-    else notes.set(t.key, { ...base, text: `Saíram ${what} para outra instituição em ${brDate(row.date)}. Nada foi registrado; se a outra instituição não está no arquivo, registre a venda à mão.`, warn: true });
-  }
-  return notes;
-}
-
-const NOTE_TEXT: Partial<Record<ReturnType<typeof classify>["kind"], string>> = {
-  rights: "Direitos de subscrição não entram na carteira. Se você subscreveu, as novas cotas aparecem em outra linha.",
-  update: "Atualização não importada: a B3 usa esse tipo para ajustes da custódia. Confira a quantidade depois.",
-  ignored: "Tipo de movimentação não importado.",
-};
-
-/** The money of a row: its value, or quantity times price. */
-const amountOf = (row: RawRow) => row.total_cents ?? (row.quantity !== null && row.price !== null ? Math.round(row.quantity * row.price * 100) : null);
-
-function sumByDate(moves: { date: IsoDate; quantity: number | null }[]) {
-  const out = new Map<IsoDate, number>();
-  for (const m of moves) out.set(m.date, (out.get(m.date) ?? 0) + (m.quantity ?? 0));
-  return out;
-}
-
-/** Why a new move is probably already in Plannu. */
-function duplicateOf(move: PlannedMove, asset: PlannedAsset, imported: ReadonlySet<string>, newTrades: Map<string, number>): string | null {
-  if (imported.has(move.key)) return "Já importado antes.";
-  if (move.kind === "adjust") return null;
-  if (asset.existing.some((e) => e.kind === move.kind && e.date === move.date && same(e.quantity, move.quantity) && e.amount_cents === move.amount_cents)) return "Igual a um movimento que já está no Plannu.";
-  if (move.kind !== "buy" && move.kind !== "sell") return null;
-  const stored = (source: ImportSource) => asset.existing.filter((e) => e.kind === move.kind && sourceOfKey(e.import_key) === source);
-  if (move.source === "trade") {
-    // The trades of the day, together, against a stored Liquidação up to 7 days later.
-    const total = newTrades.get(`${move.kind}|${move.date}`) ?? move.quantity ?? 0;
-    const until = addDays(move.date, SETTLEMENT_DAYS);
-    if (stored("movement").some((e) => e.date >= move.date && e.date <= until && same(e.quantity, total))) return "Já importado pela Movimentação.";
-  } else if (move.source === "movement" && move.quantity !== null) {
-    const from = addDays(move.date, -SETTLEMENT_DAYS);
-    for (const [date, total] of sumByDate(stored("trade"))) if (date >= from && date <= move.date && same(total, move.quantity)) return "Já importado pela Negociação.";
-  }
-  return null;
-}
-
-/** What the files propose, before anything is saved. */
-export function buildPlan(files: ParsedFile[], ctx: PlanContext): ImportPlan {
-  const warnings: string[] = [];
-  let items: Item[] = [];
-  const seen = new Set<string>();
-  let repeated = 0;
-  files.forEach((f, file) => {
-    if (f.layout === "position") return;
-    const keys = rowKeys(f.rows);
-    f.rows.forEach((row, i) => {
-      if (seen.has(keys[i])) {
-        repeated++;
-        return;
-      }
-      seen.add(keys[i]);
-      items.push({ row, key: keys[i], file });
-    });
-  });
-  const settled = dropSettled(items);
-  items = settled.kept;
-  const transfers = transferNotes(items);
-
-  const assets = new Map<string, PlannedAsset>();
-  const others: PlannedNote[] = [];
-  const institutions = new Set(items.map((i) => i.row.institution.trim()).filter(Boolean));
-
-  const assetFor = (product: string): PlannedAsset | null => {
-    const guess = guessAsset(product, ctx.list);
-    if (!guess) return null;
-    let asset = assets.get(guess.key);
-    if (!asset) {
-      const held = ctx.existing.find((e) => (guess.symbol ? e.symbol === guess.symbol : e.class === "fixed" && normalize(e.name) === normalize(guess.name)));
-      asset = {
-        key: guess.key,
-        class: held?.class ?? guess.class,
-        symbol: guess.symbol,
-        name: held?.name ?? guess.name,
-        product: guess.product,
-        terms: guess.terms,
-        note: held ? null : guess.note,
-        investment_id: held?.id ?? null,
-        existing: held?.moves ?? [],
-        moves: [],
-        notes: [],
-        blocked: {},
-        b3_quantity: null,
-      };
-      assets.set(guess.key, asset);
-    }
-    return asset;
-  };
-
-  for (const { row, key, file } of items) {
-    const { kind, label } = classify(row);
-    const note = (text: string, warn: boolean): PlannedNote => ({ file, line: row.line, date: row.date, label, text, warn });
-    // Rights have a code of their own (PETR12) and never become an asset.
-    if (kind === "rights") {
-      others.push(note(`${row.product}: ${NOTE_TEXT.rights}`, false));
-      continue;
-    }
-    const asset = assetFor(row.product);
-    if (!asset) {
-      // Options and futures have codes of their own; they are not unknown, they just do not go in.
-      others.push(row.source === "trade" && kind === "ignored" ? note(`${row.product}: opções, termo e futuro não entram na carteira.`, false) : note(`Produto não reconhecido: ${row.product}.`, true));
-      continue;
-    }
-    const quoted = isQuoted(asset.class);
-    const base = { key, label, date: row.date, price: row.price, source: row.source, file, line: row.line, ends: false, duplicate: null };
-    const transfer = transfers.get(key);
-    if (transfer) asset.notes.push(transfer);
-    else if (kind === "buy" || kind === "sell" || kind === "redemption") {
-      const amount = amountOf(row);
-      if (!amount) asset.notes.push(note(normalize(row.type) === LIQUIDATION ? "Linha sem valor. Envie também o arquivo de Negociação, que tem o preço." : "Linha sem valor.", true));
-      else if (quoted && !row.quantity) asset.notes.push(note("Linha sem quantidade.", true));
-      else asset.moves.push({ ...base, kind: kind === "buy" ? "buy" : "sell", quantity: row.quantity, amount_cents: amount, ends: label === "Vencimento" });
-    } else if (kind === "income" || kind === "fraction_sale") {
-      const amount = amountOf(row);
-      if (!amount) asset.notes.push(note("Provento sem valor.", true));
-      else asset.moves.push({ ...base, kind: "dividend", quantity: null, amount_cents: amount });
-    } else if (kind === "adjust") {
-      if (!quoted || !row.quantity) asset.notes.push(note("Ajuste de quantidade não importado.", true));
-      else asset.moves.push({ ...base, kind: "adjust", quantity: row.direction === "in" ? row.quantity : -row.quantity, amount_cents: 0 });
-    } else {
-      const market = row.source === "trade";
-      asset.notes.push(note(market ? "Opções, termo e futuro não entram na carteira." : (NOTE_TEXT[kind] ?? NOTE_TEXT.ignored!), kind === "ignored" && !market));
-    }
-  }
-
-  // What the Posição says, to check the result.
-  for (const f of files) {
-    if (f.layout !== "position") continue;
-    for (const p of f.positions) {
-      const guess = guessAsset(p.product, ctx.list);
-      const asset = guess && assets.get(guess.key);
-      if (asset) asset.b3_quantity = roundQuantity((asset.b3_quantity ?? 0) + p.quantity);
-    }
-  }
-
-  const selected: string[] = [];
-  for (const asset of assets.values()) {
-    asset.moves.sort(byDate);
-    const newTrades = sumByDate(asset.moves.filter((m) => m.source === "trade").map((m) => ({ ...m, date: `${m.kind}|${m.date}` })));
-    for (const m of asset.moves) m.duplicate = duplicateOf(m, asset, ctx.imported, newTrades);
-    // A split after trades already imported was applied then: their quantities were saved restated.
-    for (const m of asset.moves) {
-      if (m.kind !== "adjust" || m.duplicate) continue;
-      const before = asset.moves.filter((t) => (t.kind === "buy" || t.kind === "sell") && t.date <= m.date);
-      if (before.length && before.every((t) => t.duplicate === "Já importado antes.")) m.duplicate = "Já considerado na importação anterior.";
-    }
-    const chosen = firstSelection(asset);
-    selected.push(...chosen);
-  }
-
-  if (!items.length && files.some((f) => f.layout === "position")) warnings.push("A Posição serve só para conferir. Envie também a Movimentação para importar.");
-  if (institutions.size > 1) warnings.push(`Os arquivos têm mais de uma instituição (${[...institutions].join(", ")}). Tudo vai para a conta escolhida; para separar, filtre por instituição no site da B3.`);
-  if (settled.replaced) warnings.push(`${settled.replaced === 1 ? "1 liquidação da Movimentação foi trocada" : `${settled.replaced} liquidações da Movimentação foram trocadas`} pelas negociações, que têm a data e o preço de cada compra. Nada conta duas vezes.`);
-  if (repeated) warnings.push(`${repeated === 1 ? "1 linha aparece" : `${repeated} linhas aparecem`} em mais de um arquivo e ${repeated === 1 ? "entra" : "entram"} uma vez só.`);
-
-  // Assets with something to bring first, then the ones that only have notes.
-  const list = [...assets.values()]
-    .filter((a) => a.moves.length || a.notes.length)
-    .sort((a, b) => Number(!a.moves.length) - Number(!b.moves.length) || (a.symbol ?? a.name).localeCompare(b.symbol ?? b.name, "pt-BR"));
-  return {
-    files: files.map((f) => ({ name: f.name, layout: f.layout, rows: f.rows.length + f.positions.length, skipped: f.skipped })),
-    assets: list,
-    others,
-    warnings,
-    selected,
-  };
-}
-
 const RANK: Record<PlannedKind | MoveKind, number> = { buy: 0, adjust: 1, sell: 2, dividend: 3, value: 4 };
-const byDate = (a: PlannedMove, b: PlannedMove) => (a.date !== b.date ? (a.date < b.date ? -1 : 1) : RANK[a.kind] - RANK[b.kind] || a.file - b.file || a.line - b.line);
-
-/** Everything new, less what cannot go in; each row left out keeps its reason in `blocked`. */
-function firstSelection(asset: PlannedAsset): string[] {
-  const chosen = new Set(asset.moves.filter((m) => !m.duplicate).map((m) => m.key));
-  for (let round = 0; round <= asset.moves.length; round++) {
-    const { problems } = assetOutcome(asset, chosen);
-    const keys = Object.keys(problems);
-    if (!keys.length) break;
-    for (const key of keys) {
-      chosen.delete(key);
-      asset.blocked[key] ??= problems[key];
-    }
-  }
-  return [...chosen];
-}
 
 export type AssetOutcome = {
   /** What is held after the import, counting what was already there. */

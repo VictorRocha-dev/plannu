@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonthsToDate, greeting, periodLabel } from "@/domain/dates";
+import { addMonthsToDate, greeting, monthLabel, monthShort, periodLabel } from "@/domain/dates";
 import { invoiceClosingDate, invoiceDueDate, invoiceMonthFor, invoiceStatus } from "@/domain/invoice";
 import { formatBRL, splitInstallments } from "@/domain/money";
 import { occurrenceDate } from "@/domain/schedule";
@@ -63,5 +63,12 @@ describe("dates", () => {
     expect(greeting(new Date("2026-12-12T16:00:00Z"))).toBe("Boa tarde");
     expect(greeting(new Date("2026-12-12T11:00:00Z"))).toBe("Bom dia");
     expect(greeting(new Date("2026-12-13T01:00:00Z"))).toBe("Boa noite");
+  });
+});
+
+describe("month names", () => {
+  it("writes the month in full and short", () => {
+    expect(monthLabel("2026-12")).toBe("Dezembro 2026");
+    expect(monthShort("2026-03")).toBe("Mar/26");
   });
 });

@@ -18,9 +18,9 @@ export default defineConfig({
       thresholds: {
         lines: 29.5,
         statements: 29.5,
-        branches: 86.5,
-        functions: 77,
-        "src/domain/**": { lines: 97.5, statements: 97.5 },
+        branches: 88,
+        functions: 79.4,
+        "src/domain/**": { lines: 99.5, statements: 99.5 },
       },
     },
   },

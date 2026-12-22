@@ -38,15 +38,6 @@ function utf8OrLatin(bytes: Uint8Array): { text: string; encoding: TextEncoding 
   }
 }
 
-/** Maps a charset name to the decoder used. Unknown names: null (the bytes decide). */
-export function encodingFromName(name: string | null | undefined): TextEncoding | null {
-  const n = (name ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
-  if (!n || n === "none") return null;
-  if (n === "utf8" || n === "unicode") return "utf-8";
-  if (n === "1252" || n === "windows1252" || n === "cp1252" || n === "iso88591" || n === "latin1" || n === "8859" || n === "usascii" || n === "ascii") return "windows-1252";
-  return null;
-}
-
 /**
  * Amount text → signed cents, or null. Accepts "1.234,56", "-12.50", "R$ -1.234,56", "(12,50)", "12,50-", "12,50 D" / "C".
  * `decimal` says which separator is the decimal one; "auto" takes the last separator when both appear, and a lone comma or dot.
@@ -129,31 +120,6 @@ export function guessDateFormat(samples: string[]): DateFormat | null {
 
 export type Installment = { number: number; total: number };
 
-const INSTALLMENT_PATTERNS = [
-  /\bparc(?:ela)?\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\b/i,
-  /\((\d{1,2})\s*\/\s*(\d{1,2})\)/,
-  /\s(\d{2})\/(\d{2})\s*$/,
-];
-
-/** "PARC 02/10", "Parcela 2/10", "(2/10)" or a trailing " 02/10" → { 2, 10 }. */
-export function installmentOf(description: string): Installment | null {
-  for (const pattern of INSTALLMENT_PATTERNS) {
-    const m = pattern.exec(description);
-    if (!m) continue;
-    const number = Number(m[1]);
-    const total = Number(m[2]);
-    if (number >= 1 && total >= 2 && total <= 72 && number <= total) return { number, total };
-  }
-  return null;
-}
-
-/** A payment of the bill as it shows on a card statement ("PAGAMENTO RECEBIDO", "Pagamento em 05 NOV", "PAGTO FATURA"). */
-export function isCardPayment(description: string, amountCents: number): boolean {
-  if (amountCents <= 0) return false;
-  const d = foldText(description);
-  return /\b(pagamento|pagto|pgto|pag)\b.*\b(recebido|efetuado|fatura|obrigado|em \d{1,2})\b/.test(d) || /^pagamento$/.test(d) || /\bpagamento (de|da) fatura\b/.test(d);
-}
-
 /** Lowercase, no accents, no punctuation, single spaces. */
 export function foldText(value: string): string {
   return value
@@ -164,51 +130,3 @@ export function foldText(value: string): string {
     .trim();
 }
 
-/** Words that say how money moved, not with whom: left out when comparing descriptions. */
-const NOISE = new Set(
-  "pix enviado enviada recebido recebida transf transferencia ted doc compra compras cartao debito credito pagamento pagto pgto pag boleto deb cred de da do das dos em para no na com por via elo visa master mastercard int parc parcela tit ltda sa me eireli app www com br".split(" "),
-);
-
-/** Meaningful words of a description: no installment marker, no digits, no noise words. */
-export function descriptionWords(description: string): string[] {
-  let text = description;
-  for (const pattern of INSTALLMENT_PATTERNS) text = text.replace(pattern, " ");
-  return foldText(text)
-    .split(" ")
-    .filter((w) => w.length >= 2 && !/\d/.test(w) && !NOISE.has(w));
-}
-
-/** Key used to find the category of past lançamentos: the first two meaningful words. */
-export const descriptionKey = (description: string) => descriptionWords(description).slice(0, 2).join(" ");
-
-/** Whether two descriptions talk about the same thing: one contains the other, or they share a third of their words. */
-export function similarDescriptions(a: string, b: string): boolean {
-  const wa = descriptionWords(a);
-  const wb = descriptionWords(b);
-  if (!wa.length || !wb.length) return false;
-  const ja = wa.join(" ");
-  const jb = wb.join(" ");
-  if (ja.includes(jb) || jb.includes(ja)) return true;
-  const sa = new Set(wa);
-  const sb = new Set(wb);
-  const shared = [...sa].filter((w) => sb.has(w) && w.length >= 3).length;
-  const union = new Set([...sa, ...sb]).size;
-  return shared > 0 && shared / union >= 1 / 3;
-}
-
-/** Description as it is saved: single spaces, at most 120 characters. */
-export const cleanDescription = (value: string) => value.replace(/\s+/g, " ").trim().slice(0, 120);
-
-/** Stable 53-bit string hash (cyrb53) in base 36: the same line always gets the same key. */
-export function stableHash(value: string): string {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < value.length; i++) {
-    const ch = value.charCodeAt(i);
-    h1 = Math.imul(h1 ^ ch, 2654435761);
-    h2 = Math.imul(h2 ^ ch, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-}

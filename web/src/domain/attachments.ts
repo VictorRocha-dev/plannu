@@ -46,19 +46,6 @@ export function attachmentType(bytes: Uint8Array): AttachmentMime | null {
 /** Browsers draw these as an image; HEIC only opens in Safari. */
 export const hasPreview = (mime: string) => mime === "image/png" || mime === "image/jpeg" || mime === "image/webp";
 
-/** Plain file name: no folders, control or reserved characters, up to 120 characters, ending with an extension of its real type. */
-export function attachmentName(name: string, mime: AttachmentMime): string {
-  const clean = (name.split(/[\\/]/).pop() ?? "")
-    .replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}"<>:|?*]/gu, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^\.+/, "");
-  const dot = clean.lastIndexOf(".");
-  const known = dot > 0 && EXTENSIONS[mime].includes(clean.slice(dot + 1).toLowerCase());
-  const base = [...(known ? clean.slice(0, dot) : clean)].slice(0, 120).join("").trim() || "anexo";
-  return `${base}.${known ? clean.slice(dot + 1) : EXTENSIONS[mime][0]}`;
-}
-
 /** 1536 → "2 KB"; 1572864 → "1,5 MB". */
 export function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

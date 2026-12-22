@@ -9,7 +9,7 @@ The back-end is moving out of Next.js into a Spring Boot API, one domain at a ti
 
 | Folder | What |
 |---|---|
-| `web/` | Next.js 16 (App Router) + React 19 + Tailwind 4 + Ark UI. Today it still holds the server side (server actions, Auth.js, libSQL) |
+| `web/` | Next.js 16 (App Router) + React 19 + Tailwind 4 + Ark UI. The server side is only the BFF: Auth.js sign-in with Keycloak, server actions that call the API, billing and the control database (libSQL) |
 | `api/` | Spring Boot 4.2, Java 25, Maven: modular monolith (Spring Modulith), JPA + Flyway, OAuth2 resource server |
 | `infra/` | `docker-compose.yml` for local Postgres 18 and Keycloak |
 | `docs/` | roadmap and project notes |
@@ -29,27 +29,27 @@ cd ../api
 
 ## Run the web app locally
 
-Everything below runs inside `web/`.
+The web app keeps no financial data of its own: every screen reads and writes through the API, and the login goes through Keycloak.
+So Postgres, Keycloak and the API have to be running first (see "Run the API locally" above):
+
+```bash
+cd infra && docker compose up -d     # Postgres :5439, Keycloak :8180 (realm plannu)
+cd ../api && ./mvnw spring-boot:run  # the API on :8080
+```
+
+Then, inside `web/`:
 
 ```bash
 npm install
-cp .env.example .env.local   # fill AUTH_* and ALLOWED_EMAILS, or set AUTH_DISABLED=true
-npm run db:migrate
+cp .env.example .env.local   # fill AUTH_SECRET, AUTH_URL and AUTH_KEYCLOAK_ID / _SECRET / _ISSUER (the realm on :8180); API_URL defaults to http://localhost:8080
 npm run dev                  # http://localhost:5175
 ```
 
-## Database
+## Control database
 
-One SQLite file, `data/plannu.db` (WAL, foreign keys on), never in git. `data/backups/` holds whole copies of it, each one checked after it is written:
-one a day while the app runs and one before any schema change; the last 30 stay. Production uses Turso, with the same schema and migrations.
-
-```bash
-npm run db:check                      # integrity, broken links, totals
-npm run db:backup                     # one more copy now
-npm run db:restore -- <backup file>   # with the app stopped; the current database is kept as a backup
-```
-
-The copies sit on the same disk: keep one somewhere else too.
+The only database the web app owns is the control one (`data/control.db`, or `CONTROL_DATABASE_URL` for Turso): accounts, terms,
+subscriptions and billing events. It is created and migrated on first use, never in git. `npm run tenancy:adopt` registers the owner
+(`OWNER_EMAIL`) there with a free ("comp") subscription.
 
 ## Rules worth knowing
 

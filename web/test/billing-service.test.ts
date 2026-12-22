@@ -37,7 +37,7 @@ describe("startCheckout", () => {
     expect(asaas.calls[0]).toEqual({ method: "findOrCreateCustomer", args: [{ name: "User u1", email: "u1@example.com", cpfCnpj: "52998224725", externalReference: "u1" }] });
     expect(asaas.calls[1]).toEqual({
       method: "createSubscription",
-      args: [{ customer: "cus_1", value: 26, cycle: "MONTHLY", nextDueDate: "2026-12-22", description: "Plannu mensal", externalReference: "u1" }],
+      args: [{ customer: "cus_1", value: 19.9, cycle: "MONTHLY", nextDueDate: "2026-12-22", description: "Plannu mensal", externalReference: "u1" }],
     });
     const row = await store.get("u1");
     expect(row).toMatchObject({ status: "trialing", plan: "monthly", asaas_customer_id: "cus_1", asaas_subscription_id: "sub_1" });

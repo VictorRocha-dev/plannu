@@ -1,5 +1,3 @@
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { migrate, openClient, type DB } from "../sql";
 import { CONTROL_MIGRATIONS } from "./schema";
 
@@ -21,13 +19,6 @@ export function controlTarget(): ControlTarget {
   }
   if (process.env.VERCEL) throw new Error("CONTROL_DATABASE_URL não está configurada.");
   return { url: DEFAULT_FILE, file: DEFAULT_FILE };
-}
-
-/** Folder of the local user databases: `users/` beside the control file (data/users by default). */
-export function localUsersDir(target = controlTarget()): string {
-  // A control database in memory (tests) never puts files in the project.
-  if (target.url === ":memory:") return join(tmpdir(), "plannu-users").replace(/\\/g, "/");
-  return join(dirname(target.file ?? DEFAULT_FILE), "users").replace(/\\/g, "/");
 }
 
 /** A client of the control database with its schema up to date. */

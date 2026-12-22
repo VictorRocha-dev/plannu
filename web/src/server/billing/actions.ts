@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ActionResult } from "@/server/actions";
+import type { ActionResult } from "@/server/api/action";
 import { UnauthorizedError } from "@/server/session";
 import { isPlanId, type PlanId } from "@/features/billing/pricing";
 import { AsaasError } from "./asaas";

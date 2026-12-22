@@ -4,8 +4,8 @@ import { cache } from "react";
 import { auth } from "@/auth";
 import { authBypassed } from "./auth-mode";
 import { getControl } from "./control/db";
-import { databaseToken, findUserByEmail, findUserById, isOwnerAccount, type UserRow } from "./tenancy/accounts";
-import { isRemoteRef, legacyRef, ownerEmail } from "./tenancy/refs";
+import { findUserByEmail, findUserById, isOwnerAccount, type UserRow } from "./tenancy/accounts";
+import { ownerEmail } from "./tenancy/refs";
 
 // Who is asking: the signed-in user (from the session and the control database), or the owner when the login is off locally.
 
@@ -14,9 +14,6 @@ export type SessionUser = { userId: string; email: string };
 export type Account = SessionUser & {
   name: string | null;
   image: string | null;
-  /** Where the user's data is (users.db_ref) and its token on Turso. */
-  dbRef: string;
-  dbToken: string | null;
   termsAccepted: boolean;
   owner: boolean;
 };
@@ -41,14 +38,12 @@ const remembered = (g.plannuAccounts ??= new Map());
 
 export const forgetAccount = (userId: string) => remembered.delete(userId);
 
-async function toAccount(user: UserRow): Promise<Account> {
+function toAccount(user: UserRow): Account {
   return {
     userId: user.id,
     email: user.email,
     name: user.name,
     image: user.image,
-    dbRef: user.db_ref,
-    dbToken: await databaseToken(await getControl(), user),
     termsAccepted: Boolean(user.terms_accepted_at),
     owner: isOwnerAccount(user),
   };
@@ -58,7 +53,7 @@ async function accountById(userId: string): Promise<Account | null> {
   const hit = remembered.get(userId);
   if (hit && Date.now() - hit.at < TTL) return hit.account;
   const user = await findUserById(await getControl(), userId);
-  const account = user?.status === "active" ? await toAccount(user) : null;
+  const account = user?.status === "active" ? toAccount(user) : null;
   if (remembered.size >= MAX_REMEMBERED) remembered.delete(remembered.keys().next().value!);
   remembered.set(userId, { at: Date.now(), account });
   return account;
@@ -67,15 +62,12 @@ async function accountById(userId: string): Promise<Account | null> {
 async function ownerAccount(): Promise<Account> {
   const email = ownerEmail();
   const user = email ? await findUserByEmail(await getControl(), email) : undefined;
-  if (user?.status === "active") return { ...(await toAccount(user)), termsAccepted: true, owner: true };
-  const ref = legacyRef();
+  if (user?.status === "active") return { ...toAccount(user), termsAccepted: true, owner: true };
   return {
     userId: LOCAL_OWNER_ID,
     email: email ?? "local",
     name: null,
     image: null,
-    dbRef: ref,
-    dbToken: isRemoteRef(ref) ? (process.env.TURSO_AUTH_TOKEN ?? null) : null,
     termsAccepted: true,
     owner: true,
   };

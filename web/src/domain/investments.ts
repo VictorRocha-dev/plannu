@@ -44,8 +44,6 @@ export type Move = {
 /** One published rate: a day for CDI, Selic and savings; the first day of the month for the IPCA. Oldest first. */
 export type Rate = { date: IsoDate; value: number };
 export type Rates = { cdi: Rate[]; selic: Rate[]; ipca: Rate[]; savings: Rate[] };
-export const NO_RATES: Rates = { cdi: [], selic: [], ipca: [], savings: [] };
-
 const BUSINESS_DAYS_A_YEAR = 252;
 const DEFAULT_DAILY = (1 + DEFAULT_CDI_RATE) ** (1 / BUSINESS_DAYS_A_YEAR) - 1;
 /** Poupança without a published rate: 0,5% a month. */
@@ -133,67 +131,9 @@ export type Position = {
   gains: Map<number, number>;
 };
 
-/** Thrown when a sell takes out what is not there. */
-export class PositionFailure extends Error {
-  constructor(readonly reason: "nothing_held" | "more_than_held") {
-    super(reason);
-  }
-}
-
 const QUANTITY_SCALE = 1e8;
 /** Quantities keep 8 decimals, enough for any coin. */
 export const roundQuantity = (n: number) => Math.round(n * QUANTITY_SCALE) / QUANTITY_SCALE;
-
-/** Below half a cent the estimate and the amount typed are the same. */
-const HALF_CENT = 0.5;
-
-/** Moves must come in the order they happened. Those after `until` are left out. A sell with no cost fixed yet throws when it takes out what is not there. */
-export function positionOf(assetClass: AssetClass, terms: FixedTerms | null, moves: Move[], rates: Rates, until: IsoDate): Position {
-  const quoted = isQuoted(assetClass);
-  const gains = new Map<number, number>();
-  let lots: { since: IsoDate; base: number }[] = [];
-  let quantity = 0;
-  let cost = 0;
-  let realized = 0;
-  let dividends = 0;
-  const worth = (date: IsoDate) => lots.reduce((sum, lot) => sum + lot.base * growth(terms, rates, lot.since, date), 0);
-
-  moves.forEach((m, i) => {
-    if (m.date > until) return;
-    if (m.kind === "dividend") dividends += m.amount_cents;
-    else if (m.kind === "value") {
-      if (!quoted) lots = [{ since: m.date, base: m.amount_cents }];
-    } else if (m.kind === "buy") {
-      cost += m.amount_cents;
-      if (quoted) quantity = roundQuantity(quantity + (m.quantity ?? 0));
-      else lots.push({ since: m.date, base: m.amount_cents });
-    } else {
-      const held = quoted ? quantity : worth(m.date);
-      const taken = quoted ? (m.quantity ?? 0) : m.amount_cents;
-      const fixed = m.cost_out_cents ?? null;
-      if (fixed === null && held <= 0) throw new PositionFailure("nothing_held");
-      if (fixed === null && quoted && taken > held) throw new PositionFailure("more_than_held");
-      // With the cost fixed, only that cost says whether the sell took everything: rates revised later may not empty a position the account still holds.
-      const all = Boolean(m.closes) || (fixed !== null ? fixed >= cost : quoted ? taken >= held : taken >= held - HALF_CENT);
-      const share = all || held <= 0 ? 1 : Math.min(1, taken / held);
-      const costOut = fixed ?? (all ? cost : Math.round(cost * share));
-      cost = Math.max(0, cost - costOut);
-      if (quoted) quantity = all ? 0 : roundQuantity(quantity - taken);
-      lots = all ? [] : lots.map((lot) => ({ ...lot, base: lot.base * (1 - share) }));
-      realized += m.amount_cents - costOut;
-      gains.set(i, m.amount_cents - costOut);
-    }
-  });
-  return {
-    quantity,
-    cost_cents: cost,
-    value_cents: quoted ? null : Math.round(worth(until)),
-    realized_cents: realized,
-    dividends_cents: dividends,
-    closed: quoted ? quantity === 0 : lots.length === 0,
-    gains,
-  };
-}
 
 export type ClassShare = { class: AssetClass; value_cents: number; share: number };
 

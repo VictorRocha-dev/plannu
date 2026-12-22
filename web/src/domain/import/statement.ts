@@ -1,11 +1,9 @@
 // A bank or card statement brought from a file (OFX or CSV), before it becomes lançamentos. Pure, no I/O.
 
 import type { IsoDate } from "../dates";
-import { cleanDescription, foldText, installmentOf, isCardPayment, stableHash, type Installment } from "./statement-text";
+import { foldText, type Installment } from "./statement-text";
 
 export const MAX_STATEMENT_BYTES = 5 * 1024 * 1024;
-export const MAX_STATEMENT_ROWS = 5000;
-
 export type StatementSource = "ofx" | "csv";
 
 /** One line of the file, as read. */
@@ -28,28 +26,6 @@ export type StatementRow = StatementLine & {
   /** "PAGAMENTO RECEBIDO" on a card: the bill payment, which the app records from the account. */
   card_payment: boolean;
 };
-
-/**
- * Keys of the lines. A FITID is used when it is unique in the file: some banks repeat it (or leave it out), and then the
- * line's hash with its occurrence index takes its place, so two equal coffees on the same day stay two rows.
- */
-export function keyLines(lines: StatementLine[], options: { card: boolean }): StatementRow[] {
-  const fitidCount = new Map<string, number>();
-  for (const l of lines) if (l.fitid) fitidCount.set(l.fitid, (fitidCount.get(l.fitid) ?? 0) + 1);
-  const seen = new Map<string, number>();
-  return lines.map((l) => {
-    const description = cleanDescription(l.description);
-    let key: string;
-    if (l.fitid && fitidCount.get(l.fitid) === 1) key = `f:${l.fitid.slice(0, 120)}`;
-    else {
-      const base = stableHash(`${l.date}|${l.amount_cents}|${foldText(description)}`);
-      const n = seen.get(base) ?? 0;
-      seen.set(base, n + 1);
-      key = `h:${base}:${n}`;
-    }
-    return { ...l, description, import_key: key, installment: installmentOf(description), card_payment: options.card && isCardPayment(description, l.amount_cents) };
-  });
-}
 
 /** Balance lines some banks put among the transactions ("SALDO ANTERIOR", "Saldo do dia") and zero amounts are not lançamentos. */
 export const isBalanceLine = (description: string, amountCents: number) => amountCents === 0 || /^s ?a ?l ?d ?o\b/.test(foldText(description));

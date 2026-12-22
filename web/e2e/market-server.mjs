@@ -1,6 +1,6 @@
 // A local server for the E2E harness, only node:http. It answers, with fixed data, the paths the API calls on brapi, Yahoo and the
 // Banco Central, so the real HttpMarketDataProvider runs without reaching any of them. The API is pointed here through the
-// PLANNU_MARKET_*_URL variables (all four can be the same base: the paths do not overlap). The data is the same as stub-market.cjs.
+// PLANNU_MARKET_*_URL variables (all four can be the same base: the paths do not overlap).
 //   /api/quote/list                     brapi: the list of the B3
 //   /v1/finance/search                  Yahoo: coin search
 //   /v8/finance/chart/<symbol>          Yahoo: quote and history

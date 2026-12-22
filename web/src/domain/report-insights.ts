@@ -1,7 +1,6 @@
 import { compareIds } from "./ids";
-import { addMonths, daysInMonth, monthOf, type IsoDate, type YearMonth } from "./dates";
-import { categorySection, reportKindOf, type ReportChild, type ReportGroup, type ReportKind, type ReportRow } from "./reports";
-import type { Category } from "./types";
+import { addMonths, monthOf, type IsoDate, type YearMonth } from "./dates";
+import { reportKindOf, type ReportKind, type ReportRow } from "./reports";
 
 // Rules of Compromissos and Comparar meses, as pure functions over report rows. Amounts are positive cents, for money in and out.
 
@@ -115,65 +114,6 @@ export type Comparison = {
   children: ComparisonChild[];
 };
 export type ComparisonSection = { kind: ReportKind; now: number; before: number; diff: number; change: number | null; up: Comparison[]; down: Comparison[]; same: Comparison[] };
-/** Another month, before or after, or the mean of the last ones. */
-export type CompareWith = YearMonth | "average";
-
 export const AVERAGE_MONTHS = 6;
 
-/** Day both sides stop at: today's day while `month` is the current month and not at its last day; otherwise null. */
-export function comparableDay(month: YearMonth, today: IsoDate): number | null {
-  const day = Number(today.slice(8, 10));
-  return month === monthOf(today) && day < daysInMonth(month) ? day : null;
-}
 
-/** Months in the mean: from the first one with any expense or income, so a short history is not diluted. */
-function averageDivisor(rows: ReportRow[], month: YearMonth): number {
-  for (let n = AVERAGE_MONTHS; n > 1; n--) {
-    const candidate = addMonths(month, -n);
-    if (rows.some((r) => reportKindOf(r) !== null && monthOf(r.report_date) === candidate)) return n;
-  }
-  return 1;
-}
-
-const compared = (now: number, before: number) => ({ now, before, diff: now - before, change: before > 0 ? (now - before) / before : null });
-const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((total, item) => total + value(item), 0);
-
-function compareChildren(now: ReportChild[], before: ReportChild[], divisor: number): ComparisonChild[] {
-  const children = new Map<string, ComparisonChild>();
-  for (const { key, name, isParent, total } of now) children.set(key, { key, name, isParent, now: total, before: 0, diff: total });
-  for (const { key, name, isParent, total } of before) {
-    const current = children.get(key)?.now ?? 0;
-    const mean = Math.round(total / divisor) || 0;
-    children.set(key, { key, name, isParent, now: current, before: mean, diff: current - mean });
-  }
-  return [...children.values()].filter((c) => c.now !== 0 || c.before !== 0).sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || byText(a.name, b.name));
-}
-
-/** Categories of `month` against another month, or against the mean of the ones before it. */
-export function compareMonths(rows: ReportRow[], categories: Category[], kind: ReportKind, args: { month: YearMonth; with: CompareWith; untilDay?: number | null }): ComparisonSection {
-  const { month, untilDay } = args;
-  const average = args.with === "average";
-  const divisor = average ? averageDivisor(rows, month) : 1;
-  const counted = untilDay ? rows.filter((r) => Number(r.report_date.slice(8, 10)) <= untilDay) : rows;
-  const groupsOf = (from: YearMonth, to: YearMonth) => {
-    const inRange = counted.filter((r) => monthOf(r.report_date) >= from && monthOf(r.report_date) <= to);
-    return new Map(categorySection(inRange, categories, kind).groups.map((g) => [g.key, g]));
-  };
-  const now = groupsOf(month, month);
-  const before = average ? groupsOf(addMonths(month, -AVERAGE_MONTHS), addMonths(month, -1)) : groupsOf(args.with, args.with);
-
-  const all = [...new Map<string, ReportGroup>([...before, ...now]).values()]
-    .map(({ key, name, color, icon }): Comparison => {
-      const children = compareChildren(now.get(key)?.children ?? [], before.get(key)?.children ?? [], divisor);
-      return { key, name, color, icon, ...compared(sum(children, (c) => c.now), sum(children, (c) => c.before)), children };
-    })
-    .filter((c) => c.now !== 0 || c.before !== 0)
-    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff) || byText(a.name, b.name));
-  return {
-    kind,
-    ...compared(sum(all, (c) => c.now), sum(all, (c) => c.before)),
-    up: all.filter((c) => c.diff > 0),
-    down: all.filter((c) => c.diff < 0),
-    same: all.filter((c) => c.diff === 0),
-  };
-}

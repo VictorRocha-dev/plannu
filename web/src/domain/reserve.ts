@@ -204,24 +204,6 @@ export function isBusinessDay(date: IsoDate): boolean {
   return ![-48, -47, -2, 60].some((offset) => addDays(sunday, offset) === date);
 }
 
-/**
- * Estimated yield, before taxes, from the day after `since` up to `until` (both dates closed). `opening` is the balance at
- * the end of `since`; each business day yields on the balance the day started with.
- */
-export function accruedYield(opening: number, changes: { date: IsoDate; cents: number }[], since: IsoDate, until: IsoDate, annual: number): number {
-  const rate = perDay(annual);
-  if (rate <= 0) return 0;
-  const byDay = new Map<IsoDate, number>();
-  for (const c of changes) byDay.set(c.date, (byDay.get(c.date) ?? 0) + c.cents);
-  let balance = opening;
-  let earned = 0;
-  for (let day = addDays(since, 1); day <= until; day = addDays(day, 1)) {
-    if (isBusinessDay(day)) earned += Math.max(0, balance + earned) * rate;
-    balance += byDay.get(day) ?? 0;
-  }
-  return Math.round(earned);
-}
-
 export type MoveKind = "deposit" | "withdrawal";
 export const WITHDRAW_REASONS = ["health", "car", "home", "job", "family", "other"] as const;
 export type WithdrawReason = (typeof WITHDRAW_REASONS)[number];

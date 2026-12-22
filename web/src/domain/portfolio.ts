@@ -1,15 +1,4 @@
-import type { IsoDate } from "./dates";
-import { isQuoted, positionOf, type AssetClass, type FixedTerms, type Move, type Rates } from "./investments";
-
-// What the whole portfolio was worth over time, and which investments moved the most. Pure functions; money in cents.
-
-export type SeriesHolding = {
-  key: string;
-  class: AssetClass;
-  terms: FixedTerms | null;
-  /** In the order they happened, with the cost of each sell fixed. */
-  moves: Move[];
-};
+// Series of the portfolio and which investments moved the most (the API computes the values). Pure functions; money in cents.
 
 /** Close of each quoted investment by `key`, oldest first. `at` is a day, or a moment for the ranges of one day or one week. */
 export type PricePoint = { at: string; price: number };
@@ -31,41 +20,6 @@ export function priceAt(points: PricePoint[], at: string): number | null {
     found = p.price;
   }
   return found;
-}
-
-/**
- * Value and cost at each moment. A quoted investment with no price yet at a moment counts by what it cost, so the line
- * does not jump when its history starts later than the purchase.
- */
-export function portfolioSeries(holdings: SeriesHolding[], prices: Map<string, PricePoint[]>, moments: string[], rates: Rates): SeriesPoint[] {
-  return moments.map((at) => {
-    const day: IsoDate = at.slice(0, 10);
-    let value = 0;
-    let cost = 0;
-    let flow = 0;
-    for (const h of holdings) {
-      for (const m of h.moves) if (m.date <= day && (m.kind === "buy" || m.kind === "sell")) flow += m.kind === "buy" ? m.amount_cents : -m.amount_cents;
-      const position = positionOf(h.class, h.terms, h.moves, rates, day);
-      cost += position.cost_cents;
-      if (!isQuoted(h.class)) value += position.value_cents ?? 0;
-      else {
-        const price = priceAt(prices.get(h.key) ?? [], at);
-        value += price === null ? position.cost_cents : Math.round(position.quantity * price * 100);
-      }
-    }
-    return { at, value_cents: value, cost_cents: cost, flow_cents: flow };
-  });
-}
-
-/** What the investments themselves earned between the first and the last point: money put in or taken out is left out. */
-export function seriesChange(points: SeriesPoint[]): { cents: number; ratio: number | null } {
-  const first = points[0];
-  const last = points.at(-1);
-  if (!first || !last) return { cents: 0, ratio: null };
-  const cents = last.value_cents - first.value_cents - (last.flow_cents - first.flow_cents);
-  // Money put in during the range also worked for it.
-  const base = first.value_cents + Math.max(0, last.flow_cents - first.flow_cents);
-  return { cents, ratio: base > 0 ? cents / base : null };
 }
 
 export type Mover = { id: string; ratio: number };
