@@ -92,7 +92,7 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 	void reassignCategory(@Param("from") UUID from, @Param("to") UUID to);
 
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
-	@Query("update Transaction t set t.paid = :paid where t.id in :ids and t.cardId is null")
+	@Query("update Transaction t set t.paid = :paid where t.id in :ids and t.cardId is null and t.investmentMoveId is null")
 	void setPaidOnAccountRows(@Param("ids") Collection<UUID> ids, @Param("paid") boolean paid);
 
 	@Modifying(flushAutomatically = true, clearAutomatically = true)
@@ -182,5 +182,53 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 		+ " order by t.date desc, t.createdAt desc, t.id desc")
 	List<Transaction> movementsOf(@Param("ids") Collection<UUID> ids, @Param("transfer") TransactionType transfer,
 			Pageable page);
+
+	@Query("select t from Transaction t where t.investmentMoveId in :moves")
+	List<Transaction> ofInvestmentMoves(@Param("moves") Collection<UUID> moves);
+
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query("delete from Transaction t where t.investmentMoveId in :moves")
+	void deleteByInvestmentMoves(@Param("moves") Collection<UUID> moves);
+
+	@Query("select t from Transaction t where t.id in :ids")
+	List<Transaction> ofIds(@Param("ids") Collection<UUID> ids);
+
+	/** Transactions of an account (as origin or destination) with a date or purchase date in the window. */
+	@Query("""
+		select t from Transaction t where (t.accountId = :account or t.toAccountId = :account)
+		and ((t.date between :from and :to) or (t.purchaseDate between :from and :to))
+		""")
+	List<Transaction> ofAccountNear(@Param("account") UUID account, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+	@Query("select t from Transaction t where (t.accountId = :account or t.toAccountId = :account) and t.importKey in :keys")
+	List<Transaction> ofAccountWithKeys(@Param("account") UUID account, @Param("keys") Collection<String> keys);
+
+	@Query("""
+		select t from Transaction t where t.cardId = :card
+		and ((t.date between :from and :to) or (t.purchaseDate between :from and :to))
+		""")
+	List<Transaction> ofCardNear(@Param("card") UUID card, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
+	@Query("select t from Transaction t where t.cardId = :card and t.importKey in :keys")
+	List<Transaction> ofCardWithKeys(@Param("card") UUID card, @Param("keys") Collection<String> keys);
+
+	/** description, amount and category of the newest categorized income and expenses. */
+	@Query("""
+		select t.description, t.amountCents, t.categoryId from Transaction t
+		where t.categoryId is not null and t.type in (com.yelvo.plannu.ledger.internal.entities.TransactionType.EXPENSE,
+			com.yelvo.plannu.ledger.internal.entities.TransactionType.INCOME)
+		order by t.date desc, t.id desc
+		""")
+	List<Object[]> categorizedHistory(Pageable page);
+
+	@Query("select t from Transaction t where t.importBatchId = :batch")
+	List<Transaction> ofImport(@Param("batch") UUID batch);
+
+	@Query("""
+		select t.importBatchId, count(t), coalesce(sum(case when t.amountCents > 0 then t.amountCents else 0 end), 0),
+			coalesce(sum(case when t.amountCents < 0 then t.amountCents else 0 end), 0), min(t.date), max(t.date)
+		from Transaction t where t.importBatchId in :batches group by t.importBatchId
+		""")
+	List<Object[]> importTotals(@Param("batches") Collection<UUID> batches);
 
 }

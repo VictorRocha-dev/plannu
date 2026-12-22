@@ -30,6 +30,11 @@ public class ProblemException extends ErrorResponseException {
 		return new ProblemException(HttpStatus.CONTENT_TOO_LARGE, "Content too large", detail, List.of());
 	}
 
+	/** 503: a service the request depends on (a market data provider) is not answering; trying again later may work. */
+	public static ProblemException unavailable(String detail) {
+		return new ProblemException(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", detail, List.of());
+	}
+
 	/** 400 for a business rule on one field of the body or query. */
 	public static ProblemException invalid(String field, String message) {
 		return new ProblemException(HttpStatus.BAD_REQUEST, "Invalid request", message,

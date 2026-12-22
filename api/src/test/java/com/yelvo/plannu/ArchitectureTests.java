@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class ArchitectureTests {
 
-	private static final List<String> MODULES = List.of("identity", "catalog", "accounts", "ledger", "planning", "agenda", "preferences", "reports");
+	private static final List<String> MODULES = List.of("identity", "catalog", "accounts", "ledger", "planning", "agenda", "preferences", "reports", "market", "investments");
 
 	private static JavaClasses classes;
 

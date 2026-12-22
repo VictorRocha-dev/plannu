@@ -33,7 +33,16 @@ public record ExportTable(String name, String expression, String orderBy) {
 		of("reserve_accounts", "t.id"),
 		of("appointments", "t.id"),
 		of("appointment_done", "t.appointment_id, t.date"),
-		of("preferences", "t.id"));
+		of("preferences", "t.id"),
+		of("investment_accounts", "t.id"),
+		of("investments", "t.id"),
+		of("investment_moves", "t.seq"),
+		of("investment_imports", "t.id"),
+		of("statement_imports", "t.id"),
+		of("csv_presets", "t.id"),
+		of("watchlist", "t.seq"),
+		of("watch_folders", "t.id"),
+		of("watch_folder_items", "t.folder_id, t.watch_id"));
 
 	/** Tables with a workspace_id that are not exported: who is in the workspace is not the person's data to take away. */
 	public static final List<String> LEFT_OUT = List.of("workspace_members");

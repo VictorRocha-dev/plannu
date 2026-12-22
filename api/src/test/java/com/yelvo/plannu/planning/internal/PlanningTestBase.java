@@ -42,6 +42,11 @@ public abstract class PlanningTestBase extends LedgerTestBase {
 		clock.set(LocalDate.parse(date));
 	}
 
+	/** Moves the clock forward from where it is (noon of the day set, for the tests that follow time inside a day). */
+	protected void advance(java.time.Duration time) {
+		clock.advance(time);
+	}
+
 	protected static LocalDate realToday() {
 		return LocalDate.now(ZoneOffset.ofHours(-3));
 	}
@@ -125,6 +130,10 @@ public abstract class PlanningTestBase extends LedgerTestBase {
 
 		void back() {
 			fixed = null;
+		}
+
+		void advance(java.time.Duration time) {
+			fixed = instant().plus(time);
 		}
 
 		@Override

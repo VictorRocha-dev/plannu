@@ -41,8 +41,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -221,6 +224,9 @@ public class TransactionService {
 	/** Edits one transaction, it and the next ones of its series, or the whole series. Answers every row changed. */
 	public List<TransactionResponse> update(UUID id, TransactionPatchRequest patch, Scope scope) {
 		Transaction current = find(id);
+		if (current.investmentMoveId != null && changesMoney(current, patch)) {
+			throw FROM_INVESTMENTS.get();
+		}
 		// A bill payment belongs to its card and account; changing the origin would detach it from the bill.
 		if (current.type == TransactionType.INVOICE_PAYMENT && patch.hasOrigin()) {
 			throw ProblemException.conflict("Edite o pagamento pela fatura do cartão.");
@@ -327,12 +333,25 @@ public class TransactionService {
 		if (row.cardId != null) {
 			throw ProblemException.conflict("Itens de cartão são pagos pela fatura.");
 		}
+		if (row.investmentMoveId != null && row.paid != paid) {
+			throw FROM_INVESTMENTS.get();
+		}
 		row.paid = paid;
 		return assembler.assemble(row);
 	}
 
 	public BulkResponse bulk(BulkRequest request) {
 		List<UUID> ids = request.ids().stream().distinct().toList();
+		// The lançamentos of an investment are changed through it: a selection that has some of them changes only the others.
+		boolean money = request.operation() == BulkRequest.Operation.PAID || request.operation() == BulkRequest.Operation.UNPAID
+			|| request.operation() == BulkRequest.Operation.DELETE;
+		int count = request.ids().size();
+		if (money && !ids.isEmpty()) {
+			Set<UUID> linked = transactions.ofIds(ids).stream().filter(t -> t.investmentMoveId != null).map(t -> t.id)
+				.collect(Collectors.toSet());
+			ids = ids.stream().filter(i -> !linked.contains(i)).toList();
+			count = ids.size();
+		}
 		switch (request.operation()) {
 			case PAID, UNPAID -> transactions.setPaidOnAccountRows(ids, request.operation() == BulkRequest.Operation.PAID);
 			case SET_CATEGORY -> {
@@ -346,7 +365,7 @@ public class TransactionService {
 			}
 			case DELETE -> remove(ids.stream().map(this::find).toList());
 		}
-		return new BulkResponse(request.ids().size());
+		return new BulkResponse(count);
 	}
 
 	/** Copies one transaction (same date, value, invoice and tags) outside any series. */
@@ -354,6 +373,9 @@ public class TransactionService {
 		Transaction row = find(id);
 		if (row.type == TransactionType.INVOICE_PAYMENT) {
 			throw ProblemException.conflict("Pagamentos de fatura não podem ser duplicados.");
+		}
+		if (row.investmentMoveId != null) {
+			throw ProblemException.conflict("Este lançamento veio de Investimentos. Registre um novo movimento por lá.");
 		}
 		Transaction copy = new Transaction(row.type, row.description, row.amountCents, row.date);
 		copy.paid = row.paid;
@@ -382,11 +404,30 @@ public class TransactionService {
 		return assembler.assemble(row);
 	}
 
+	/** Removes the transactions a statement import brought, with their attachments. */
+	public void removeImported(List<Transaction> rows) {
+		remove(rows);
+	}
+
 	// ---- helpers
 
+	private static final Supplier<ProblemException> FROM_INVESTMENTS =
+		() -> ProblemException.conflict("Este lançamento veio de Investimentos. Altere ou exclua por lá.");
+
+	/** Whether a patch changes the money of a lançamento: the form sends every field, so equal values do not count. */
+	private static boolean changesMoney(Transaction row, TransactionPatchRequest patch) {
+		return (patch.amountCents() != null && patch.amountCents() != Math.abs(row.amountCents))
+			|| (patch.date() != null && !patch.date().equals(row.date))
+			|| (patch.paid() != null && patch.paid() != row.paid)
+			|| (patch.accountId() != null && !patch.accountId().equals(row.accountId)) || patch.cardId() != null
+			|| (patch.toAccountId() != null
+				&& !Objects.equals(TransactionPatchRequest.uuid(patch.toAccountId(), "toAccountId"), row.toAccountId));
+	}
+
 	private void remove(List<Transaction> rows) {
-		// TODO(investments phase): refuse with 409 "Este lançamento veio de Investimentos. Altere ou exclua por lá."
-		// for the rows that follow an investment move.
+		if (rows.stream().anyMatch(t -> t.investmentMoveId != null)) {
+			throw FROM_INVESTMENTS.get();
+		}
 		attachments.forgetFilesOf(rows.stream().map(t -> t.id).toList());
 		transactions.deleteAll(rows);
 	}

@@ -2,6 +2,7 @@ package com.yelvo.plannu.accounts.internal.services;
 
 import com.yelvo.plannu.accounts.AccountActivity;
 import com.yelvo.plannu.accounts.AccountBalance;
+import com.yelvo.plannu.accounts.AccountHoldings;
 import com.yelvo.plannu.accounts.internal.dto.AccountPatchRequest;
 import com.yelvo.plannu.accounts.internal.dto.AccountRequest;
 import com.yelvo.plannu.accounts.internal.dto.AccountResponse;
@@ -26,11 +27,13 @@ public class AccountService {
 
 	private final AccountRepository accounts;
 	private final AccountActivity activity;
+	private final AccountHoldings holdings;
 	private final Clock clock;
 
-	AccountService(AccountRepository accounts, AccountActivity activity, Clock clock) {
+	AccountService(AccountRepository accounts, AccountActivity activity, AccountHoldings holdings, Clock clock) {
 		this.accounts = accounts;
 		this.activity = activity;
+		this.holdings = holdings;
 		this.clock = clock;
 	}
 
@@ -83,9 +86,11 @@ public class AccountService {
 		if (activity.hasTransactions(id)) {
 			throw ProblemException.conflict("Esta conta tem lançamentos. Arquive em vez de excluir.");
 		}
-		// TODO(investments phase): refuse with 409 "Esta conta tem investimentos. Arquive em vez de excluir."
-		// when an investment is held in it, and drop its investment_accounts row.
-		// Cards paid by this account lose it by themselves (ON DELETE SET NULL on cards_payment_account_fk).
+		if (holdings.holdsInvestments(id)) {
+			throw ProblemException.conflict("Esta conta tem investimentos. Arquive em vez de excluir.");
+		}
+		// Its investment_accounts row goes with it (ON DELETE CASCADE) and the cards it paid lose it by themselves
+		// (ON DELETE SET NULL on cards_payment_account_fk).
 		accounts.delete(account);
 	}
 

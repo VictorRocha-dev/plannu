@@ -14,4 +14,7 @@ public interface AccountOpening {
 	 */
 	UUID open(String name, String institution, String color, boolean includeInTotal, long openingBalanceCents);
 
+	/** Creates an account of kind INVESTMENT out of the Saldo Geral, at the end of the list, with no opening balance. */
+	UUID openForInvestments(String name, String institution, String color);
+
 }

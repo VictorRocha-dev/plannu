@@ -23,4 +23,9 @@ class AccountOpeningImpl implements AccountOpening {
 			openingBalanceCents)).id();
 	}
 
+	@Override
+	public UUID openForInvestments(String name, String institution, String color) {
+		return accounts.create(new AccountRequest(name, institution, AccountKind.INVESTMENT, color, false, null)).id();
+	}
+
 }

@@ -1,5 +1,6 @@
 package com.yelvo.plannu.ledger.internal.entities;
 
+import com.yelvo.plannu.investments.InvestmentKind;
 import com.yelvo.plannu.ledger.internal.dto.SeriesKind;
 import com.yelvo.plannu.ledger.internal.rules.Periodicity;
 import com.yelvo.plannu.planning.BudgetPlace;
@@ -82,6 +83,17 @@ public class Transaction {
 	/** Why a withdrawal left the reserve. */
 	@Enumerated(EnumType.STRING)
 	public WithdrawReason reserveReason;
+
+	/** The move of Investimentos that made this lançamento: it is only changed through it. */
+	public UUID investmentMoveId;
+
+	@Enumerated(EnumType.STRING)
+	public InvestmentKind investmentKind;
+
+	/** The import of a statement that brought this lançamento, and which row of the file it was. */
+	public UUID importBatchId;
+
+	public String importKey;
 
 	public Instant createdAt = Instant.now();
 

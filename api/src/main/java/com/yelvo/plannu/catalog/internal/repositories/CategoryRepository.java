@@ -1,6 +1,7 @@
 package com.yelvo.plannu.catalog.internal.repositories;
 
 import com.yelvo.plannu.catalog.internal.entities.Category;
+import com.yelvo.plannu.catalog.internal.entities.CategoryKind;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,9 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
 	List<UUID> idsWithSubcategories(@Param("ids") java.util.Collection<UUID> ids);
 
 	boolean existsByParentId(UUID parentId);
+
+	@Query("select c.id from Category c where c.archived = false and c.kind = :kind")
+	List<UUID> activeIdsOfKind(@Param("kind") CategoryKind kind);
 
 	/** Native on purpose: the workspace comes from the transaction setting, the same one Row Level Security checks. */
 	@Modifying

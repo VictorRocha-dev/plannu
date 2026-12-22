@@ -6,6 +6,7 @@ import com.yelvo.plannu.accounts.AccountDirectory;
 import com.yelvo.plannu.accounts.AccountOpening;
 import com.yelvo.plannu.accounts.AccountRef;
 import com.yelvo.plannu.planning.DailyChange;
+import com.yelvo.plannu.planning.InvestmentAccountLookup;
 import com.yelvo.plannu.planning.ReserveActivity;
 import com.yelvo.plannu.planning.ReserveKind;
 import com.yelvo.plannu.planning.ReserveMove;
@@ -64,16 +65,19 @@ public class ReserveService {
 	private final AccountActivity balances;
 	private final AccountOpening opening;
 	private final ReserveActivity activity;
+	private final InvestmentAccountLookup investmentAccounts;
 	private final Clock clock;
 
 	ReserveService(ReserveRepository reserves, ReserveAccountRepository reserveAccounts, AccountDirectory directory,
-			AccountActivity balances, AccountOpening opening, ReserveActivity activity, Clock clock) {
+			AccountActivity balances, AccountOpening opening, ReserveActivity activity,
+			InvestmentAccountLookup investmentAccounts, Clock clock) {
 		this.reserves = reserves;
 		this.reserveAccounts = reserveAccounts;
 		this.directory = directory;
 		this.balances = balances;
 		this.opening = opening;
 		this.activity = activity;
+		this.investmentAccounts = investmentAccounts;
 		this.clock = clock;
 	}
 
@@ -229,8 +233,10 @@ public class ReserveService {
 			if (!directory.accountExists(id)) {
 				throw ProblemException.invalid("accountIds", "Conta não encontrada.");
 			}
-			// TODO(investments phase): refuse with "Esta conta é dos seus investimentos. Escolha outra para a reserva."
-			// when the account is one of the investment accounts (the same money would count twice).
+			// The same money would count as reserve and as investment.
+			if (investmentAccounts.isInvestmentAccount(id)) {
+				throw ProblemException.invalid("accountIds", "Esta conta é dos seus investimentos. Escolha outra para a reserva.");
+			}
 		}
 		long[] milestones = in.milestones() == null ? null
 			: Milestones.normalize(in.milestones().stream().mapToLong(Long::longValue).toArray(), in.targetCents())

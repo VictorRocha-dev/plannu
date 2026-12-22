@@ -109,6 +109,12 @@ public class CategoryService implements SystemCategories, CategoryLookup {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public Set<UUID> activeIds(boolean income) {
+		return Set.copyOf(categories.activeIdsOfKind(income ? CategoryKind.INCOME : CategoryKind.EXPENSE));
+	}
+
+	@Override
 	public UUID idOf(SystemCategory category) {
 		ensureSystemCategories();
 		return categories.findBySystemKey(category.key()).orElseThrow().id;

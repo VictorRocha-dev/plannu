@@ -168,7 +168,7 @@
 					<version>${java.version}</version>
 				</configuration>
 			</plugin>
-			<!-- Coverage: report in target/site/jacoco; verify fails below 90% of lines in business code. -->
+			<!-- Coverage: report in target/site/jacoco; verify fails below 97% of lines in business code. -->
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
@@ -207,7 +207,7 @@
 										<limit>
 											<counter>LINE</counter>
 											<value>COVEREDRATIO</value>
-											<minimum>0.90</minimum>
+											<minimum>0.97</minimum>
 										</limit>
 									</limits>
 								</rule>

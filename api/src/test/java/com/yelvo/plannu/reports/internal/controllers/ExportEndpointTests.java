@@ -101,7 +101,7 @@ class ExportEndpointTests extends ReportsTestBase {
 		List<String> names = new ArrayList<>(entries.keySet());
 		assertThat(names).contains("dados/accounts.json", "dados/transactions.json", "dados/attachments.json",
 			"dados/preferences.json", "LEIA-ME.txt");
-		assertThat(names).filteredOn(n -> n.startsWith("dados/")).hasSize(16);
+		assertThat(names).filteredOn(n -> n.startsWith("dados/")).hasSize(25);
 
 		JsonNode transactions = json.readTree(entries.get("dados/transactions.json"));
 		assertThat(transactions).hasSize(1);
