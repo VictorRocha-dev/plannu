@@ -84,12 +84,11 @@ class WriteGuardTests extends BillingTestBase {
 	}
 
 	@Test
-	void theAccessIsRightAfterAPaymentAndAfterATrialStillRunning() throws Exception {
+	void aNewAccountCannotWriteUntilThePaymentAndThenItCanAtOnce() throws Exception {
 		ApiTestSupport api = user();
-		api.call(HttpMethod.POST, "/accounts", Map.of("name", "In trial")).andExpect(status().isCreated());
+		api.call(HttpMethod.POST, "/accounts", Map.of("name", "No free period")).andExpect(status().isPaymentRequired());
 		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
-		change(api, s -> s.withStatus(SubscriptionStatus.EXPIRED));
 		// The refusal is now cached for this account...
 		api.call(HttpMethod.POST, "/accounts", Map.of("name", "Blocked")).andExpect(status().isPaymentRequired());
 

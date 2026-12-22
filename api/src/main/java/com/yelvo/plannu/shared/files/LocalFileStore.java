@@ -1,6 +1,7 @@
 package com.yelvo.plannu.shared.files;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -41,6 +42,12 @@ class LocalFileStore implements FileStore {
 	public Optional<byte[]> get(String key) throws IOException {
 		Path source = resolve(key);
 		return Files.isRegularFile(source) ? Optional.of(Files.readAllBytes(source)) : Optional.empty();
+	}
+
+	@Override
+	public Optional<InputStream> open(String key) throws IOException {
+		Path source = resolve(key);
+		return Files.isRegularFile(source) ? Optional.of(Files.newInputStream(source)) : Optional.empty();
 	}
 
 	@Override

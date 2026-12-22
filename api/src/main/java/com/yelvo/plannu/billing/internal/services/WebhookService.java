@@ -16,7 +16,10 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Applies the Asaas events (delivered at least once, so the event id is the idempotency key). Port of processEvent in
@@ -26,6 +29,8 @@ import tools.jackson.databind.JsonNode;
  */
 @Service
 public class WebhookService {
+
+	private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
 
 	public enum Outcome {
 		APPLIED, IGNORED, DUPLICATE
@@ -40,27 +45,35 @@ public class WebhookService {
 	private final WorkspaceScope scope;
 	private final TransactionTemplate transactions;
 	private final PlanPrices prices;
-	/** Real time, not the Clock bean of the app: a test that moves "today" far ahead must not make every trial expire. */
+	private final ObjectMapper json;
+	/** Real time, not the Clock bean of the app: a test that moves "today" far ahead must not make every subscription lapse. */
 	private final Clock clock = Clock.system(BillingDates.BRASILIA);
 
 	WebhookService(SubscriptionRepository subscriptions, BillingEventRepository events, SubscriptionService access,
-			WorkspaceScope scope, PlatformTransactionManager txManager, PlanPrices prices) {
+			WorkspaceScope scope, PlatformTransactionManager txManager, PlanPrices prices, ObjectMapper json) {
 		this.subscriptions = subscriptions;
 		this.events = events;
 		this.access = access;
 		this.scope = scope;
 		this.transactions = new TransactionTemplate(txManager);
 		this.prices = prices;
+		this.json = json;
 	}
 
 	/** Stores the event once and applies it. */
 	public Outcome handle(AsaasEvent event, JsonNode body) {
 		Optional<UUID> workspace = event.subscriptionId() == null ? Optional.empty()
 				: subscriptions.workspaceOfAsaasSubscription(event.subscriptionId());
-		String payload = WebhookRules.storedPayload(body);
-		Result result = workspace.isPresent()
-				? scope.callIn(workspace.get(), () -> transactions.execute(status -> apply(event, payload, workspace.get())))
-				: transactions.execute(status -> new Result(events.record(event.id(), event.type(), payload) ? Outcome.IGNORED : Outcome.DUPLICATE, null));
+		Result result;
+		if (workspace.isPresent()) {
+			String payload = WebhookRules.storedPayload(body);
+			result = scope.callIn(workspace.get(), () -> transactions.execute(status -> apply(event, payload, workspace.get())));
+		}
+		else {
+			// Not about anyone we know: keep only enough to recognise a redelivery, never what the sender put in the body.
+			String payload = json.createObjectNode().put("id", event.id()).put("event", event.type()).toString();
+			result = transactions.execute(status -> new Result(events.record(event.id(), event.type(), payload) ? Outcome.IGNORED : Outcome.DUPLICATE, null));
+		}
 		if (result.userId() != null) {
 			access.invalidate(result.userId());
 		}
@@ -78,6 +91,10 @@ public class WebhookService {
 		}
 		Subscription row = locked.get();
 		boolean current = event.subscriptionId().equals(row.asaasSubscriptionId());
+		if (!WebhookRules.consistent(row, event, current)) {
+			log.warn("Billing webhook: event {} ({}) does not match the customer or the amount of the subscription; ignored", event.id(), event.type());
+			return new Result(Outcome.IGNORED, null);
+		}
 		Optional<Subscription> next = WebhookRules.transition(row, event, LocalDate.now(clock), current, prices);
 		if (next.isEmpty()) {
 			return new Result(Outcome.IGNORED, null);

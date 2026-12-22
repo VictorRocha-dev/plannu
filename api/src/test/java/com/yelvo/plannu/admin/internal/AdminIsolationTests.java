@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.yelvo.plannu.ApiTestSupport;
-import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.internal.BillingTestBase;
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -25,11 +24,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * What the database guarantees on its own, below the HTTP layer: the app role (what a leak through the app would run as)
  * sees no other workspace and no user, the admin functions are the only door across workspaces, they answer counts and dates
- * only, and PUBLIC cannot use them. Also the trial and the last access that provisioning writes.
+ * only, and PUBLIC cannot use them. Also the subscription row and the last access that provisioning writes.
  */
 class AdminIsolationTests extends BillingTestBase {
 
-	private static final List<String> FUNCTIONS = List.of("admin_subscription_counts()", "admin_trials_ending(integer)",
+	private static final List<String> FUNCTIONS = List.of("admin_subscription_counts()", "admin_periods_ending(integer)",
 		"admin_signups_per_day(integer)", "admin_list_users(text,text,boolean,integer,integer)", "billing_workspace_of_asaas_subscription(text)");
 
 	@Autowired
@@ -105,15 +104,15 @@ class AdminIsolationTests extends BillingTestBase {
 	}
 
 	@Test
-	void provisioningStartsASevenDayTrialAndTouchesTheLastAccessAtMostOncePerHour() throws Exception {
+	void provisioningStartsWithoutASubscriptionAndTouchesTheLastAccessAtMostOncePerHour() throws Exception {
 		ApiTestSupport api = user();
 		api.call(HttpMethod.GET, "/me").andExpect(status().isOk());
 		UUID userId = UUID.fromString(api.userId());
 
 		try (Connection owner = owner()) {
 			// Read through the owner policy: the owner sees subscriptions only because of it.
-			assertThat(scalar(owner, "SELECT s.trial_ends_at - u.created_at = interval '" + Plan.TRIAL_DAYS
-				+ " days' FROM subscriptions s JOIN users u ON u.id = s.user_id WHERE u.id = ?", userId)).isEqualTo(true);
+			assertThat(scalar(owner, "SELECT s.status || '/' || (s.current_period_end IS NULL) FROM subscriptions s WHERE s.user_id = ?", userId))
+				.isEqualTo("NONE/true");
 			Object first = scalar(owner, "SELECT last_seen_at FROM users WHERE id = ?", userId);
 			assertThat(first).isNotNull();
 

@@ -333,20 +333,30 @@ public final class StatementText {
 		return String.join(" ", descriptionWords(description).stream().limit(2).toList());
 	}
 
+	/** A description read once for comparing: its meaningful words, joined, and as a set. */
+	public record Described(List<String> words, String joined, Set<String> set) {
+	}
+
+	public static Described describe(String description) {
+		List<String> words = descriptionWords(description);
+		return new Described(words, String.join(" ", words), new LinkedHashSet<>(words));
+	}
+
 	/** Whether two descriptions talk about the same thing: one contains the other, or they share a third of their words. */
 	public static boolean similarDescriptions(String a, String b) {
-		List<String> wa = descriptionWords(a);
-		List<String> wb = descriptionWords(b);
-		if (wa.isEmpty() || wb.isEmpty()) {
+		return similarDescriptions(describe(a), describe(b));
+	}
+
+	/** The same, for descriptions already read: comparing one against thousands does not read it thousands of times. */
+	public static boolean similarDescriptions(Described a, Described b) {
+		if (a.words().isEmpty() || b.words().isEmpty()) {
 			return false;
 		}
-		String ja = String.join(" ", wa);
-		String jb = String.join(" ", wb);
-		if (ja.contains(jb) || jb.contains(ja)) {
+		if (a.joined().contains(b.joined()) || b.joined().contains(a.joined())) {
 			return true;
 		}
-		Set<String> sa = new LinkedHashSet<>(wa);
-		Set<String> sb = new LinkedHashSet<>(wb);
+		Set<String> sa = a.set();
+		Set<String> sb = b.set();
 		long shared = sa.stream().filter(w -> sb.contains(w) && w.length() >= 3).count();
 		Set<String> union = new LinkedHashSet<>(sa);
 		union.addAll(sb);

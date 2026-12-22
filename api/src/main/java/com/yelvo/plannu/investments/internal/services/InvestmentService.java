@@ -24,9 +24,13 @@ import com.yelvo.plannu.market.MarketData;
 import com.yelvo.plannu.shared.web.ProblemException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +46,14 @@ public class InvestmentService {
 	/** First day with rates to compare with. */
 	private static final LocalDate FIRST_DATE = LocalDate.of(1995, 1, 1);
 	private static final String NOT_FOUND = "Investimento não encontrado.";
+	/**
+	 * What a position walks over is the moves it was built from, so the work to read one grows with them. These caps are far
+	 * above what a person registers (a trade a day for twenty years is 5,000) and keep a position, the evolution and an import
+	 * within a few seconds of CPU whatever the account holds. A server sets its own in plannu.limits.*.
+	 */
+	static final String MAX_MOVES_PER_INVESTMENT = "${plannu.limits.investment-moves:5000}";
+	static final String MAX_MOVES = "${plannu.limits.workspace-moves:20000}";
+	static final String MAX_INVESTMENTS = "${plannu.limits.investments:1000}";
 
 	private final InvestmentRepository investments;
 	private final InvestmentMoveRepository moves;
@@ -50,10 +62,17 @@ public class InvestmentService {
 	private final InvestmentPostings postings;
 	private final MarketData market;
 	private final Clock clock;
+	private final int maxMovesPerInvestment;
+	private final int maxMoves;
+	private final int maxInvestments;
 
 	InvestmentService(InvestmentRepository investments, InvestmentMoveRepository moves,
 			InvestmentAccountRepository investmentAccounts, AccountDirectory directory, InvestmentPostings postings,
-			MarketData market, Clock clock) {
+			MarketData market, Clock clock, @Value(MAX_MOVES_PER_INVESTMENT) int maxMovesPerInvestment,
+			@Value(MAX_MOVES) int maxMoves, @Value(MAX_INVESTMENTS) int maxInvestments) {
+		this.maxMovesPerInvestment = maxMovesPerInvestment;
+		this.maxMoves = maxMoves;
+		this.maxInvestments = maxInvestments;
 		this.investments = investments;
 		this.moves = moves;
 		this.investmentAccounts = investmentAccounts;
@@ -94,6 +113,9 @@ public class InvestmentService {
 		String symbol = input.assetClass().quoted() ? input.symbol() : null;
 		Optional<Investment> held = symbol == null ? Optional.empty()
 			: investments.findFirstByAccountIdAndAssetClassAndSymbol(input.accountId(), input.assetClass(), symbol);
+		if (held.isEmpty() && investments.count() >= maxInvestments) {
+			throw ProblemException.invalid("Você chegou ao limite de " + format(maxInvestments) + " investimentos. Exclua os que não usa mais.");
+		}
 		Investment investment = held.orElseGet(() -> {
 			Investment created = new Investment(input.accountId(), input.assetClass(), symbol);
 			created.describe(input.name().strip(), input.product(), input.terms());
@@ -153,6 +175,85 @@ public class InvestmentService {
 
 	public UUID addMove(UUID investmentId, MoveInput input, LocalDate today, Origin origin) {
 		Investment investment = find(investmentId);
+		checkRoom(investmentId, 1);
+		boolean trades = input.kind() == MoveKind.BUY || input.kind() == MoveKind.SELL;
+		// A sell keeps the cost it had: a trade before it would change what it took out.
+		InvestmentMove move = build(investment, input, today, origin, trades ? moves.lastDateOfKind(investmentId, MoveKind.SELL) : null);
+		moves.saveAndFlush(move);
+		// Only a sell has a gain, and working it out is what reads the whole history.
+		long gain = input.kind() == MoveKind.SELL ? gainOf(investment, move.id) : 0;
+		return settle(investment, move, input, gain);
+	}
+
+	/** A move to register, as {@link #addMoves} takes it: what, where it came from and what to say when it is refused. */
+	public record Entry(MoveInput input, Origin origin, String context) {
+	}
+
+	/**
+	 * Registers moves of one investment that are in the order they happened (an import), one transaction for all of them.
+	 * Each gets the same checks, the same cost and the same lançamentos as {@link #addMove} would give it, but the history
+	 * is read and walked once, not once for each sell: a file of thousands of rows is not thousands of full recalculations.
+	 */
+	public List<UUID> addMoves(UUID investmentId, List<Entry> entries, LocalDate today) {
+		if (entries.isEmpty()) {
+			return List.of();
+		}
+		Investment investment = find(investmentId);
+		checkRoom(investmentId, entries.size());
+		LocalDate lastSell = moves.lastDateOfKind(investmentId, MoveKind.SELL);
+		List<InvestmentMove> created = new ArrayList<>(entries.size());
+		for (Entry entry : entries) {
+			MoveInput input = entry.input();
+			boolean trades = input.kind() == MoveKind.BUY || input.kind() == MoveKind.SELL;
+			LocalDate sellsUntil = trades ? lastSell : null;
+			InvestmentMove move = described(entry, () -> build(investment, input, today, entry.origin(), sellsUntil));
+			if (input.kind() == MoveKind.SELL && (lastSell == null || input.date().isAfter(lastSell))) {
+				lastSell = input.date();
+			}
+			created.add(move);
+		}
+		moves.saveAllAndFlush(created);
+		Map<UUID, Long> gains = gainsOf(investment, created, entries);
+		List<UUID> ids = new ArrayList<>(created.size());
+		for (int i = 0; i < created.size(); i++) {
+			ids.add(settle(investment, created.get(i), entries.get(i).input(), gains.getOrDefault(created.get(i).id, 0L)));
+		}
+		return ids;
+	}
+
+	private static <T> T described(Entry entry, java.util.function.Supplier<T> action) {
+		try {
+			return action.get();
+		}
+		catch (ProblemException e) {
+			throw contextual(entry, e);
+		}
+	}
+
+	/** A refusal that says which row it is about: the asset and the day come before the reason. */
+	private static ProblemException contextual(Entry entry, ProblemException e) {
+		if (entry.context() != null && e.getStatusCode().is4xxClientError() && e.getBody().getDetail() != null) {
+			return ProblemException.invalid(entry.context() + e.getBody().getDetail());
+		}
+		return e;
+	}
+
+	private void checkRoom(UUID investmentId, int adding) {
+		if (moves.countByInvestmentId(investmentId) + adding > maxMovesPerInvestment) {
+			throw ProblemException.invalid("Cada investimento aceita até " + format(maxMovesPerInvestment) + " movimentos.");
+		}
+		if (moves.count() + adding > maxMoves) {
+			throw ProblemException.invalid("O Plannu guarda até " + format(maxMoves) + " movimentos de investimentos por conta. "
+				+ "Exclua os que não usa mais para registrar novos.");
+		}
+	}
+
+	private static String format(int n) {
+		return String.format(java.util.Locale.forLanguageTag("pt-BR"), "%,d", n);
+	}
+
+	/** Checks a move against its investment and gives the row, not saved yet. */
+	private InvestmentMove build(Investment investment, MoveInput input, LocalDate today, Origin origin, LocalDate lastSell) {
 		if (input.date().isAfter(today)) {
 			throw ProblemException.invalid("date", "Escolha uma data até hoje.");
 		}
@@ -182,22 +283,20 @@ public class InvestmentService {
 				throw ProblemException.invalid("side.accountId", "Conta não encontrada.");
 			}
 		}
-
-		boolean trades = input.kind() == MoveKind.BUY || input.kind() == MoveKind.SELL;
-		// A sell keeps the cost it had: a trade before it would change what it took out.
-		LocalDate lastSell = trades ? moves.lastDateOfKind(investmentId, MoveKind.SELL) : null;
 		if (lastSell != null && input.date().isBefore(lastSell)) {
 			throw ProblemException.invalid("date", "Já existe um resgate em " + B3Plan.brDate(lastSell) + ". Registre a partir dessa data.");
 		}
-
-		InvestmentMove move = new InvestmentMove(investmentId, input.kind(), input.date(), quantity, input.amountCents(),
+		InvestmentMove move = new InvestmentMove(investment.id, input.kind(), input.date(), quantity, input.amountCents(),
 			input.kind() == MoveKind.SELL && input.closes());
 		if (origin != null) {
 			move.importBatchId = origin.batchId();
 			move.importKey = origin.key();
 		}
-		moves.saveAndFlush(move);
-		long gain = trades ? gainOf(investment, move.id) : 0;
+		return move;
+	}
+
+	/** What a saved move brings: the cost of a sell, its lançamento and the adjustment for the gain. */
+	private UUID settle(Investment investment, InvestmentMove move, MoveInput input, long gain) {
 		if (input.kind() == MoveKind.SELL) {
 			move.costOutCents = input.amountCents() - gain;
 		}
@@ -208,6 +307,47 @@ public class InvestmentService {
 			postings.postAdjustment(investment.accountId, gain, input.date(), describe("Resultado", investment), move.id, InvestmentKind.GAIN);
 		}
 		return move.id;
+	}
+
+	/**
+	 * The gain of each new sell, walking the history once. A sell is tried on a copy first, so it is worked out the way
+	 * {@link #gainOf} does (cost not fixed yet) and then applied with the cost it was given, the way the next move will see it.
+	 */
+	private Map<UUID, Long> gainsOf(Investment investment, List<InvestmentMove> created, List<Entry> entries) {
+		Map<UUID, Integer> position = new HashMap<>();
+		for (int i = 0; i < created.size(); i++) {
+			position.put(created.get(i).id, i);
+		}
+		Map<UUID, Long> gains = new HashMap<>();
+		if (entries.stream().noneMatch(e -> e.input().kind() == MoveKind.SELL)) {
+			return gains;
+		}
+		List<InvestmentMove> rows = moves.ofInvestment(investment.id);
+		Positions.Walk walk = new Positions.Walk(investment.assetClass, investment.terms(), market.readRates());
+		for (int index = 0; index < rows.size(); index++) {
+			InvestmentMove row = rows.get(index);
+			Integer entry = position.get(row.id);
+			if (entry == null || row.kind != MoveKind.SELL) {
+				walk.apply(index, row.toMove());
+				continue;
+			}
+			Positions.Walk probe = walk.copy();
+			try {
+				probe.apply(index, row.toMove());
+			}
+			catch (PositionFailure failure) {
+				throw contextual(entries.get(entry), failed(failure));
+			}
+			long gain = probe.gain(index);
+			gains.put(row.id, gain);
+			walk.apply(index, new Move(row.kind, row.date, row.quantity, row.amountCents, row.closes, row.amountCents - gain));
+		}
+		return gains;
+	}
+
+	private static ProblemException failed(PositionFailure failure) {
+		return ProblemException.invalid(failure.reason() == PositionFailure.Reason.NOTHING_HELD
+			? "Nessa data não havia nada investido para resgatar." : "A quantidade é maior do que a que você tinha nessa data.");
 	}
 
 	private static String describe(String what, Investment investment) {
@@ -246,8 +386,7 @@ public class InvestmentService {
 			return position.gains().getOrDefault(index, 0L);
 		}
 		catch (PositionFailure failure) {
-			throw ProblemException.invalid(failure.reason() == PositionFailure.Reason.NOTHING_HELD
-				? "Nessa data não havia nada investido para resgatar." : "A quantidade é maior do que a que você tinha nessa data.");
+			throw failed(failure);
 		}
 	}
 

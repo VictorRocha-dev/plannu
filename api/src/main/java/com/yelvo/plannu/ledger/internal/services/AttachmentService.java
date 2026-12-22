@@ -9,11 +9,13 @@ import com.yelvo.plannu.ledger.internal.rules.Attachments;
 import com.yelvo.plannu.shared.files.FileStore;
 import com.yelvo.plannu.shared.web.ProblemException;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -30,18 +32,21 @@ public class AttachmentService {
 	private static final Logger log = LoggerFactory.getLogger(AttachmentService.class);
 	private static final String TRANSACTION_NOT_FOUND = "Lançamento não encontrado.";
 
-	/** A file with its name, media type and content, to be served (the entity stays in the service). */
-	public record StoredFile(String name, String mime, byte[] content) {
+	/** A file to send as it is read, with what the response needs to know about it first. */
+	public record StoredStream(String name, String mime, long size, InputStream content) {
 	}
 
 	private final AttachmentRepository attachments;
 	private final FileStore files;
 	private final CurrentWorkspace workspace;
+	private final long quotaBytes;
 
-	AttachmentService(AttachmentRepository attachments, FileStore files, CurrentWorkspace workspace) {
+	AttachmentService(AttachmentRepository attachments, FileStore files, CurrentWorkspace workspace,
+			@Value("${plannu.attachments.workspace-quota-bytes:" + Attachments.DEFAULT_QUOTA_BYTES + "}") long quotaBytes) {
 		this.attachments = attachments;
 		this.files = files;
 		this.workspace = workspace;
+		this.quotaBytes = quotaBytes;
 	}
 
 	@Transactional(readOnly = true)
@@ -65,6 +70,11 @@ public class AttachmentService {
 		if (attachments.countByTransactionId(transactionId) >= Attachments.MAX_PER_TRANSACTION) {
 			throw ProblemException.invalid(Attachments.ERROR_COUNT);
 		}
+		// What the workspace stores is read under a lock of its own: two uploads at once cannot both take the last room.
+		attachments.lockQuota("attachments:" + workspace.require().id());
+		if (attachments.totalBytes() + content.length > quotaBytes) {
+			throw ProblemException.invalid(Attachments.errorQuota(quotaBytes));
+		}
 		Attachment attachment = new Attachment(transactionId, Attachments.safeName(clientName, mime), mime.value(),
 			content.length);
 		attachment.storageKey = workspace.require().id() + "/" + UUID.randomUUID();
@@ -79,17 +89,18 @@ public class AttachmentService {
 		return AttachmentResponse.from(attachment);
 	}
 
+	/** The file to be sent while it is read from the store: a download does not hold up to 10 MB of memory for as long as the client takes. */
 	@Transactional(readOnly = true)
-	public StoredFile get(UUID id) {
+	public StoredStream open(UUID id) {
 		Attachment attachment = attachments.findById(id)
 			.orElseThrow(() -> ProblemException.notFound("Anexo não encontrado."));
 		try {
-			byte[] content = files.get(attachment.storageKey).orElse(null);
+			InputStream content = files.open(attachment.storageKey).orElse(null);
 			if (content == null) {
 				log.error("Attachment {} has no file in the store", id);
 				throw ProblemException.notFound("Anexo não encontrado.");
 			}
-			return new StoredFile(attachment.name, attachment.mime, content);
+			return new StoredStream(attachment.name, attachment.mime, attachment.size, content);
 		}
 		catch (IOException e) {
 			throw new IllegalStateException("Could not read the attachment", e);

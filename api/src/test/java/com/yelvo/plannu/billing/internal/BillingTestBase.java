@@ -16,22 +16,27 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Shared arrangement of the billing tests: every test is a new person (a trial that has just begun), Asaas is a fake, and the
+ * Shared arrangement of the billing tests: every test is a new person (no subscription yet), Asaas is a fake, and the
  * subscription row can be changed directly the way the owner or a webhook would.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import({ TestcontainersConfiguration.class, FakeBillingConfig.class })
+@TestPropertySource(properties = "plannu.billing.enabled=true")
 public abstract class BillingTestBase {
 
-	public static final String TOKEN = "webhook-test-token";
+	public static final String TOKEN = "webhook-test-token-0123456789-abcdefgh";
 	public static final String CPF = "529.982.247-25";
 
 	@Autowired
@@ -47,11 +52,18 @@ public abstract class BillingTestBase {
 	@Autowired
 	private WorkspaceScope scope;
 	@Autowired
+	private PostgreSQLContainer postgres;
+	@Autowired
 	private PlatformTransactionManager txManager;
 
 	@BeforeEach
 	void resetAsaas() {
 		asaas.reset();
+	}
+
+	/** A connection as the owner of the tables, to look at what the app role cannot read. */
+	protected JdbcClient ownerJdbc() {
+		return JdbcClient.create(new DriverManagerDataSource(postgres.getJdbcUrl(), "plannu_owner", "owner"));
 	}
 
 	protected ApiTestSupport user() {

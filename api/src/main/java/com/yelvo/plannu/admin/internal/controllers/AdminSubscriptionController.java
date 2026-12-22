@@ -25,7 +25,7 @@ class AdminSubscriptionController {
 
 	@GetMapping("/summary")
 	@Operation(summary = "Subscriptions at a glance",
-		description = "Accounts per status, the expected monthly revenue, trials ending in 7 days and new accounts per day. "
+		description = "Accounts per status, the expected monthly revenue, paid periods ending in 7 days and new accounts per day. "
 			+ "Needs the realm role plannu-admin.")
 	SubscriptionSummaryResponse summary() {
 		return summary.summary();

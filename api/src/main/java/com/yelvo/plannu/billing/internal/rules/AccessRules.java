@@ -6,15 +6,14 @@ import java.time.Duration;
 import java.time.Instant;
 
 /**
- * What a subscription allows at a given instant. Port of accessOf in web/src/server/billing/access.ts:
+ * What a subscription allows at a given instant. Port of accessOf in web/src/server/billing/access.ts, without the trial:
  * <ul>
- * <li>TRIALING: full until the trial ends, then read only;
- * <li>ACTIVE: full until the paid period ends plus the same grace days, whatever else the row says (a paid month must not
- * give access forever; a renewal webhook moves the end forward);
+ * <li>NONE (no subscription yet), EXPIRED and no row at all: read only;
  * <li>COMP: full, with no end;
- * <li>PAST_DUE: full for {@link Plan#GRACE_DAYS} days after the paid period (or the trial) ended, then read only;
- * <li>CANCELED: full until the end of what was paid or of the trial, whichever is later;
- * <li>EXPIRED and no subscription at all: read only.
+ * <li>ACTIVE: full until the paid period ends plus {@link Plan#GRACE_DAYS} days, whatever else the row says (a paid month
+ * must not give access forever; a renewal webhook moves the end forward);
+ * <li>PAST_DUE: full for the same grace days after the paid period ended, then read only;
+ * <li>CANCELED: full until the end of what was paid.
  * </ul>
  */
 public final class AccessRules {
@@ -26,18 +25,12 @@ public final class AccessRules {
 		if (subscription == null) {
 			return Access.READ_ONLY;
 		}
-		Instant trialEnd = subscription.trialEndsAt();
 		Instant periodEnd = BillingDates.endOf(subscription.currentPeriodEnd());
 		return switch (subscription.status()) {
 			case COMP -> Access.FULL;
-			case ACTIVE -> before(periodEnd == null ? null : periodEnd.plus(Duration.ofDays(Plan.GRACE_DAYS)), now);
-			case TRIALING -> before(trialEnd, now);
-			case PAST_DUE -> {
-				Instant due = periodEnd != null ? periodEnd : trialEnd;
-				yield before(due == null ? null : due.plus(Duration.ofDays(Plan.GRACE_DAYS)), now);
-			}
-			case CANCELED -> before(BillingDates.later(periodEnd, trialEnd), now);
-			case EXPIRED -> Access.READ_ONLY;
+			case ACTIVE, PAST_DUE -> before(periodEnd == null ? null : periodEnd.plus(Duration.ofDays(Plan.GRACE_DAYS)), now);
+			case CANCELED -> before(periodEnd, now);
+			case NONE, EXPIRED -> Access.READ_ONLY;
 		};
 	}
 

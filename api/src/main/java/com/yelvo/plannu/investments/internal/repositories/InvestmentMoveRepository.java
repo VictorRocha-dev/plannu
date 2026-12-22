@@ -55,4 +55,6 @@ public interface InvestmentMoveRepository extends JpaRepository<InvestmentMove, 
 
 	boolean existsByInvestmentId(UUID investmentId);
 
+	long countByInvestmentId(UUID investmentId);
+
 }

@@ -23,6 +23,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -30,7 +31,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -63,6 +63,13 @@ public class MarketService implements MarketData {
 	private static final long RETRY_AFTER = MINUTE;
 	private static final int SEARCH_LIMIT = 20;
 	private static final int MAX_TEXT = 40;
+	/**
+	 * Quotes one call asks the provider for. A list of favorites is the person's, so its size is not ours to trust: the rest
+	 * keeps what is stored and is asked for on the next visit, a slice at a time.
+	 */
+	static final int MAX_FETCHES_PER_CALL = 50;
+	/** Providers that failed, and searches that were answered, are remembered for a while; neither is allowed to grow with what people type. */
+	static final int MAX_REMEMBERED = 1_000;
 	/** The Banco Central gives at most ten years of a daily series at a time. */
 	private static final int WINDOW_DAYS = 3600;
 
@@ -73,7 +80,21 @@ public class MarketService implements MarketData {
 	private final MarketCacheRepository cache;
 	private final ObjectMapper json;
 	private final Clock clock;
-	private final Map<String, Long> failures = new ConcurrentHashMap<>();
+	private final Map<String, Long> failures = bounded();
+	private final Map<String, Searched> searches = bounded();
+
+	private record Searched(List<MarketAsset> assets, long at) {
+	}
+
+	/** The newest {@link #MAX_REMEMBERED} entries: the oldest goes when a new one comes in. */
+	private static <V> Map<String, V> bounded() {
+		return Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, false) {
+			@Override
+			protected boolean removeEldestEntry(Map.Entry<String, V> eldest) {
+				return size() > MAX_REMEMBERED;
+			}
+		});
+	}
 
 	MarketService(MarketDataProvider provider, MarketCacheRepository cache, ObjectMapper json, Clock clock) {
 		this.provider = provider;
@@ -133,10 +154,14 @@ public class MarketService implements MarketData {
 		Map<String, QuotedAsset> unique = new LinkedHashMap<>();
 		assets.forEach(a -> unique.putIfAbsent(a.quoteKey(), a));
 		Map<String, StoredQuote> found = new LinkedHashMap<>();
+		int[] fetches = {MAX_FETCHES_PER_CALL};
 		unique.forEach((key, asset) -> {
-			Optional<Stored<Quote>> quote = refresh
-				? stored(key, QUOTE_TTL, new TypeReference<Quote>() { }, () -> provider.quote(asset.assetClass(), asset.symbol()))
-				: read(key, QUOTE_TTL, clock.millis(), new TypeReference<Quote>() { });
+			Optional<Stored<Quote>> quote = read(key, QUOTE_TTL, clock.millis(), new TypeReference<Quote>() { });
+			boolean old = quote.isEmpty() || quote.get().stale();
+			if (refresh && old && fetches[0] > 0) {
+				fetches[0]--;
+				quote = stored(key, QUOTE_TTL, new TypeReference<Quote>() { }, () -> provider.quote(asset.assetClass(), asset.symbol()));
+			}
 			quote.ifPresent(q -> found.put(key, new StoredQuote(q.data(), q.stale())));
 		});
 		return found;
@@ -206,8 +231,7 @@ public class MarketService implements MarketData {
 			if (wanted.isEmpty()) {
 				return Optional.of(List.of());
 			}
-			return stored("crypto-search:" + wanted, LIST_TTL, new TypeReference<List<MarketAsset>>() { },
-				() -> provider.searchCrypto(wanted)).map(Stored::data);
+			return searchCrypto(wanted);
 		}
 		Optional<List<MarketAsset>> all = b3List();
 		if (all.isEmpty()) {
@@ -219,6 +243,34 @@ public class MarketService implements MarketData {
 			.toList());
 		matches.sort(Comparator.comparingInt(a -> rank(a, wanted)));
 		return Optional.of(matches.subList(0, Math.min(limit, matches.size())));
+	}
+
+	/**
+	 * A search for text the person typed is remembered in memory, a few at a time, and not in the cache table: every text is
+	 * new, so a row for each would only grow, in a table every workspace shares.
+	 */
+	private Optional<List<MarketAsset>> searchCrypto(String wanted) {
+		String key = "crypto-search:" + wanted;
+		long now = clock.millis();
+		Searched before = searches.get(key);
+		if (before != null && now - before.at() <= LIST_TTL) {
+			return Optional.of(before.assets());
+		}
+		if (now - failures.getOrDefault(key, Long.MIN_VALUE / 2) < RETRY_AFTER) {
+			return Optional.ofNullable(before).map(Searched::assets);
+		}
+		List<MarketAsset> found;
+		try {
+			found = provider.searchCrypto(wanted);
+		}
+		catch (RuntimeException e) {
+			failures.put(key, now);
+			log.warn("Market data unavailable ({}): {}", key, e.getMessage());
+			return Optional.ofNullable(before).map(Searched::assets);
+		}
+		failures.remove(key);
+		searches.put(key, new Searched(found, now));
+		return Optional.of(found);
 	}
 
 	private static int rank(MarketAsset a, String wanted) {

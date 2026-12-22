@@ -15,5 +15,5 @@ public record TermsRequest(@NotNull(message = ValidationMessages.INVALID_INPUT) 
 		@NotNull(message = ValidationMessages.INVALID_INPUT)
 		@DecimalMin(value = "-1", message = ValidationMessages.INVALID_INPUT)
 		@DecimalMax(value = "1000", message = ValidationMessages.INVALID_INPUT) Double rate,
-		@Schema(description = "It stops yielding on this day. Null = no end.", nullable = true) LocalDate maturity) {
+		@Schema(description = "It stops yielding on this day. Null = no end.", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) LocalDate maturity) {
 }

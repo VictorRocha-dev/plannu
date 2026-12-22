@@ -55,6 +55,11 @@ plannu:
     dir: ${FILES_DIR:../.data/files}
 
   mcp:
+    # Audience of the tokens given to AI assistants (client plannu-mcp in infra/keycloak/realm-plannu.json). It is not the
+    # audience of the REST API: an assistant's token opens /mcp only, and the token of the web app does not open /mcp.
+    audience: ${PLANNU_MCP_AUDIENCE:plannu-mcp}
+    # E-mails refused on /mcp (comma separated). Defaults to the public demo account when plannu.demo.email is set.
+    denied-emails: ${PLANNU_MCP_DENIED_EMAILS:${plannu.demo.email:}}
     # Scope a token must carry to open /mcp. Empty (default): none asked, the audience is checked anyway. Set it (for example
     # mcp:tools) only after creating a client scope with that name in the realm; see docs/mcp.md.
     scope: ${PLANNU_MCP_SCOPE:}
@@ -62,10 +67,15 @@ plannu:
     resource-url: ${PLANNU_MCP_RESOURCE_URL:}
 
   billing:
-    # false: a server you host yourself. No trial, no charge and no blocking; GET /billing says so.
+    # false: a server you host yourself. No charge and no blocking; GET /billing says so.
     enabled: ${PLANNU_BILLING_ENABLED:true}
     # E-mails (comma separated) that get the courtesy status: full access, never charged.
     comp-emails: ${PLANNU_BILLING_COMP_EMAILS:}
+    # Where the web app is; Asaas sends the payer back to <web-url>/assinatura/sucesso (the domain must be the one registered in
+    # the Asaas account; empty or refused: no return link, the screen still learns about the payment by asking).
+    web-url: ${PLANNU_WEB_URL:}
+    # GET /billing asks Asaas about a subscription waiting for payment at most this often per account.
+    status-check-interval: 5s
     # R$ 19,90. The yearly plan is not offered while its price is 0.
     monthly-price-cents: ${PLANNU_BILLING_MONTHLY_PRICE_CENTS:1990}
     yearly-price-cents: 0

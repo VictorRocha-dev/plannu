@@ -11,9 +11,6 @@ public enum Plan {
 	MONTHLY("Mensal", 1),
 	YEARLY("Anual", 12);
 
-	/** Free trial from the moment the account is created, no card needed (the same 7 days as V7__billing_and_admin.sql). */
-	public static final int TRIAL_DAYS = 7;
-
 	/** After a charge goes overdue, or a paid period ends, the app stays fully usable for this many days. */
 	public static final int GRACE_DAYS = 3;
 

@@ -26,6 +26,10 @@ public class FakePaymentGateway implements PaymentGateway {
 	public volatile boolean cancelNotFound;
 	/** When false the first charge of a new subscription is not there yet. */
 	public volatile boolean invoiceReady = true;
+	/** When set, a subscription that asks for a return link is refused with 400, as Asaas does for a domain it does not know. */
+	public volatile boolean refuseReturnLink;
+	/** The Asaas status of the charge of every subscription (PENDING until the test pays it). */
+	public volatile String paymentStatus = "PENDING";
 	private final AtomicInteger sequence = new AtomicInteger();
 
 	public void reset() {
@@ -37,6 +41,8 @@ public class FakePaymentGateway implements PaymentGateway {
 		failure = null;
 		cancelNotFound = false;
 		invoiceReady = true;
+		refuseReturnLink = false;
+		paymentStatus = "PENDING";
 	}
 
 	private void check(String call) {
@@ -56,6 +62,9 @@ public class FakePaymentGateway implements PaymentGateway {
 	@Override
 	public GatewaySubscription createSubscription(SubscriptionInput input) {
 		check("createSubscription");
+		if (refuseReturnLink && input.successUrl() != null) {
+			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 400", 400, List.of("invalid callback"), null);
+		}
 		subscriptionsAsked.add(input);
 		String id = "sub_" + sequence.incrementAndGet();
 		cycles.put(id, input.cycle());
@@ -85,7 +94,7 @@ public class FakePaymentGateway implements PaymentGateway {
 		if (!invoiceReady) {
 			return List.of();
 		}
-		return List.of(new Payment("pay_" + subscriptionId, LocalDate.parse("2026-12-22"), null, 1990, "PENDING", "UNDEFINED", null,
+		return List.of(new Payment("pay_" + subscriptionId, LocalDate.parse("2026-12-22"), null, 1990, paymentStatus, "UNDEFINED", null,
 			"https://sandbox.asaas.com/i/" + subscriptionId, null, false));
 	}
 

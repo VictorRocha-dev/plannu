@@ -10,5 +10,5 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "Name, kind and yield of an investment. The class, the symbol and the account stay.")
 public record InvestmentEditRequest(
 	@NotNull(message = ValidationMessages.INVALID_INPUT) @Size(max = 200, message = ValidationMessages.INVALID_INPUT) String name,
-	@Schema(nullable = true) FixedProduct product, @Schema(nullable = true) @Valid TermsRequest terms) {
+	@Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) FixedProduct product, @Schema(nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Valid TermsRequest terms) {
 }

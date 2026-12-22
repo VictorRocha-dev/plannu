@@ -40,8 +40,8 @@ public class AdminRepository {
 			.query((rs, row) -> new StatusPlanCount(rs.getString("status"), rs.getString("plan"), rs.getLong("accounts"))).list();
 	}
 
-	public long trialsEnding(int days) {
-		return jdbc.sql("SELECT admin_trials_ending(:days)").param("days", days).query(Long.class).single();
+	public long periodsEnding(int days) {
+		return jdbc.sql("SELECT admin_periods_ending(:days)").param("days", days).query(Long.class).single();
 	}
 
 	public List<DailyCount> signupsPerDay(int days) {

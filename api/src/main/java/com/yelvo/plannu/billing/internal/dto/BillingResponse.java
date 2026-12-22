@@ -15,12 +15,12 @@ public record BillingResponse(
 		@Schema(nullable = true) SubscriptionStatus status,
 		Access access,
 		@Schema(nullable = true) Plan plan,
-		@Schema(nullable = true, description = "Brasília day the trial ends") LocalDate trialEndsOn,
-		@Schema(nullable = true) Integer trialDaysLeft,
 		@Schema(nullable = true, description = "Last day of the paid period") LocalDate periodEndsOn,
 		@Schema(nullable = true, description = "The next charge Asaas will make, when the subscription is on") NextCharge nextCharge,
 		@Schema(description = "The CPF was already given (an Asaas customer exists)") boolean hasCustomer,
 		boolean canCancel,
+		@Schema(description = "A subscription was made and its first payment has not been seen yet: show the waiting state; "
+			+ "the answer is refreshed from Asaas, so polling this endpoint every few seconds is enough") boolean awaitingPayment,
 		@Schema(description = "The plans that can be subscribed to, with their prices") List<PlanOption> plans) {
 
 	public record NextCharge(LocalDate date, long cents) {

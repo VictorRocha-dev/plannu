@@ -143,7 +143,12 @@ public class B3ImportService {
 
 	private ImportPlan planOf(List<ParsedFile> files, UUID accountId) {
 		checkAccount(accountId);
-		return B3Plan.buildPlan(files, new B3Plan.Context(listOf(), existingOf(accountId), importedKeys(files)));
+		try {
+			return B3Plan.buildPlan(files, new B3Plan.Context(listOf(), existingOf(accountId), importedKeys(files)));
+		}
+		catch (ImportFormatException e) {
+			throw ProblemException.invalid("files", e.getMessage());
+		}
 	}
 
 	/** Checks and rebuilds the files the browser sent. */
@@ -228,15 +233,17 @@ public class B3ImportService {
 				created++;
 				saved++;
 			}
+			// The rest of the asset goes in one go: its history is walked once, not once for each sell.
+			List<InvestmentService.Entry> entries = new ArrayList<>();
 			for (AssetOutcome.Step o : w.outcome().order()) {
-				if (o.key().equals(first)) {
-					continue;
+				if (!o.key().equals(first)) {
+					PlannedMove move = byKey.get(o.key());
+					entries.add(new InvestmentService.Entry(inputOf(move, o, quoted), new InvestmentService.Origin(batch.id, o.key()),
+						label(asset) + " em " + B3Plan.brDate(move.date) + ": "));
 				}
-				UUID investment = id;
-				guarded(asset, byKey.get(o.key()),
-					() -> service.addMove(investment, inputOf(byKey.get(o.key()), o, quoted), today, new InvestmentService.Origin(batch.id, o.key())));
-				saved++;
 			}
+			service.addMoves(id, entries, today);
+			saved += entries.size();
 			dividends += w.outcome().dividendsCents();
 		}
 		return new ImportResult(batch.id, created, saved, work.size(), dividends);

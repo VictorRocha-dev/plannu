@@ -68,13 +68,13 @@ class WebhookEndpointTests extends BillingTestBase {
 		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 		// The account's subscription is cached by the guard; the webhook must make the change visible at once.
-		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("TRIALING"));
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 
 		event(id, "PAYMENT_CONFIRMED", subscription, 1990L, "2026-12-22").andExpect(jsonPath("$.outcome").value("APPLIED"));
 		event(id, "PAYMENT_CONFIRMED", subscription, 1990L, "2027-06-22").andExpect(jsonPath("$.outcome").value("DUPLICATE"));
 
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("ACTIVE")).andExpect(jsonPath("$.periodEndsOn").value("2027-01-22"))
-			.andExpect(jsonPath("$.trialDaysLeft").doesNotExist());
+			.andExpect(jsonPath("$.awaitingPayment").value(false)).andExpect(jsonPath("$.access").value("FULL"));
 	}
 
 	@Test
@@ -172,6 +172,77 @@ class WebhookEndpointTests extends BillingTestBase {
 			assertThat(row.status()).as(type).isEqualTo(SubscriptionStatus.CANCELED);
 			assertThat(row.currentPeriodEnd()).as(type).isEqualTo(LocalDate.now(ZoneOffset.ofHours(-3)));
 		}
+	}
+
+	@Test
+	void b1TheRefundOfAnOldSubscriptionDoesNotRevokeTheNewPaidPeriod() throws Exception {
+		ApiTestSupport api = user();
+		String first = paying(api);
+		LocalDate firstEnd = subscriptionOf(api).currentPeriodEnd();
+		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+		String second = subscriptionOf(api).asaasSubscriptionId();
+		event(uid(), "PAYMENT_CONFIRMED", second, 1990L, firstEnd.toString()).andExpect(jsonPath("$.outcome").value("APPLIED"));
+		LocalDate secondEnd = subscriptionOf(api).currentPeriodEnd();
+		assertThat(secondEnd).isAfter(firstEnd);
+
+		// A's payment was due on TODAY_ISH: its refund takes back A's month, not B's.
+		event(uid(), "PAYMENT_REFUNDED", first, 1990L, TODAY_ISH.toString()).andExpect(jsonPath("$.outcome").value("IGNORED"));
+
+		Subscription row = subscriptionOf(api);
+		assertThat(row.status()).isEqualTo(SubscriptionStatus.ACTIVE);
+		assertThat(row.currentPeriodEnd()).isEqualTo(secondEnd);
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.access").value("FULL"));
+		api.call(HttpMethod.POST, "/accounts", Map.of("name", "Still paid")).andExpect(status().isCreated());
+	}
+
+	@Test
+	void b1TheRefundOfTheFirstMonthMonthsLaterDoesNotEraseTheLaterMonths() throws Exception {
+		ApiTestSupport api = user();
+		String subscription = paying(api);
+		// Months 2 and 3 are paid (their due dates follow the subscription).
+		event(uid(), "PAYMENT_CONFIRMED", subscription, 1990L, TODAY_ISH.plusMonths(1).toString());
+		event(uid(), "PAYMENT_CONFIRMED", subscription, 1990L, TODAY_ISH.plusMonths(2).toString());
+		LocalDate paidUntil = subscriptionOf(api).currentPeriodEnd();
+		assertThat(paidUntil).isAfter(TODAY_ISH.plusMonths(2));
+
+		event(uid(), "PAYMENT_REFUNDED", subscription, 1990L, TODAY_ISH.toString()).andExpect(jsonPath("$.outcome").value("IGNORED"));
+		assertThat(subscriptionOf(api).currentPeriodEnd()).isEqualTo(paidUntil);
+
+		// The refund of the month that defines the period in force still takes the access back.
+		event(uid(), "PAYMENT_REFUNDED", subscription, 1990L, TODAY_ISH.plusMonths(2).toString()).andExpect(jsonPath("$.outcome").value("APPLIED"));
+		assertThat(subscriptionOf(api).currentPeriodEnd()).isEqualTo(TODAY_ISH);
+	}
+
+	@Test
+	void b4AnEventOfAnotherCustomerOrAmountDoesNotActivateTheAccount() throws Exception {
+		ApiTestSupport api = user();
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
+		String subscription = subscriptionOf(api).asaasSubscriptionId();
+
+		webhook(TOKEN, "{\"id\":\"" + uid() + "\",\"event\":\"PAYMENT_CONFIRMED\",\"payment\":{\"subscription\":\"" + subscription
+			+ "\",\"customer\":\"cus_someone_else\",\"value\":19.9,\"dueDate\":\"" + TODAY_ISH + "\"}}")
+			.andExpect(jsonPath("$.outcome").value("IGNORED"));
+		event(uid(), "PAYMENT_CONFIRMED", subscription, 100L, TODAY_ISH.toString()).andExpect(jsonPath("$.outcome").value("IGNORED"));
+
+		assertThat(subscriptionOf(api).status()).isEqualTo(SubscriptionStatus.NONE);
+	}
+
+	@Test
+	void b4OnlyTheIdAndTypeOfAnEventOfNoOneAreStored() throws Exception {
+		String id = uid();
+		webhook(TOKEN, "{\"id\":\"" + id + "\",\"event\":\"PAYMENT_CREATED\",\"payment\":{\"subscription\":\"sub_nobody\",\"cpfCnpj\":\"52998224725\","
+			+ "\"name\":\"Someone\"}}").andExpect(jsonPath("$.outcome").value("IGNORED"));
+
+		String stored = ownerJdbc().sql("SELECT payload::text FROM billing_events WHERE id = :id").param("id", id).query(String.class).single();
+		assertThat(stored).contains(id, "PAYMENT_CREATED").doesNotContain("52998224725", "Someone", "sub_nobody");
+	}
+
+	@Test
+	void b4TheWebhookBodyIsLimited() throws Exception {
+		String big = "{\"id\":\"" + uid() + "\",\"event\":\"PAYMENT_CREATED\",\"pad\":\"" + "x".repeat(70 * 1024) + "\"}";
+
+		webhook(TOKEN, big).andExpect(status().isContentTooLarge());
 	}
 
 }

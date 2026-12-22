@@ -65,6 +65,9 @@ public final class StatementCsv {
 		List<List<String>> rows = new ArrayList<>();
 		List<String> row = new ArrayList<>();
 		StringBuilder value = new StringBuilder();
+		// Whether the field so far is only white space (a quote opens a field only then). Kept as it grows: asking the text each
+		// time a quote comes made a field of spaces followed by thousands of quotes quadratic.
+		boolean blank = true;
 		boolean quoted = false;
 		char sep = delimiter.symbol();
 		for (int i = 0; i < text.length(); i++) {
@@ -72,7 +75,10 @@ public final class StatementCsv {
 			if (quoted) {
 				if (ch == '"') {
 					if (i + 1 < text.length() && text.charAt(i + 1) == '"') {
-						value.append('"');
+						if (value.length() < MAX_FIELD_LENGTH) {
+							value.append('"');
+							blank = false;
+						}
 						i++;
 					}
 					else {
@@ -81,16 +87,18 @@ public final class StatementCsv {
 				}
 				else if (value.length() < MAX_FIELD_LENGTH) {
 					value.append(ch);
+					blank &= Character.isWhitespace(ch);
 				}
 				continue;
 			}
-			if (ch == '"' && value.toString().isBlank()) {
+			if (ch == '"' && blank) {
 				quoted = true;
 				value.setLength(0);
 			}
 			else if (ch == sep) {
 				row.add(value.toString().strip());
 				value.setLength(0);
+				blank = true;
 			}
 			else if (ch == '\n' || ch == '\r') {
 				if (ch == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
@@ -100,9 +108,11 @@ public final class StatementCsv {
 				rows.add(row);
 				row = new ArrayList<>();
 				value.setLength(0);
+				blank = true;
 			}
 			else if (value.length() < MAX_FIELD_LENGTH) {
 				value.append(ch);
+				blank &= Character.isWhitespace(ch);
 			}
 		}
 		if (value.length() > 0 || !row.isEmpty()) {

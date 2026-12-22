@@ -27,27 +27,38 @@ public final class ApiTestSupport {
 	private final RequestPostProcessor token;
 
 	public ApiTestSupport(MockMvc mvc, ObjectMapper json) {
-		this(mvc, json, null, false);
+		this(mvc, json, null, null);
 	}
 
 	/** A new person with the given e-mail. */
 	public ApiTestSupport(MockMvc mvc, ObjectMapper json, String email) {
-		this(mvc, json, email, false);
+		this(mvc, json, email, null);
 	}
 
-	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, boolean admin) {
+	/** @param adminClient when set, the person holds the realm role plannu-admin in a token issued to this client */
+	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, String adminClient) {
 		this.mvc = mvc;
 		this.json = json;
 		String subject = "user-" + UUID.randomUUID();
 		String address = email == null ? subject + "@example.com" : email;
-		JwtRequestPostProcessor jwt = jwt().jwt(j -> j.subject(subject).claim("email", address).claim("name", subject));
+		JwtRequestPostProcessor jwt = jwt().jwt(j -> {
+			j.subject(subject).claim("email", address).claim("name", subject);
+			if (adminClient != null) {
+				j.claim("azp", adminClient);
+			}
+		});
 		// What the realm's role mapper puts in the token, once RealmRoles has turned it into an authority.
-		this.token = admin ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
+		this.token = adminClient != null ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
 	}
 
 	/** A new person who holds the realm role plannu-admin. */
 	public static ApiTestSupport admin(MockMvc mvc, ObjectMapper json) {
-		return new ApiTestSupport(mvc, json, null, true);
+		return new ApiTestSupport(mvc, json, null, "plannu-web");
+	}
+
+	/** Holds the admin role but in a token issued to another client (a mapper misconfigured, or a stolen mobile token). */
+	public static ApiTestSupport adminOfClient(MockMvc mvc, ObjectMapper json, String client) {
+		return new ApiTestSupport(mvc, json, null, client);
 	}
 
 	public ResultActions call(HttpMethod method, String path, Object body) throws Exception {

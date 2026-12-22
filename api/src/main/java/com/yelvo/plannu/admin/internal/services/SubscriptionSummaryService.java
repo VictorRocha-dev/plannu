@@ -12,12 +12,12 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 
 /**
- * The numbers of the first panel: accounts per status, what the paying ones are worth, trials about to end, new accounts.
+ * The numbers of the first panel: accounts per status, what the paying ones are worth, paid periods about to end, new accounts.
  */
 @Service
 public class SubscriptionSummaryService {
 
-	static final int TRIAL_WINDOW_DAYS = 7;
+	static final int ENDING_WINDOW_DAYS = 7;
 	static final int SIGNUP_DAYS = 30;
 
 	private final AdminRepository admin;
@@ -42,7 +42,7 @@ public class SubscriptionSummaryService {
 			.map(status -> new SubscriptionSummaryResponse.StatusCount(status, perStatus.getOrDefault(status, 0L))).toList();
 		List<SubscriptionSummaryResponse.DailyAccounts> signups = admin.signupsPerDay(SIGNUP_DAYS).stream()
 			.map(day -> new SubscriptionSummaryResponse.DailyAccounts(day.day(), day.accounts())).toList();
-		return new SubscriptionSummaryResponse(byStatus, revenue, admin.trialsEnding(TRIAL_WINDOW_DAYS), signups);
+		return new SubscriptionSummaryResponse(byStatus, revenue, admin.periodsEnding(ENDING_WINDOW_DAYS), signups);
 	}
 
 }

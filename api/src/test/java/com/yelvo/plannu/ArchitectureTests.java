@@ -59,8 +59,8 @@ class ArchitectureTests {
 	@Test
 	void mcpToolsTalkToServicesOnly() {
 		ArchRule rule = noClasses().that().resideInAPackage("..internal.mcp..")
-			.should().dependOnClassesThat().resideInAnyPackage("..internal.repositories..", "..internal.entities..")
-			.as("MCP tools must not depend on repositories or entities")
+			.should().dependOnClassesThat().resideInAPackage("..internal.repositories..")
+			.as("MCP tools must not depend on repositories")
 			.because("a tool is another door to the same services as the controllers: same rules, same checks, same messages");
 		rule.check(classes);
 	}

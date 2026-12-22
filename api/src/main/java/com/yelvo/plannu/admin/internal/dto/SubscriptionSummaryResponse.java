@@ -9,7 +9,7 @@ import java.util.List;
 public record SubscriptionSummaryResponse(
 		@Schema(description = "Every status, with zero for the empty ones") List<StatusCount> byStatus,
 		@Schema(description = "What the ACTIVE accounts pay per month, in cents (a yearly plan counts as a twelfth)") long expectedMonthlyRevenueCents,
-		@Schema(description = "Trials that end in the next 7 days") long trialsEndingInSevenDays,
+		@Schema(description = "Paid accounts whose period ends in the next 7 days (a renewal due, or a canceled account about to lose access)") long periodsEndingInSevenDays,
 		@Schema(description = "New accounts per Brasília day, the last 30 days ending today, oldest first") List<DailyAccounts> newAccounts) {
 
 	public record StatusCount(SubscriptionStatus status, long accounts) {

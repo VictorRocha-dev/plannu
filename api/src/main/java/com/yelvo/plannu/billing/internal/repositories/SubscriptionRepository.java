@@ -5,10 +5,7 @@ import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -22,7 +19,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 public class SubscriptionRepository {
 
-	private static final String COLUMNS = "workspace_id, user_id, status, plan, trial_ends_at, current_period_end, asaas_customer_id, asaas_subscription_id";
+	private static final String COLUMNS = "workspace_id, user_id, status, plan, current_period_end, asaas_customer_id, asaas_subscription_id, charge_cents";
 
 	private final JdbcClient jdbc;
 
@@ -57,13 +54,13 @@ public class SubscriptionRepository {
 
 	public void save(Subscription s) {
 		int changed = jdbc.sql("""
-				UPDATE subscriptions SET status = :status, plan = :plan, trial_ends_at = :trial, current_period_end = :period,
+				UPDATE subscriptions SET status = :status, plan = :plan, current_period_end = :period, charge_cents = :charge,
 					asaas_customer_id = :customer, asaas_subscription_id = :asaas, updated_at = now()
 				WHERE user_id = :user
 				""")
 			.param("status", s.status().name())
 			.param("plan", s.plan() == null ? null : s.plan().name())
-			.param("trial", s.trialEndsAt() == null ? null : OffsetDateTime.ofInstant(s.trialEndsAt(), ZoneOffset.UTC))
+			.param("charge", s.chargeCents())
 			.param("period", s.currentPeriodEnd())
 			.param("customer", s.asaasCustomerId())
 			.param("asaas", s.asaasSubscriptionId())
@@ -80,12 +77,12 @@ public class SubscriptionRepository {
 
 	private static Subscription map(ResultSet rs, int row) throws SQLException {
 		String plan = rs.getString("plan");
-		OffsetDateTime trial = rs.getObject("trial_ends_at", OffsetDateTime.class);
-		Instant trialEndsAt = trial == null ? null : trial.toInstant();
+		long charge = rs.getLong("charge_cents");
+		Long chargeCents = rs.wasNull() ? null : charge;
 		return new Subscription(rs.getObject("workspace_id", UUID.class), rs.getObject("user_id", UUID.class),
-			SubscriptionStatus.valueOf(rs.getString("status")), plan == null ? null : Plan.valueOf(plan), trialEndsAt,
+			SubscriptionStatus.valueOf(rs.getString("status")), plan == null ? null : Plan.valueOf(plan),
 			rs.getObject("current_period_end", LocalDate.class), rs.getString("asaas_customer_id"),
-			rs.getString("asaas_subscription_id"));
+			rs.getString("asaas_subscription_id"), chargeCents);
 	}
 
 }

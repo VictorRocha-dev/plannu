@@ -179,21 +179,6 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
-        },
-        {
-          "name": "plannu-realm-roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-role-mapper",
-          "consentRequired": false,
-          "config": {
-            "multivalued": "true",
-            "claim.name": "roles",
-            "jsonType.label": "String",
-            "id.token.claim": "false",
-            "access.token.claim": "true",
-            "userinfo.token.claim": "false",
-            "introspection.token.claim": "true"
-          }
         }
       ]
     },
@@ -202,6 +187,7 @@
       "name": "Plannu MCP (AI assistants: Claude, ChatGPT, Gemini)",
       "enabled": true,
       "protocol": "openid-connect",
+      "consentRequired": true,
       "publicClient": true,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
@@ -215,7 +201,9 @@
       ],
       "webOrigins": [],
       "attributes": {
-        "pkce.code.challenge.method": "S256"
+        "pkce.code.challenge.method": "S256",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Ler e alterar os seus dados do Plannu: contas, cartões, lançamentos, orçamento, reserva, investimentos e agenda. O assistente poderá criar, editar e apagar registros em seu nome."
       },
       "defaultClientScopes": [
         "web-origins",
@@ -230,6 +218,41 @@
       ],
       "protocolMappers": [
         {
+          "name": "plannu-mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "plannu-mcp",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "plannu-demo",
+      "name": "Plannu demo (the web server signs the visitor of the demo in, no user)",
+      "enabled": "${PLANNU_DEMO_ENABLED:false}",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PLANNU_DEMO_CLIENT_SECRET:unset}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": {
+        "access.token.lifespan": "1800",
+        "client.use.lightweight.access.token.enabled": "false"
+      },
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
           "name": "plannu-api-audience",
           "protocol": "openid-connect",
           "protocolMapper": "oidc-audience-mapper",
@@ -240,23 +263,42 @@
             "access.token.claim": "true",
             "introspection.token.claim": "true"
           }
-        },
-        {
-          "name": "plannu-realm-roles",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-realm-role-mapper",
-          "consentRequired": false,
-          "config": {
-            "multivalued": "true",
-            "claim.name": "roles",
-            "jsonType.label": "String",
-            "id.token.claim": "false",
-            "access.token.claim": "true",
-            "userinfo.token.claim": "false",
-            "introspection.token.claim": "true"
-          }
         }
       ]
+    },
+    {
+      "clientId": "plannu-account-admin",
+      "name": "Plannu account admin (the API deletes a person's login when their account is deleted; it can only manage users)",
+      "enabled": "${PLANNU_ACCOUNT_ADMIN_ENABLED:false}",
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET:unset}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "roles",
+        "kc-admin-api"
+      ],
+      "optionalClientScopes": []
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-plannu-account-admin",
+      "enabled": true,
+      "serviceAccountClientId": "plannu-account-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users"
+        ]
+      }
     }
   ],
   "identityProviders": [

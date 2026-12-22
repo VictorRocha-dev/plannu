@@ -30,6 +30,12 @@ public class ExportRepository {
 	public record AttachmentFile(UUID id, UUID transactionId, String name, String storageKey) {
 	}
 
+	/**
+	 * Rows the driver brings at a time. Without it PostgreSQL's driver reads the whole result before the first row is handed
+	 * over, and a workspace with a million transactions would be held in memory to be written out one by one.
+	 */
+	static final int FETCH_SIZE = 500;
+
 	private final JdbcClient jdbc;
 
 	ExportRepository(JdbcClient jdbc) {
@@ -53,6 +59,7 @@ public class ExportRepository {
 				LEFT JOIN categories p ON p.id = g.parent_id
 				ORDER BY t.date, t.id
 				""")
+			.withFetchSize(FETCH_SIZE)
 			.query((RowCallbackHandler) rs -> each.accept(csvRow(rs)));
 	}
 
@@ -60,6 +67,7 @@ public class ExportRepository {
 	public void rows(ExportTable table, Consumer<String> each) {
 		// The names come from the fixed list of ExportTable, never from a request.
 		jdbc.sql("SELECT (" + table.expression() + ")::text FROM " + table.name() + " t ORDER BY " + table.orderBy())
+			.withFetchSize(FETCH_SIZE)
 			.query((RowCallbackHandler) rs -> each.accept(rs.getString(1)));
 	}
 

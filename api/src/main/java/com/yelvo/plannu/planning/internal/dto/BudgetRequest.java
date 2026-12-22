@@ -22,7 +22,7 @@ public record BudgetRequest(
 	List<@NotNull(message = ValidationMessages.INVALID_INPUT) @Valid PartRequest> parts) {
 
 	public record PartRequest(
-		@Schema(description = "Null creates a new part.", nullable = true) UUID id,
+		@Schema(description = "Null creates a new part.", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED) UUID id,
 		@NotNull(message = ValidationMessages.INVALID_INPUT) @Size(max = 200, message = ValidationMessages.INVALID_INPUT) String name,
 		@Schema(description = "Key of the icon set of the apps.")
 		@NotNull(message = ValidationMessages.INVALID_INPUT) @Size(max = 40, message = ValidationMessages.INVALID_INPUT) String icon,

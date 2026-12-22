@@ -10,7 +10,7 @@ import java.util.UUID;
 public record AdminUserResponse(UUID id, String name, String email, Instant createdAt,
 		@Schema(nullable = true, description = "Updated at most once an hour") Instant lastSeenAt,
 		@Schema(nullable = true) Plan plan, @Schema(nullable = true) SubscriptionStatus status,
-		@Schema(nullable = true, description = "When the trial or the paid period ends") Instant endsAt,
+		@Schema(nullable = true, description = "When the paid period ends") Instant endsAt,
 		@Schema(description = "Transactions in the personal workspace") long transactions,
 		@Schema(description = "Size of the attachments in the personal workspace") long attachmentBytes) {
 }

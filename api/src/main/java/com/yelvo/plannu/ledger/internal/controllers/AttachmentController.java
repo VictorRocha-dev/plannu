@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.core.io.InputStreamResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -100,22 +101,22 @@ class AttachmentController {
 		content = @Content(mediaType = "*/*", schema = @Schema(type = "string", format = "binary")))
 	@ApiResponse(responseCode = "404", description = "No such attachment in the workspace",
 		content = @Content(mediaType = "application/problem+json"))
-	ResponseEntity<byte[]> file(@PathVariable UUID id, @RequestParam(required = false) String download) {
-		AttachmentService.StoredFile file = attachments.get(id);
+	ResponseEntity<InputStreamResource> file(@PathVariable UUID id, @RequestParam(required = false) String download) {
+		AttachmentService.StoredStream file = attachments.open(id);
 		String name = file.name();
 		String ascii = Normalizer.normalize(name, Normalizer.Form.NFD).replaceAll("[^\\x20-\\x7e]", "")
 			.replaceAll("[\"\\\\]", "");
 		String disposition = download != null ? "attachment" : "inline";
 		return ResponseEntity.ok()
 			.header(HttpHeaders.CONTENT_TYPE, file.mime())
-			.header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.content().length))
+			.header(HttpHeaders.CONTENT_LENGTH, String.valueOf(file.size()))
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 				disposition + "; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodeName(name))
 			.header("X-Content-Type-Options", "nosniff")
 			// Inline files open in the API's own origin: sandbox and no sub-resources keep a crafted PDF or image inert.
 			.header("Content-Security-Policy", "sandbox; default-src 'none'")
 			.header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
-			.body(file.content());
+			.body(new InputStreamResource(file.content()));
 	}
 
 	/** A malformed escape leaves the file with the default name. */

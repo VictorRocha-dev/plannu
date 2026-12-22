@@ -38,9 +38,10 @@ public interface PaymentGateway {
 	/**
 	 * @param cycle MONTHLY or YEARLY
 	 * @param nextDueDate the first charge
+	 * @param successUrl where the payment page sends the person after paying; null for none
 	 */
 	record SubscriptionInput(String customerId, long valueCents, String cycle, LocalDate nextDueDate, String description,
-			String externalReference) {
+			String externalReference, String successUrl) {
 	}
 
 	/**

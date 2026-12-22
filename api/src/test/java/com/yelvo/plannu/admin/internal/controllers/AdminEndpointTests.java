@@ -20,6 +20,9 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpMethod;
@@ -33,6 +36,7 @@ import tools.jackson.databind.JsonNode;
  * The admin panel over HTTP. Deny by default: without the realm role plannu-admin every route under /admin is 403, and that is
  * proved by walking every mapped admin endpoint rather than the three that exist today.
  */
+@ExtendWith(OutputCaptureExtension.class)
 class AdminEndpointTests extends BillingTestBase {
 
 	@Autowired
@@ -80,23 +84,26 @@ class AdminEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void theSummaryCountsStatusesRevenueTrialsAndNewAccounts() throws Exception {
+	void theSummaryCountsStatusesRevenuePeriodsEndingAndNewAccounts() throws Exception {
 		ApiTestSupport before = admin();
 		JsonNode start = json.readTree(before.call(HttpMethod.GET, "/admin/subscriptions/summary").andReturn().getResponse().getContentAsString());
 		ApiTestSupport payer = user();
-		user();
+		// Someone who signed up and has not subscribed.
+		user().call(HttpMethod.GET, "/me").andExpect(status().isOk());
 		payer.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", CPF)).andExpect(status().isOk());
 		String subscription = subscriptionOf(payer).asaasSubscriptionId();
 		event(uid(), "PAYMENT_CONFIRMED", subscription, 1990L, LocalDate.now(ZoneOffset.ofHours(-3)).toString()).andExpect(status().isOk());
+		// Renews in three days; the other paid account of the test run is far from it.
+		change(payer, s -> s.withPeriodEnd(LocalDate.now(ZoneOffset.ofHours(-3)).plusDays(3)));
 
-		JsonNode now = json.readTree(admin().call(HttpMethod.GET, "/admin/subscriptions/summary").andExpect(status().isOk())
+		JsonNode now = json.readTree(before.call(HttpMethod.GET, "/admin/subscriptions/summary").andExpect(status().isOk())
 			.andReturn().getResponse().getContentAsString());
 
 		assertThat(now.at("/byStatus")).hasSize(SubscriptionStatus.values().length);
 		assertThat(count(now, "ACTIVE") - count(start, "ACTIVE")).isEqualTo(1);
-		assertThat(count(now, "TRIALING") - count(start, "TRIALING")).isEqualTo(1);
+		assertThat(count(now, "NONE") - count(start, "NONE")).isEqualTo(1);
 		assertThat(now.at("/expectedMonthlyRevenueCents").asLong() - start.at("/expectedMonthlyRevenueCents").asLong()).isEqualTo(1990);
-		assertThat(now.at("/trialsEndingInSevenDays").asLong() - start.at("/trialsEndingInSevenDays").asLong()).isEqualTo(1);
+		assertThat(now.at("/periodsEndingInSevenDays").asLong() - start.at("/periodsEndingInSevenDays").asLong()).isEqualTo(1);
 		JsonNode days = now.at("/newAccounts");
 		LocalDate today = LocalDate.now(ZoneOffset.ofHours(-3));
 		assertThat(days).hasSize(30);
@@ -137,13 +144,14 @@ class AdminEndpointTests extends BillingTestBase {
 				busy = api;
 			}
 		}
+		// A new account cannot write until it pays: this one has.
+		change(busy, s -> s.withStatus(SubscriptionStatus.ACTIVE).withPlan(com.yelvo.plannu.billing.Plan.MONTHLY).withPeriodEnd(LocalDate.parse("2030-05-10")));
 		String accountId = busy.create("/accounts", Map.of("name", "Secret account name"));
 		for (int i = 0; i < 2; i++) {
 			Map<String, Object> body = new HashMap<>(Map.of("kind", "EXPENSE", "description", "SECRET-DESCRIPTION-" + i, "amountCents", 987654321L,
 				"date", "2026-12-01", "paid", true, "accountId", accountId));
 			busy.call(HttpMethod.POST, "/transactions", body).andExpect(status().isCreated());
 		}
-		change(busy, s -> s.withStatus(SubscriptionStatus.ACTIVE).withPlan(com.yelvo.plannu.billing.Plan.MONTHLY).withPeriodEnd(LocalDate.parse("2030-05-10")));
 
 		JsonNode asc = json.readTree(page("?search=" + q(tag) + "&sort=email&order=ASC"));
 		assertThat(asc.at("/total").asLong()).isEqualTo(3);
@@ -167,7 +175,7 @@ class AdminEndpointTests extends BillingTestBase {
 		assertThat(first.at("/endsAt").asString()).startsWith("2030-05-11T02:59:59");
 		assertThat(first.at("/lastSeenAt").isNull()).isFalse();
 		assertThat(byUse.at("/items/1/transactions").asLong()).isZero();
-		assertThat(byUse.at("/items/1/status").asString()).isEqualTo("TRIALING");
+		assertThat(byUse.at("/items/1/status").asString()).isEqualTo("NONE");
 
 		// Never an amount, a balance, a description or a name of something of the person.
 		String everything = page("?search=" + q(tag));
@@ -197,6 +205,8 @@ class AdminEndpointTests extends BillingTestBase {
 	void attachmentBytesAreCounted() throws Exception {
 		String email = "adm" + UUID.randomUUID().toString().replace("-", "").substring(0, 12) + "@example.com";
 		ApiTestSupport api = new ApiTestSupport(mvc, json, email);
+		api.call(HttpMethod.GET, "/me").andExpect(status().isOk());
+		change(api, s -> s.withStatus(SubscriptionStatus.ACTIVE).withPlan(com.yelvo.plannu.billing.Plan.MONTHLY).withPeriodEnd(LocalDate.parse("2030-05-10")));
 		String accountId = api.create("/accounts", Map.of("name", "A"));
 		String transaction = api.read(api.call(HttpMethod.POST, "/transactions", Map.of("kind", "EXPENSE", "description", "d", "amountCents", 100,
 			"date", "2026-12-01", "paid", true, "accountId", accountId)), "/0/id");
@@ -208,6 +218,36 @@ class AdminEndpointTests extends BillingTestBase {
 		String body = page("?search=" + q(email));
 		assertThat(json.readTree(body).at("/items/0/attachmentBytes").asLong()).isEqualTo(pdf.length);
 		assertThat(body).doesNotContain("secret-file-name");
+	}
+
+	@Test
+	void theAdminRoleOnlyCountsInATokenIssuedToTheWebClient() throws Exception {
+		for (String client : new String[] { "plannu-mobile", "plannu-mcp", "something-else" }) {
+			ApiTestSupport api = ApiTestSupport.adminOfClient(mvc, json, client);
+			api.call(HttpMethod.GET, "/admin/users").andExpect(status().isForbidden());
+			api.call(HttpMethod.GET, "/admin/server").andExpect(status().isForbidden());
+			// The rest of the API still works for that token: only /admin is closed to it.
+			api.call(HttpMethod.GET, "/me").andExpect(status().isOk());
+		}
+		admin().call(HttpMethod.GET, "/admin/users").andExpect(status().isOk());
+	}
+
+	@Test
+	void anHugePageNumberDoesNotOverflow() throws Exception {
+		admin().call(HttpMethod.GET, "/admin/users?page=2147483647&size=100").andExpect(status().isOk())
+			.andExpect(jsonPath("$.items.length()").value(0));
+		admin().call(HttpMethod.GET, "/admin/users?page=-5&size=0").andExpect(status().isOk()).andExpect(jsonPath("$.page").value(0))
+			.andExpect(jsonPath("$.size").value(1));
+	}
+
+	@Test
+	void readingTheUserListLeavesOneAuditLineWithoutWhatWasSearched(CapturedOutput output) throws Exception {
+		ApiTestSupport admin = admin();
+
+		admin.call(HttpMethod.GET, "/admin/users?search=secret.person%40example.com").andExpect(status().isOk());
+
+		assertThat(output.getAll()).contains("Admin user-").contains("read the user list").doesNotContain("secret.person");
+		assertThat(output.getAll().split("read the user list", -1).length - 1).isEqualTo(1);
 	}
 
 	@Test

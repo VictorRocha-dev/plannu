@@ -9,6 +9,7 @@ import com.yelvo.plannu.agenda.internal.entities.AppointmentDoneId;
 import com.yelvo.plannu.agenda.internal.repositories.AppointmentDoneRepository;
 import com.yelvo.plannu.agenda.internal.repositories.AppointmentRepository;
 import com.yelvo.plannu.agenda.internal.rules.Occurrences;
+import com.yelvo.plannu.shared.time.PlausibleDates;
 import com.yelvo.plannu.shared.web.ProblemException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -43,6 +44,8 @@ public class AppointmentService {
 	/** The occurrences between two dates (both included) by day and time, with their done marks. */
 	@Transactional(readOnly = true)
 	public List<OccurrenceResponse> list(LocalDate from, LocalDate to) {
+		checkDate(from);
+		checkDate(to);
 		if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_DAYS) {
 			throw ProblemException.invalid("to", "Escolha um período de até dois anos.");
 		}
@@ -62,12 +65,14 @@ public class AppointmentService {
 	}
 
 	public AppointmentResponse create(AppointmentRequest in) {
+		checkDate(in.date());
 		return AppointmentResponse.from(appointments.save(new Appointment(in.title().trim(), blankToNull(in.location()),
 			in.date(), in.time(), in.repeat())));
 	}
 
 	/** Updates the whole series. */
 	public AppointmentResponse update(UUID id, AppointmentRequest in) {
+		checkDate(in.date());
 		Appointment appointment = find(id);
 		LocalDate beforeDate = appointment.date;
 		AppointmentRepeat beforeRepeat = appointment.repeatKind;
@@ -84,6 +89,7 @@ public class AppointmentService {
 
 	/** Marks one occurrence as done or pending again; the other dates of the series stay as they are. */
 	public void setDone(UUID id, LocalDate date, boolean isDone) {
+		checkDate(date);
 		Appointment appointment = find(id);
 		if (!Occurrences.occursOn(appointment.date, appointment.repeatKind, date)) {
 			throw ProblemException.invalid("date", "Este compromisso não acontece nessa data.");
@@ -114,6 +120,12 @@ public class AppointmentService {
 			if (!Occurrences.occursOn(after.date(), after.repeat(), date)) {
 				done.unmark(appointment.id, date);
 			}
+		}
+	}
+
+	private static void checkDate(LocalDate date) {
+		if (!PlausibleDates.accepts(date)) {
+			throw ProblemException.invalid("date", "Data inválida.");
 		}
 	}
 

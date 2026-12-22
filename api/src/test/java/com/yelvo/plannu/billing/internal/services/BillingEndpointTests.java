@@ -6,7 +6,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.yelvo.plannu.ApiTestSupport;
-import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.BillingTestBase;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
@@ -31,27 +30,33 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void aNewAccountHasASevenDayTrialAndOnePlanOnOffer() throws Exception {
+	void aNewAccountHasNoSubscriptionAndOnePlanOnOffer() throws Exception {
 		ApiTestSupport api = user();
 
 		api.call(HttpMethod.GET, "/billing").andExpect(status().isOk())
-			.andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.status").value("TRIALING"))
-			.andExpect(jsonPath("$.access").value("FULL")).andExpect(jsonPath("$.trialDaysLeft").value(Plan.TRIAL_DAYS))
+			.andExpect(jsonPath("$.enabled").value(true)).andExpect(jsonPath("$.status").value("NONE"))
+			.andExpect(jsonPath("$.access").value("READ_ONLY")).andExpect(jsonPath("$.trialDaysLeft").doesNotExist())
+			.andExpect(jsonPath("$.trialEndsOn").doesNotExist()).andExpect(jsonPath("$.awaitingPayment").value(false))
 			.andExpect(jsonPath("$.hasCustomer").value(false)).andExpect(jsonPath("$.canCancel").value(false))
 			.andExpect(jsonPath("$.nextCharge").doesNotExist()).andExpect(jsonPath("$.periodEndsOn").doesNotExist())
 			.andExpect(jsonPath("$.plans.length()").value(1)).andExpect(jsonPath("$.plans[0].id").value("MONTHLY"))
 			.andExpect(jsonPath("$.plans[0].chargeCents").value(1990)).andExpect(jsonPath("$.plans[0].monthlyCents").value(1990));
+		// No free period: the first write is refused until the account pays.
+		api.call(HttpMethod.POST, "/accounts", Map.of("name", "Carteira")).andExpect(status().isPaymentRequired())
+			.andExpect(jsonPath("$.code").value("subscription_required"));
+		// Reading and exporting stay open.
+		api.call(HttpMethod.GET, "/accounts").andExpect(status().isOk());
 	}
 
 	@Test
 	void theSubscriptionBelongsToThePersonalWorkspaceWhateverWorkspaceTheRequestNames() throws Exception {
 		ApiTestSupport api = user();
 		api.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/billing").header("X-Workspace-Id", api.workspaceId()))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("TRIALING"));
+			.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("NONE"));
 	}
 
 	@Test
-	void subscribingCreatesTheCustomerAndASubscriptionDueWhenTheTrialEnds() throws Exception {
+	void subscribingCreatesTheCustomerAndASubscriptionDueTodayThatReturnsToTheSuccessPage() throws Exception {
 		ApiTestSupport api = user();
 
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk())
@@ -65,15 +70,73 @@ class BillingEndpointTests extends BillingTestBase {
 		assertThat(asaas.subscriptionsAsked).singleElement().satisfies(s -> {
 			assertThat(s.valueCents()).isEqualTo(1990);
 			assertThat(s.cycle()).isEqualTo("MONTHLY");
-			assertThat(s.nextDueDate()).isEqualTo(row.trialEndsAt().atOffset(ZoneOffset.ofHours(-3)).toLocalDate());
+			assertThat(s.nextDueDate()).isEqualTo(LocalDate.now(ZoneOffset.ofHours(-3)));
 			assertThat(s.description()).isEqualTo("Plannu mensal");
+			assertThat(s.successUrl()).isEqualTo("http://localhost:5175/assinatura/sucesso");
 		});
 		// Only Asaas ids are kept: the CPF is nowhere in the row.
 		assertThat(row.toString()).doesNotContain("52998224725").doesNotContain("529.982");
-		assertThat(row.status()).isEqualTo(SubscriptionStatus.TRIALING);
+		assertThat(row.status()).isEqualTo(SubscriptionStatus.NONE);
+		assertThat(row.chargeCents()).isEqualTo(1990);
 		assertThat(row.asaasSubscriptionId()).isNotNull();
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.hasCustomer").value(true)).andExpect(jsonPath("$.canCancel").value(true))
-			.andExpect(jsonPath("$.nextCharge.cents").value(1990)).andExpect(jsonPath("$.plan").value("MONTHLY"));
+			.andExpect(jsonPath("$.awaitingPayment").value(true)).andExpect(jsonPath("$.access").value("READ_ONLY"))
+			.andExpect(jsonPath("$.plan").value("MONTHLY"));
+	}
+
+	@Test
+	void theBillingScreenAsksAsaasWhetherTheChargeWasPaidButNotMoreOftenThanTheInterval() throws Exception {
+		ApiTestSupport api = user();
+		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk());
+		asaas.calls.clear();
+
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
+
+		// Three screens, one question to Asaas (and none for an account that has nothing to wait for).
+		assertThat(asaas.calls).containsExactly("listSubscriptionPayments");
+		asaas.calls.clear();
+		user().call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
+		assertThat(asaas.calls).isEmpty();
+	}
+
+	@Test
+	void whenAsaasRefusesTheReturnLinkTheSubscriptionIsMadeWithoutIt() throws Exception {
+		ApiTestSupport api = user();
+		asaas.refuseReturnLink = true;
+
+		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk())
+			.andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.startsWith("https://sandbox.asaas.com/i/sub_")));
+
+		assertThat(asaas.subscriptionsAsked).singleElement().satisfies(s -> assertThat(s.successUrl()).isNull());
+	}
+
+	@Test
+	void aSubscriptionThatAsaasForgotIsReplacedAndTheOldOneIsRemovedWhenPossible() throws Exception {
+		ApiTestSupport api = user();
+		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk());
+		String first = subscriptionOf(api).asaasSubscriptionId();
+		asaas.cycles.clear();
+		// Removing the old one fails: the new subscription is made anyway.
+		asaas.cancelNotFound = true;
+
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isOk());
+
+		assertThat(subscriptionOf(api).asaasSubscriptionId()).isNotEqualTo(first);
+		assertThat(asaas.calls).contains("cancelSubscription:" + first);
+		assertThat(asaas.subscriptionsAsked).hasSize(2);
+	}
+
+	@Test
+	void anAsaasFailureWhileCreatingTheSubscriptionIsNotRetriedWithoutTheReturnLink() throws Exception {
+		ApiTestSupport api = user();
+		change(api, s -> s.withCustomer("cus_known"));
+		asaas.failure = new AsaasException(AsaasException.Kind.TIMEOUT, "slow");
+
+		api.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY")).andExpect(status().isServiceUnavailable());
+
+		assertThat(asaas.calls).containsExactly("createSubscription");
 	}
 
 	@Test
@@ -119,7 +182,7 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void aPersonWhoStoppedBeingOnTheTrialStartsTheChargeToday() throws Exception {
+	void aLapsedPersonStartsTheChargeToday() throws Exception {
 		ApiTestSupport api = user();
 		change(api, s -> s.withStatus(SubscriptionStatus.EXPIRED));
 
@@ -153,13 +216,13 @@ class BillingEndpointTests extends BillingTestBase {
 	}
 
 	@Test
-	void cancelingKeepsTheTrialAndUnlinksTheSubscription() throws Exception {
+	void cancelingBeforePayingLeavesReadOnlyAndUnlinksTheSubscription() throws Exception {
 		ApiTestSupport api = user();
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isOk());
 		String subscription = subscriptionOf(api).asaasSubscriptionId();
 
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isOk())
-			.andExpect(jsonPath("$.status").value("CANCELED")).andExpect(jsonPath("$.access").value("FULL"))
+			.andExpect(jsonPath("$.status").value("CANCELED")).andExpect(jsonPath("$.access").value("READ_ONLY"))
 			.andExpect(jsonPath("$.canCancel").value(false));
 
 		assertThat(asaas.calls).contains("cancelSubscription:" + subscription);
@@ -184,7 +247,7 @@ class BillingEndpointTests extends BillingTestBase {
 		asaas.failure = new AsaasException(AsaasException.Kind.NETWORK, "down");
 
 		api.call(HttpMethod.POST, "/billing/cancel").andExpect(status().isServiceUnavailable());
-		assertThat(subscriptionOf(api).status()).isEqualTo(SubscriptionStatus.TRIALING);
+		assertThat(subscriptionOf(api).status()).isEqualTo(SubscriptionStatus.NONE);
 	}
 
 	@Test

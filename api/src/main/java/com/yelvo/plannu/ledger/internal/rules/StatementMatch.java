@@ -33,6 +33,12 @@ public final class StatementMatch {
 	public record Categorized(String description, long amountCents, UUID categoryId) {
 	}
 
+	/**
+	 * How many candidates of the same amount, inside the window of days, one row is compared with. A person has a handful;
+	 * thousands of equal amounts on the same days is what makes rows times transactions a minute of work.
+	 */
+	static final int MAX_COMPARISONS_PER_ROW = 500;
+
 	private StatementMatch() {
 	}
 
@@ -63,19 +69,39 @@ public final class StatementMatch {
 			used.add(hit.id());
 			out.add(new Duplicate(Reason.KEY, hit.id()));
 		}
+		// Only an existing transaction of the same amount can be the same row: they are laid out by amount (in the order they
+		// came), and each description is read once, the first time it is compared.
+		Map<Long, List<Integer>> byAmount = new HashMap<>();
+		for (int j = 0; j < existing.size(); j++) {
+			byAmount.computeIfAbsent(existing.get(j).amountCents(), k -> new ArrayList<>()).add(j);
+		}
+		Map<Integer, StatementText.Described> existingWords = new HashMap<>();
 		for (int i = 0; i < rows.size(); i++) {
 			if (out.get(i) != null) {
 				continue;
 			}
 			Statements.Row r = rows.get(i);
+			StatementText.Described rowWords = null;
 			Existing best = null;
 			long bestGap = 0;
-			for (Existing t : existing) {
-				if (used.contains(t.id()) || t.amountCents() != r.amountCents()) {
+			int compared = 0;
+			for (int j : byAmount.getOrDefault(r.amountCents(), List.of())) {
+				Existing t = existing.get(j);
+				if (used.contains(t.id())) {
 					continue;
 				}
 				long gap = Math.min(daysApart(t.date(), r.date()), daysApart(t.purchaseDate(), r.date()));
-				if (gap > days || !StatementText.similarDescriptions(t.description(), r.description())) {
+				if (gap > days) {
+					continue;
+				}
+				if (++compared > MAX_COMPARISONS_PER_ROW) {
+					break;
+				}
+				if (rowWords == null) {
+					rowWords = StatementText.describe(r.description());
+				}
+				StatementText.Described theirs = existingWords.computeIfAbsent(j, k -> StatementText.describe(t.description()));
+				if (!StatementText.similarDescriptions(theirs, rowWords)) {
 					continue;
 				}
 				if (best == null || gap < bestGap) {

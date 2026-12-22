@@ -3,6 +3,7 @@ package com.yelvo.plannu.billing.internal.services;
 import com.yelvo.plannu.billing.Plan;
 import com.yelvo.plannu.billing.PlanPrices;
 import com.yelvo.plannu.billing.SubscriptionStatus;
+import com.yelvo.plannu.billing.internal.config.BillingProperties;
 import com.yelvo.plannu.billing.internal.dto.BillingResponse;
 import com.yelvo.plannu.billing.internal.dto.CheckoutResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
@@ -37,10 +38,12 @@ public class CheckoutService {
 	private final SubscriptionService subscriptions;
 	private final PaymentGateway gateway;
 	private final PlanPrices prices;
-	/** Real time, not the Clock bean of the app: a test that moves "today" far ahead must not make every trial expire. */
+	private final BillingProperties properties;
+	/** Real time, not the Clock bean of the app: a test that moves "today" far ahead must not make every subscription lapse. */
 	private final Clock clock = Clock.system(BillingDates.BRASILIA);
 
-	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices) {
+	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices, BillingProperties properties) {
+		this.properties = properties;
 		this.subscriptions = subscriptions;
 		this.gateway = gateway;
 		this.prices = prices;
@@ -48,8 +51,8 @@ public class CheckoutService {
 
 	/**
 	 * Makes sure there is an Asaas customer (the CPF is needed only the first time), reuses the open charge of the same plan
-	 * or creates the subscription, and answers the Asaas invoice URL. The first charge is due when the trial (or the paid
-	 * period) ends, so subscribing early loses no day.
+	 * or creates the subscription, and answers the Asaas invoice URL. The first charge is due today, or when the paid
+	 * period of a canceled subscription ends, so subscribing early loses no day.
 	 */
 	public CheckoutResponse subscribe(UserRef user, Plan plan, String cpf) {
 		requireEnabled();
@@ -76,14 +79,14 @@ public class CheckoutService {
 			}
 
 			LocalDate today = LocalDate.now(clock);
-			LocalDate trialEnd = row.status() == SubscriptionStatus.TRIALING ? BillingDates.dayOf(row.trialEndsAt()) : null;
 			LocalDate paidEnd = row.status() == SubscriptionStatus.CANCELED ? row.currentPeriodEnd() : null;
-			LocalDate startsOn = BillingDates.laterDay(today, BillingDates.laterDay(trialEnd, paidEnd));
-			PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput(customer,
-				prices.chargeCents(plan), plan.name(), startsOn, "Plannu " + plan.label().toLowerCase(), user.id().toString()));
+			LocalDate startsOn = BillingDates.laterDay(today, paidEnd);
+			PaymentGateway.GatewaySubscription created = createSubscription(new PaymentGateway.SubscriptionInput(customer,
+				prices.chargeCents(plan), plan.name(), startsOn, "Plannu " + plan.label().toLowerCase(), user.id().toString(),
+				successUrl()));
 			// The new id is stored before the old subscription goes (the old id stays in the history table, so a refund
 			// of it still reaches this account).
-			subscriptions.update(user, s -> s.withAsaasSubscription(created.id()).withPlan(plan));
+			subscriptions.update(user, s -> s.withAsaasSubscription(created.id()).withPlan(plan).withChargeCents(prices.chargeCents(plan)));
 			if (previous != null && !previous.equals(created.id())) {
 				try {
 					gateway.cancelSubscription(previous);
@@ -145,6 +148,30 @@ public class CheckoutService {
 		catch (AsaasException e) {
 			log.warn("Billing history unavailable: {} {}", e.kind(), e.status());
 			return new PaymentHistoryResponse(false, List.of());
+		}
+	}
+
+	/** The page Asaas sends the person back to after paying; null when the web address is not configured. */
+	private String successUrl() {
+		String web = properties.webUrl();
+		return web == null || web.isBlank() ? null : web.strip().replaceAll("/+$", "") + "/assinatura/sucesso";
+	}
+
+	/**
+	 * Asaas only accepts a return link on the domain registered in the account (a local address is refused with 400): the
+	 * subscription is then made without it, and the screen finds out about the payment by asking (see SubscriptionService).
+	 */
+	private PaymentGateway.GatewaySubscription createSubscription(PaymentGateway.SubscriptionInput input) {
+		try {
+			return gateway.createSubscription(input);
+		}
+		catch (AsaasException e) {
+			if (input.successUrl() == null || e.kind() != AsaasException.Kind.HTTP || e.status() != 400) {
+				throw e;
+			}
+			log.warn("Billing: Asaas refused the return link; subscribing without it");
+			return gateway.createSubscription(new PaymentGateway.SubscriptionInput(input.customerId(), input.valueCents(), input.cycle(),
+				input.nextDueDate(), input.description(), input.externalReference(), null));
 		}
 	}
 

@@ -12,7 +12,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.context.TestPropertySource;
 
 /**
- * A server you host yourself ({@code plannu.billing.enabled=false}): no trial, no charge and no blocking.
+ * A server you host yourself ({@code plannu.billing.enabled=false}): no charge and no blocking.
  */
 @TestPropertySource(properties = "plannu.billing.enabled=false")
 class BillingDisabledTests extends BillingTestBase {

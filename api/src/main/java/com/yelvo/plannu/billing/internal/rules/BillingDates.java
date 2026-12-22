@@ -3,7 +3,6 @@ package com.yelvo.plannu.billing.internal.rules;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
-import java.time.temporal.ChronoUnit;
 
 /**
  * Billing dates. A plain date is a whole day in Brasília (UTC-3, no daylight saving time since 2019): it lasts until
@@ -40,12 +39,6 @@ public final class BillingDates {
 			return a == null ? b : a;
 		}
 		return a.isAfter(b) ? a : b;
-	}
-
-	/** Whole days from now until the end, rounded up (a trial ending in 3 hours has 1 day left); 0 once past. */
-	public static int daysLeft(Instant end, Instant now) {
-		long millis = Math.max(0, ChronoUnit.MILLIS.between(now, end));
-		return (int) Math.ceil(millis / (double) ChronoUnit.DAYS.getDuration().toMillis());
 	}
 
 }

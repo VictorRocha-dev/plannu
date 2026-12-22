@@ -8,6 +8,6 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "An account opened for investments, out of the Saldo Geral.")
 public record NewInvestmentAccountRequest(
 	@NotNull(message = ValidationMessages.INVALID_INPUT) @Size(max = 200, message = ValidationMessages.INVALID_INPUT) String name,
-	@Size(max = 120, message = ValidationMessages.INVALID_INPUT) String institution,
-	@Size(max = 32, message = ValidationMessages.INVALID_INPUT) String color) {
+	@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 120, message = ValidationMessages.INVALID_INPUT) String institution,
+	@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 32, message = ValidationMessages.INVALID_INPUT) String color) {
 }

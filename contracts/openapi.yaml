@@ -2521,8 +2521,7 @@ paths:
       tags:
       - Billing
       summary: Cancel the subscription
-      description: No new charges. The paid period (or the trial) stays usable until
-        its end.
+      description: No new charges. The paid period stays usable until its end.
       operationId: cancelBilling
       parameters:
       - name: X-Workspace-Id
@@ -4560,8 +4559,8 @@ paths:
       tags:
       - Admin
       summary: Subscriptions at a glance
-      description: "Accounts per status, the expected monthly revenue, trials ending\
-        \ in 7 days and new accounts per day. Needs the realm role plannu-admin."
+      description: "Accounts per status, the expected monthly revenue, paid periods\
+        \ ending in 7 days and new accounts per day. Needs the realm role plannu-admin."
       operationId: summaryAdminSubscription
       parameters:
       - name: X-Workspace-Id
@@ -6695,7 +6694,7 @@ components:
           - string
           - "null"
           enum:
-          - TRIALING
+          - NONE
           - ACTIVE
           - PAST_DUE
           - CANCELED
@@ -6713,17 +6712,6 @@ components:
           enum:
           - MONTHLY
           - YEARLY
-        trialEndsOn:
-          type:
-          - string
-          - "null"
-          format: date
-          description: Brasília day the trial ends
-        trialDaysLeft:
-          type:
-          - integer
-          - "null"
-          format: int32
         periodEndsOn:
           type:
           - string
@@ -6740,6 +6728,11 @@ components:
           description: The CPF was already given (an Asaas customer exists)
         canCancel:
           type: boolean
+        awaitingPayment:
+          type: boolean
+          description: "A subscription was made and its first payment has not been\
+            \ seen yet: show the waiting state; the answer is refreshed from Asaas,\
+            \ so polling this endpoint every few seconds is enough"
         plans:
           type: array
           description: "The plans that can be subscribed to, with their prices"
@@ -6747,6 +6740,7 @@ components:
             $ref: "#/components/schemas/PlanOption"
       required:
       - access
+      - awaitingPayment
       - canCancel
       - enabled
       - hasCustomer
@@ -6755,8 +6749,6 @@ components:
       - plan
       - plans
       - status
-      - trialDaysLeft
-      - trialEndsOn
     NextCharge:
       type: object
       properties:
@@ -7868,7 +7860,7 @@ components:
         status:
           type: string
           enum:
-          - TRIALING
+          - NONE
           - ACTIVE
           - PAST_DUE
           - CANCELED
@@ -8789,7 +8781,7 @@ components:
           - string
           - "null"
           enum:
-          - TRIALING
+          - NONE
           - ACTIVE
           - PAST_DUE
           - CANCELED
@@ -8800,7 +8792,7 @@ components:
           - string
           - "null"
           format: date-time
-          description: When the trial or the paid period ends
+          description: When the paid period ends
         transactions:
           type: integer
           format: int64
@@ -9107,10 +9099,11 @@ components:
           format: int64
           description: "What the ACTIVE accounts pay per month, in cents (a yearly\
             \ plan counts as a twelfth)"
-        trialsEndingInSevenDays:
+        periodsEndingInSevenDays:
           type: integer
           format: int64
-          description: Trials that end in the next 7 days
+          description: "Paid accounts whose period ends in the next 7 days (a renewal\
+            \ due, or a canceled account about to lose access)"
         newAccounts:
           type: array
           description: "New accounts per Brasília day, the last 30 days ending today,\
@@ -9121,7 +9114,7 @@ components:
       - byStatus
       - expectedMonthlyRevenueCents
       - newAccounts
-      - trialsEndingInSevenDays
+      - periodsEndingInSevenDays
     Favorite:
       type: object
       properties:

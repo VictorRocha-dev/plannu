@@ -60,7 +60,7 @@ class BillingController {
 
 	@PostMapping("/cancel")
 	@Operation(summary = "Cancel the subscription",
-		description = "No new charges. The paid period (or the trial) stays usable until its end.")
+		description = "No new charges. The paid period stays usable until its end.")
 	@ApiResponse(responseCode = "409", description = "There is nothing to cancel, or billing is off on this server",
 		content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "503", description = "Asaas did not answer",

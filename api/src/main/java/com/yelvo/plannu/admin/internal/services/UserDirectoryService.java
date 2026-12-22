@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 public class UserDirectoryService {
 
 	static final int MAX_PAGE_SIZE = 100;
+	/** Keeps page * size far from int overflow: a million pages of 100 is already past any real list. */
+	static final int MAX_PAGE = 1_000_000;
 
 	private final AdminRepository admin;
 
@@ -27,7 +29,7 @@ public class UserDirectoryService {
 	/** Page numbers start at 0; an out of range page or size is brought into range. */
 	public AdminUserPage list(String search, UserSort sort, SortOrder order, int page, int size) {
 		int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
-		int safePage = Math.max(page, 0);
+		int safePage = Math.min(Math.max(page, 0), MAX_PAGE);
 		String query = search == null ? "" : search.strip();
 		List<AdminRepository.UserRow> rows = admin.users(query, sort.name(), order == SortOrder.DESC,
 			safeSize, safePage * safeSize);

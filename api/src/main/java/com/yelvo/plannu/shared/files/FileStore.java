@@ -1,6 +1,7 @@
 package com.yelvo.plannu.shared.files;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.Optional;
 
 /**
@@ -14,6 +15,9 @@ public interface FileStore {
 
 	/** @return the content, or empty when there is no file under the key */
 	Optional<byte[]> get(String key) throws IOException;
+
+	/** The content to read as it is sent, without holding the whole file in memory; the caller closes it. Empty when there is no file under the key. */
+	Optional<InputStream> open(String key) throws IOException;
 
 	/** Removes the file; a key without file is not an error. */
 	void delete(String key) throws IOException;

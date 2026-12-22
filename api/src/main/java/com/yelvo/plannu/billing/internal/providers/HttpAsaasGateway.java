@@ -1,7 +1,6 @@
 package com.yelvo.plannu.billing.internal.providers;
 
 import com.yelvo.plannu.billing.internal.providers.AsaasException.Kind;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.net.SocketTimeoutException;
 import java.net.http.HttpClient;
@@ -100,6 +99,9 @@ public class HttpAsaasGateway implements PaymentGateway {
 		body.put("nextDueDate", input.nextDueDate().toString());
 		body.put("description", input.description());
 		body.put("externalReference", input.externalReference());
+		if (input.successUrl() != null) {
+			body.put("callback", Map.of("successUrl", input.successUrl(), "autoRedirect", true));
+		}
 		return subscription(call(HttpMethod.POST, "/subscriptions", body));
 	}
 

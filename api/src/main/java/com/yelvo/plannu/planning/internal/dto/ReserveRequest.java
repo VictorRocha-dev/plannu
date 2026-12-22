@@ -43,9 +43,9 @@ public record ReserveRequest(
 	@NotNull(message = ValidationMessages.INVALID_INPUT)
 	@Min(value = -Cents.MAX, message = ValidationMessages.INVALID_INPUT)
 	@Max(value = Cents.MAX, message = ValidationMessages.INVALID_INPUT) Long monthlyCents,
-	@Schema(description = "YYYY-MM to reach the target, for plan mode DATE.", nullable = true, example = "2027-12")
+	@Schema(description = "YYYY-MM to reach the target, for plan mode DATE.", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED, example = "2027-12")
 	@Pattern(regexp = "^[0-9]{4}-[0-9]{2}$", message = ValidationMessages.INVALID_INPUT) String targetMonth,
-	@Schema(description = "Custom steps in cents (at most 30); null = generated from the target.", nullable = true)
+	@Schema(description = "Custom steps in cents (at most 30); null = generated from the target.", nullable = true, requiredMode = Schema.RequiredMode.NOT_REQUIRED)
 	@Size(max = 60, message = ValidationMessages.INVALID_INPUT)
 	List<@NotNull(message = ValidationMessages.INVALID_INPUT) @Min(value = -Cents.MAX, message = ValidationMessages.INVALID_INPUT)
 		@Max(value = Cents.MAX, message = ValidationMessages.INVALID_INPUT) Long> milestones) {

@@ -72,27 +72,42 @@ public final class WebhookRules {
 		"PAYMENT_RECEIVED_IN_CASH_UNDONE");
 
 	/**
+	 * Whether the event can be trusted to be about this account's subscription: the customer, when both sides say one, and
+	 * for the current subscription the amount of a payment against what Asaas was asked to charge.
+	 */
+	public static boolean consistent(Subscription row, AsaasEvent event, boolean current) {
+		if (event.customerId() != null && row.asaasCustomerId() != null && !event.customerId().equals(row.asaasCustomerId())) {
+			return false;
+		}
+		boolean payment = "PAYMENT_CONFIRMED".equals(event.type()) || "PAYMENT_RECEIVED".equals(event.type());
+		return !(payment && current && event.paymentCents() != null && row.chargeCents() != null
+				&& !event.paymentCents().equals(row.chargeCents()));
+	}
+
+	/**
 	 * The subscription after the event, or empty when the event changes nothing.
 	 *
 	 * @param current whether the event is about the subscription the account holds now. An older one (replaced, or canceled)
-	 *        can still be refunded or charged back, and that always takes the access back; a payment of it only extends the
+	 *        can still be refunded or charged back, and that takes the paid access back; a payment of it only extends the
 	 *        paid period and never reactivates the account; anything else about it is ignored, so its late events cannot
 	 *        undo what the current one did.
 	 */
 	public static Optional<Subscription> transition(Subscription row, AsaasEvent event, LocalDate today, boolean current,
 			PlanPrices prices) {
 		if (REVOKING.contains(event.type())) {
-			// The paid access ends today; whatever is left of the trial stays.
+			// Only the payment that defines the period in force takes it away: the refund of an old month, or of an old
+			// subscription, must not erase what a later payment paid for. Without a due date it stays conservative.
+			if (!definesCurrentPeriod(row, event, prices)) {
+				return Optional.empty();
+			}
+			// The paid access ends today.
 			return Optional.of(row.withStatus(SubscriptionStatus.CANCELED).withPeriodEnd(today));
 		}
 		return switch (event.type()) {
 			case "PAYMENT_CONFIRMED", "PAYMENT_RECEIVED" -> {
-				Plan plan = event.paymentCents() == null ? null : prices.ofCharge(event.paymentCents()).orElse(null);
-				if (plan == null) {
-					plan = row.plan() != null ? row.plan() : Plan.MONTHLY;
-				}
-				// The period starts on the due date (the trial end when the user subscribed during the trial), so the access
-				// follows Asaas' cycle even when the charge is paid early or late. It never moves back.
+				Plan plan = planOf(row, event, prices);
+				// The period starts on the due date, so the access follows Asaas' cycle even when the charge is paid early or
+				// late. It never moves back.
 				LocalDate periodEnd = BillingDates.laterDay(row.currentPeriodEnd(),
 					(event.dueDate() != null ? event.dueDate() : today).plusMonths(plan.months()));
 				if (!current) {
@@ -119,6 +134,22 @@ public final class WebhookRules {
 					? Optional.empty() : Optional.of(row.withStatus(SubscriptionStatus.CANCELED));
 			default -> Optional.empty();
 		};
+	}
+
+	private static Plan planOf(Subscription row, AsaasEvent event, PlanPrices prices) {
+		Plan plan = event.paymentCents() == null ? null : prices.ofCharge(event.paymentCents()).orElse(null);
+		if (plan == null) {
+			plan = row.plan() != null ? row.plan() : Plan.MONTHLY;
+		}
+		return plan;
+	}
+
+	/** The period this payment paid for reaches the end of the period in force (or there is nothing to compare). */
+	private static boolean definesCurrentPeriod(Subscription row, AsaasEvent event, PlanPrices prices) {
+		if (event.dueDate() == null || row.currentPeriodEnd() == null) {
+			return true;
+		}
+		return !event.dueDate().plusMonths(planOf(row, event, prices).months()).isBefore(row.currentPeriodEnd());
 	}
 
 }

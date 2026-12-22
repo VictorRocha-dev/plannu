@@ -14,6 +14,8 @@ public final class Attachments {
 
 	public static final int MAX_BYTES = 10 * 1024 * 1024;
 	public static final int MAX_PER_TRANSACTION = 10;
+	/** What one workspace may keep in attachments, in bytes (500 MB); a server sets its own with plannu.attachments.workspace-quota-bytes. */
+	public static final long DEFAULT_QUOTA_BYTES = 500L * 1024 * 1024;
 	/** How many leading bytes {@link #typeOf} needs. */
 	public static final int SIGNATURE_BYTES = 64;
 
@@ -21,6 +23,11 @@ public final class Attachments {
 	public static final String ERROR_SIZE = "Cada arquivo pode ter até 10 MB.";
 	public static final String ERROR_COUNT = "Cada lançamento pode ter até " + MAX_PER_TRANSACTION + " anexos.";
 	public static final String ERROR_TYPE = "Envie imagens (PNG, JPG, WEBP, HEIC) ou PDF.";
+
+	/** The refusal for a workspace whose files would pass the quota. */
+	public static String errorQuota(long quotaBytes) {
+		return "Seus anexos passaram do limite de " + (quotaBytes / (1024 * 1024)) + " MB. Exclua anexos que não usa mais para enviar novos.";
+	}
 
 	private static final List<String> HEIC_BRANDS = List.of("heic", "heix", "heim", "heis", "hevc", "hevx");
 	private static final Pattern FOLDERS = Pattern.compile("[\\\\/]");

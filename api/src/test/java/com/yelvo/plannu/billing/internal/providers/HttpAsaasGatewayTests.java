@@ -89,10 +89,12 @@ class HttpAsaasGatewayTests {
 		server.expect(requestTo(BASE + "/subscriptions")).andExpect(method(HttpMethod.POST))
 			.andExpect(jsonPath("$.value").value(19.9)).andExpect(jsonPath("$.billingType").value("UNDEFINED"))
 			.andExpect(jsonPath("$.cycle").value("MONTHLY")).andExpect(jsonPath("$.nextDueDate").value("2026-12-22"))
+			.andExpect(jsonPath("$.callback.successUrl").value("https://plannu.test/assinatura/sucesso"))
+			.andExpect(jsonPath("$.callback.autoRedirect").value(true))
 			.andRespond(withSuccess("{\"id\":\"sub_1\",\"cycle\":\"MONTHLY\",\"status\":\"ACTIVE\"}", MediaType.APPLICATION_JSON));
 
 		PaymentGateway.GatewaySubscription created = gateway.createSubscription(new PaymentGateway.SubscriptionInput("cus_1", 1990, "MONTHLY",
-			LocalDate.parse("2026-12-22"), "Plannu mensal", "user-1"));
+			LocalDate.parse("2026-12-22"), "Plannu mensal", "user-1", "https://plannu.test/assinatura/sucesso"));
 
 		assertThat(created).isEqualTo(new PaymentGateway.GatewaySubscription("sub_1", "MONTHLY", "ACTIVE", false));
 	}

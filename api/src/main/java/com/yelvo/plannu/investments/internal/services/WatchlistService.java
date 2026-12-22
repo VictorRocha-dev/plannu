@@ -13,10 +13,13 @@ import com.yelvo.plannu.market.QuotedAsset;
 import com.yelvo.plannu.market.QuotedClass;
 import com.yelvo.plannu.market.StoredQuote;
 import com.yelvo.plannu.shared.web.ProblemException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -32,15 +35,19 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class WatchlistService {
 
 	private static final int MAX_NAME = 60;
+	/** Each favorite is a price asked of a provider on the visits to the list, so the list is not left to grow without a bound. */
+	static final String MAX_FAVORITES = "${plannu.limits.favorites:500}";
 
 	private final WatchlistRepository favorites;
 	private final WatchFolderRepository folders;
 	private final WatchFolderItemRepository links;
 	private final MarketData market;
 	private final TransactionTemplate readOnly;
+	private final int maxFavorites;
 
 	WatchlistService(WatchlistRepository favorites, WatchFolderRepository folders, WatchFolderItemRepository links, MarketData market,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager, @Value(MAX_FAVORITES) int maxFavorites) {
+		this.maxFavorites = maxFavorites;
 		this.favorites = favorites;
 		this.folders = folders;
 		this.links = links;
@@ -58,12 +65,16 @@ public class WatchlistService {
 		List<WatchlistItem> rows = readOnly.execute(status -> favorites.newestFirst());
 		Map<String, StoredQuote> quotes = market.quotes(rows.stream().map(r -> new QuotedAsset(r.assetClass, r.symbol)).toList(), refresh);
 		return readOnly.execute(status -> {
-			List<WatchFolderItem> all = links.links();
+			// The folders of each favorite, found once: filtering every link for every favorite grows with both.
+			Map<UUID, List<UUID>> foldersOf = new HashMap<>();
+			for (WatchFolderItem link : links.links()) {
+				foldersOf.computeIfAbsent(link.id.watchId(), k -> new ArrayList<>()).add(link.id.folderId());
+			}
 			return new WatchlistResponse(folders.ordered().stream().map(f -> new WatchlistResponse.Folder(f.id, f.name)).toList(),
 				rows.stream().map(r -> {
 					StoredQuote quote = quotes.get(new QuotedAsset(r.assetClass, r.symbol).quoteKey());
 					return new WatchlistResponse.Favorite(r.id, r.assetClass, r.symbol, r.name,
-						all.stream().filter(l -> l.id.watchId().equals(r.id)).map(l -> l.id.folderId()).toList(),
+						foldersOf.getOrDefault(r.id, List.of()),
 						quote == null ? null : quote.data(), quote != null && quote.stale());
 				}).toList());
 		});
@@ -76,8 +87,12 @@ public class WatchlistService {
 		}
 		String stripped = name.strip();
 		String clean = stripped.length() > MAX_NAME ? stripped.substring(0, MAX_NAME) : stripped;
-		return favorites.findByAssetClassAndSymbol(assetClass, symbol).map(f -> f.id)
-			.orElseGet(() -> favorites.saveAndFlush(new WatchlistItem(assetClass, symbol, clean.isEmpty() ? symbol : clean)).id);
+		return favorites.findByAssetClassAndSymbol(assetClass, symbol).map(f -> f.id).orElseGet(() -> {
+			if (favorites.count() >= maxFavorites) {
+				throw ProblemException.invalid("symbol", "Você chegou ao limite de " + maxFavorites + " favoritos. Remova os que não acompanha mais.");
+			}
+			return favorites.saveAndFlush(new WatchlistItem(assetClass, symbol, clean.isEmpty() ? symbol : clean)).id;
+		});
 	}
 
 	public void remove(UUID id) {

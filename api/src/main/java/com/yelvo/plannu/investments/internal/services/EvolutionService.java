@@ -7,9 +7,9 @@ import com.yelvo.plannu.investments.internal.repositories.InvestmentMoveReposito
 import com.yelvo.plannu.investments.internal.repositories.InvestmentRepository;
 import com.yelvo.plannu.investments.internal.rules.AssetClass;
 import com.yelvo.plannu.investments.internal.rules.FixedTerms;
+import com.yelvo.plannu.investments.internal.rules.Growth;
 import com.yelvo.plannu.investments.internal.rules.IndexKind;
 import com.yelvo.plannu.investments.internal.rules.PortfolioSeries;
-import com.yelvo.plannu.investments.internal.rules.Positions;
 import com.yelvo.plannu.investments.internal.rules.PricePoint;
 import com.yelvo.plannu.investments.internal.rules.SeriesHolding;
 import com.yelvo.plannu.investments.internal.rules.SeriesPoint;
@@ -123,7 +123,7 @@ public class EvolutionService {
 			.filter(p -> p.valueCents() > 0 || p.costCents() > 0).toList();
 		PortfolioSeries.Change change = PortfolioSeries.change(points);
 		SeriesPoint start = points.isEmpty() ? null : points.get(0);
-		FixedTerms cdiTerms = new FixedTerms(IndexKind.CDI, 1, null);
+		Growth cdiGrowth = Growth.of(new FixedTerms(IndexKind.CDI, 1, null), rates);
 		List<PricePoint> ibov = ibovespa.map(History::points).orElse(List.of()).stream().map(p -> new PricePoint(p.date(), p.price())).toList();
 		Double ibovStart = null;
 		if (start != null) {
@@ -135,7 +135,7 @@ public class EvolutionService {
 		List<Double> ibovReturns = new ArrayList<>();
 		for (SeriesPoint p : points) {
 			returns.add(start == null ? null : PortfolioSeries.change(List.of(start, p)).ratio());
-			cdi.add(start != null && !rates.cdi().isEmpty() ? Positions.growth(cdiTerms, rates, LocalDate.parse(start.at().substring(0, 10)),
+			cdi.add(start != null && !rates.cdi().isEmpty() ? cdiGrowth.factor(LocalDate.parse(start.at().substring(0, 10)),
 				LocalDate.parse(p.at().substring(0, 10))) - 1 : null);
 			Double price = PortfolioSeries.priceAt(ibov, p.at());
 			ibovReturns.add(ibovStart != null && ibovStart != 0 && price != null ? price / ibovStart - 1 : null);
@@ -147,8 +147,9 @@ public class EvolutionService {
 	private static List<String> days(LocalDate from, LocalDate until, int step) {
 		List<String> out = new ArrayList<>();
 		for (LocalDate day = until; !day.isBefore(from); day = day.minusDays(step)) {
-			out.add(0, day.toString());
+			out.add(day.toString());
 		}
+		java.util.Collections.reverse(out);
 		return out;
 	}
 

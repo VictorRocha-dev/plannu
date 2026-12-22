@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
-@TestPropertySource(properties = { "plannu.billing.asaas.webhook-token=", "plannu.billing.asaas.api-key=",
+@TestPropertySource(properties = { "plannu.billing.enabled=true", "plannu.billing.asaas.webhook-token=", "plannu.billing.asaas.api-key=",
 	"plannu.billing.comp-emails=Friend@Example.com, other@example.com" })
 class NoAsaasKeyTests {
 
@@ -59,10 +59,9 @@ class NoAsaasKeyTests {
 		ApiTestSupport friend = new ApiTestSupport(mvc, json, "friend@example.com");
 		ApiTestSupport stranger = new ApiTestSupport(mvc, json);
 
-		friend.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("COMP")).andExpect(jsonPath("$.access").value("FULL"))
-			.andExpect(jsonPath("$.trialDaysLeft").doesNotExist());
+		friend.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("COMP")).andExpect(jsonPath("$.access").value("FULL"));
 		friend.call(HttpMethod.POST, "/billing/subscribe", Map.of("plan", "MONTHLY", "cpf", "529.982.247-25")).andExpect(status().isConflict());
-		stranger.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("TRIALING"));
+		stranger.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("NONE"));
 	}
 
 }

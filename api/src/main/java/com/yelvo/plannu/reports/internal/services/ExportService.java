@@ -6,6 +6,7 @@ import com.yelvo.plannu.reports.internal.repositories.ExportRepository.CsvRow;
 import com.yelvo.plannu.reports.internal.repositories.ExportTable;
 import com.yelvo.plannu.shared.files.FileStore;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.UncheckedIOException;
@@ -16,7 +17,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -81,12 +81,13 @@ public class ExportService {
 				counts.put(table.name(), count[0]);
 			}
 			for (AttachmentFile file : exports.attachments()) {
-				// One at a time: an attachment can have up to 10 MB.
-				Optional<byte[]> content = files.get(file.storageKey());
-				if (content.isPresent()) {
-					zip.putNextEntry(new ZipEntry("anexos/" + file.transactionId() + "/" + file.id() + "-" + fileName(file.name())));
-					zip.write(content.get());
-					zip.closeEntry();
+				// Copied as it is read: an attachment can have up to 10 MB, and there can be hundreds of them.
+				try (InputStream content = files.open(file.storageKey()).orElse(null)) {
+					if (content != null) {
+						zip.putNextEntry(new ZipEntry("anexos/" + file.transactionId() + "/" + file.id() + "-" + fileName(file.name())));
+						content.transferTo(zip);
+						zip.closeEntry();
+					}
 				}
 			}
 			zip.putNextEntry(new ZipEntry("LEIA-ME.txt"));

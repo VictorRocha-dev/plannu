@@ -38,6 +38,7 @@ public abstract class InvestmentsTestBase extends PlanningTestBase {
 		jdbc.update("DELETE FROM market_cache");
 		jdbc.update("DELETE FROM market_rates");
 		((Map<String, Long>) org.springframework.test.util.ReflectionTestUtils.getField(marketService, "failures")).clear();
+		((Map<String, Object>) org.springframework.test.util.ReflectionTestUtils.getField(marketService, "searches")).clear();
 		market.reset();
 		today(TODAY);
 	}

@@ -36,6 +36,7 @@ import com.yelvo.plannu.ledger.internal.rules.Invoices;
 import com.yelvo.plannu.ledger.internal.rules.Periodicity;
 import com.yelvo.plannu.planning.BudgetPartLookup;
 import com.yelvo.plannu.planning.BudgetPlace;
+import com.yelvo.plannu.shared.time.PlausibleDates;
 import com.yelvo.plannu.shared.web.ProblemException;
 import com.yelvo.plannu.shared.web.ValidationMessages;
 import java.time.Clock;
@@ -64,6 +65,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class TransactionService {
 
 	private static final String NOT_FOUND = "Lançamento não encontrado.";
+	/** Tag links one request may write (rows of a series times tags): a daily series of five years with ten tags fits. */
+	static final int MAX_TAG_LINKS = 20_000;
 
 	private final TransactionRepository transactions;
 	private final TransactionTagRepository transactionTags;
@@ -162,6 +165,7 @@ public class TransactionService {
 			: in.invoiceMonth() != null ? YearMonth.parse(in.invoiceMonth()) : dateInvoice;
 		long invoiceShift = dateInvoice == null ? 0 : ChronoUnit.MONTHS.between(dateInvoice, firstInvoice);
 		List<UUID> tagIds = tags.resolve(orEmpty(in.tagIds()), orEmpty(in.newTags()));
+		checkTagLinks(count, tagIds);
 		// Only an expense counts in the budget; the other kinds ignore the field.
 		BudgetPlace place = in.kind() == EntryKind.EXPENSE ? resolvePlace(in.budget()) : null;
 		LocalDate today = LocalDate.now(clock);
@@ -198,6 +202,9 @@ public class TransactionService {
 	}
 
 	private void validate(CreateTransactionRequest in, RepeatRequest repeat) {
+		if (!PlausibleDates.accepts(in.date())) {
+			throw ProblemException.invalid("date", "Data inválida.");
+		}
 		if (in.accountId() == null && in.cardId() == null) {
 			throw ProblemException.invalid("accountId", "Informe a conta ou o cartão.");
 		}
@@ -243,6 +250,9 @@ public class TransactionService {
 		if (patch.description() != null && patch.description().isBlank()) {
 			throw ProblemException.invalid("description", "Informe uma descrição.");
 		}
+		if (patch.date() != null && !PlausibleDates.accepts(patch.date())) {
+			throw ProblemException.invalid("date", "Data inválida.");
+		}
 		if (patch.accountId() != null && patch.cardId() != null) {
 			throw ProblemException.invalid("cardId", "Informe apenas a conta ou o cartão.");
 		}
@@ -271,6 +281,9 @@ public class TransactionService {
 		SeriesKind seriesKind = current.seriesKind;
 
 		List<Transaction> targets = scoped(current, scope);
+		if (tagIds != null) {
+			checkTagLinks(targets.size(), tagIds);
+		}
 		for (Transaction target : targets) {
 			boolean self = target.id.equals(id);
 			if (patch.description() != null) {
@@ -471,6 +484,13 @@ public class TransactionService {
 			? transactions.findBySeriesId(row.seriesId)
 			: transactions.findSeriesFrom(row.seriesId, row.installmentNumber == null ? 0 : row.installmentNumber, row.date);
 		return rows.stream().sorted(Comparator.comparing((Transaction t) -> t.date).thenComparing(t -> t.id)).toList();
+	}
+
+	/** Every row of a series carries every tag: rows times tags is what is written, and what a daily series of 250 tags would make explode. */
+	private static void checkTagLinks(int rows, List<UUID> tagIds) {
+		if ((long) rows * tagIds.size() > MAX_TAG_LINKS) {
+			throw ProblemException.invalid("tagIds", "Muitas tags para tantas repetições. Use menos tags ou menos repetições.");
+		}
 	}
 
 	private void link(UUID transactionId, List<UUID> tagIds) {

@@ -11,8 +11,8 @@ import jakarta.validation.constraints.Size;
 @Schema(description = "An account opened together with the reserve, out of the Saldo Geral.")
 public record NewReserveAccountRequest(
 	@NotBlank(message = "Informe o nome da conta.") @Size(max = 200, message = ValidationMessages.INVALID_INPUT) String name,
-	@Size(max = 120, message = ValidationMessages.INVALID_INPUT) String institution,
-	@Size(max = 32, message = ValidationMessages.INVALID_INPUT) String color,
+	@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 120, message = ValidationMessages.INVALID_INPUT) String institution,
+	@Schema(requiredMode = Schema.RequiredMode.NOT_REQUIRED) @Size(max = 32, message = ValidationMessages.INVALID_INPUT) String color,
 	@Schema(description = "What is already saved there, in cents.")
 	@NotNull(message = "Informe quanto você já tem guardado.")
 	@Min(value = -Cents.MAX, message = ValidationMessages.INVALID_INPUT)

@@ -2,6 +2,7 @@ package com.yelvo.plannu.shared.time;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Set;
 
 /**
@@ -16,7 +17,47 @@ public final class BusinessDays {
 	private static final String BLACK_CONSCIOUSNESS = "11-20";
 	private static final int BLACK_CONSCIOUSNESS_SINCE = 2024;
 
+	/** The years the cumulative table covers; outside it {@link #count} walks the days. */
+	private static final LocalDate TABLE_FROM = LocalDate.of(1990, 1, 1);
+	private static final LocalDate TABLE_UNTIL = LocalDate.of(2101, 1, 1);
+	/** {@code CUMULATIVE[i]} is the number of business days in [TABLE_FROM, TABLE_FROM + i). */
+	private static final int[] CUMULATIVE = cumulative();
+
 	private BusinessDays() {
+	}
+
+	private static int[] cumulative() {
+		int days = (int) ChronoUnit.DAYS.between(TABLE_FROM, TABLE_UNTIL);
+		int[] table = new int[days + 1];
+		LocalDate day = TABLE_FROM;
+		for (int i = 0; i < days; i++, day = day.plusDays(1)) {
+			table[i + 1] = table[i] + (isBusinessDay(day) ? 1 : 0);
+		}
+		return table;
+	}
+
+	private static boolean inTable(LocalDate date) {
+		return !date.isBefore(TABLE_FROM) && !date.isAfter(TABLE_UNTIL);
+	}
+
+	/**
+	 * Business days in [from, until): the days a rate is earned between a deposit and the eve of a withdrawal. Constant time
+	 * for the years 1990 to 2100 (the table), so a position with thousands of lots does not walk the calendar for each one.
+	 */
+	public static int count(LocalDate from, LocalDate until) {
+		if (!from.isBefore(until)) {
+			return 0;
+		}
+		if (inTable(from) && inTable(until)) {
+			return CUMULATIVE[(int) ChronoUnit.DAYS.between(TABLE_FROM, until)] - CUMULATIVE[(int) ChronoUnit.DAYS.between(TABLE_FROM, from)];
+		}
+		int n = 0;
+		for (LocalDate day = from; day.isBefore(until); day = day.plusDays(1)) {
+			if (isBusinessDay(day)) {
+				n++;
+			}
+		}
+		return n;
 	}
 
 	/** Easter Sunday (Meeus). */
