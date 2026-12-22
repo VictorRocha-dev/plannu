@@ -1,5 +1,7 @@
 package com.yelvo.plannu.preferences.internal.controllers;
 
+import com.yelvo.plannu.preferences.internal.dto.OnboardingRequest;
+import com.yelvo.plannu.preferences.internal.dto.OnboardingResponse;
 import com.yelvo.plannu.preferences.internal.dto.PreferencesRequest;
 import com.yelvo.plannu.preferences.internal.dto.PreferencesResponse;
 import com.yelvo.plannu.preferences.internal.services.PreferencesService;
@@ -37,6 +39,19 @@ class PreferencesController {
 	@Operation(summary = "Save the display preferences")
 	PreferencesResponse save(@Valid @RequestBody PreferencesRequest request) {
 		return preferences.save(request);
+	}
+
+	@GetMapping("/onboarding")
+	@Operation(summary = "Get where the workspace stands with the first-use guide", description = "PENDING until it is finished or dismissed.")
+	OnboardingResponse onboarding() {
+		return preferences.onboarding();
+	}
+
+	@PutMapping("/onboarding")
+	@Operation(summary = "Save where the workspace stands with the first-use guide",
+		description = "Independent of the display preferences: saving one never changes the other.")
+	OnboardingResponse saveOnboarding(@Valid @RequestBody OnboardingRequest request) {
+		return preferences.saveOnboarding(request);
 	}
 
 }

@@ -55,4 +55,32 @@ class PreferencesEndpointTests extends LedgerTestBase {
 		owner.call(HttpMethod.GET, "/preferences").andExpect(jsonPath("$.transactionsOrder").value("ASC")).andExpect(jsonPath("$.dailyBalance").value(true));
 	}
 
+	@Test
+	void theGuideStartsPendingAndKeepsItsOwnState() throws Exception {
+		ApiTestSupport api = user();
+
+		api.call(HttpMethod.GET, "/preferences/onboarding").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("PENDING"));
+		api.call(HttpMethod.PUT, "/preferences/onboarding", Map.of("status", "DISMISSED")).andExpect(status().isOk())
+			.andExpect(jsonPath("$.status").value("DISMISSED"));
+		api.call(HttpMethod.GET, "/preferences").andExpect(jsonPath("$.transactionsOrder").value("DESC")).andExpect(jsonPath("$.dailyBalance").value(false));
+		api.call(HttpMethod.PUT, "/preferences", Map.of("transactionsOrder", "ASC", "dailyBalance", true)).andExpect(status().isOk());
+		api.call(HttpMethod.GET, "/preferences/onboarding").andExpect(jsonPath("$.status").value("DISMISSED"));
+		api.call(HttpMethod.PUT, "/preferences/onboarding", Map.of("status", "DONE")).andExpect(status().isOk());
+		api.call(HttpMethod.GET, "/preferences").andExpect(jsonPath("$.transactionsOrder").value("ASC")).andExpect(jsonPath("$.dailyBalance").value(true));
+		api.call(HttpMethod.GET, "/preferences/onboarding").andExpect(jsonPath("$.status").value("DONE"));
+	}
+
+	@Test
+	void theGuideRejectsAnUnknownStateAndIsPerWorkspace() throws Exception {
+		ApiTestSupport owner = user();
+		ApiTestSupport stranger = user();
+
+		owner.call(HttpMethod.PUT, "/preferences/onboarding", Map.of("status", "SOMEDAY")).andExpect(status().isBadRequest());
+		owner.call(HttpMethod.PUT, "/preferences/onboarding", "{}").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.errors[0].field").value("status"));
+		owner.call(HttpMethod.PUT, "/preferences/onboarding", Map.of("status", "DONE")).andExpect(status().isOk());
+
+		stranger.call(HttpMethod.GET, "/preferences/onboarding").andExpect(jsonPath("$.status").value("PENDING"));
+	}
+
 }

@@ -1,5 +1,7 @@
 package com.yelvo.plannu.preferences.internal.services;
 
+import com.yelvo.plannu.preferences.internal.dto.OnboardingRequest;
+import com.yelvo.plannu.preferences.internal.dto.OnboardingResponse;
 import com.yelvo.plannu.preferences.internal.dto.PreferencesRequest;
 import com.yelvo.plannu.preferences.internal.dto.PreferencesResponse;
 import com.yelvo.plannu.preferences.internal.repositories.PreferencesRepository;
@@ -31,6 +33,17 @@ public class PreferencesService {
 	public PreferencesResponse save(PreferencesRequest in) {
 		preferences.upsert(in.transactionsOrder().name(), in.dailyBalance());
 		return get();
+	}
+
+	/** A workspace that never saved anything has not started the guide. */
+	@Transactional(readOnly = true)
+	public OnboardingResponse onboarding() {
+		return preferences.findFirstBy().map(p -> new OnboardingResponse(p.onboardingStatus)).orElse(OnboardingResponse.DEFAULTS);
+	}
+
+	public OnboardingResponse saveOnboarding(OnboardingRequest in) {
+		preferences.upsertOnboarding(in.status().name());
+		return onboarding();
 	}
 
 }

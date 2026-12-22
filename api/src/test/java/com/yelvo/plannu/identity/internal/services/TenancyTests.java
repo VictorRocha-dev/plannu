@@ -104,7 +104,7 @@ class TenancyTests {
 
 	private <T> T inWorkspace(UUID workspace, java.util.function.Supplier<T> work) {
 		TransactionTemplate tx = new TransactionTemplate(txManager);
-		return context.callInTenant(workspace, () -> tx.execute(status -> work.get()));
+		return context.callIn(workspace, () -> tx.execute(status -> work.get()));
 	}
 
 	@Test

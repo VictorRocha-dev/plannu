@@ -96,7 +96,7 @@ public class StatementImportService {
 	}
 
 	/** Whether the target exists; card targets also give their cycle. */
-	private CardCycle checkTarget(Target target) {
+	CardCycle checkTarget(Target target) {
 		if ((target.accountId() == null) == (target.cardId() == null)) {
 			throw ProblemException.invalid("Escolha a conta ou o cartão.");
 		}
@@ -125,7 +125,7 @@ public class StatementImportService {
 		throw ProblemException.invalid("Use um arquivo .ofx ou .csv.");
 	}
 
-	private static String cleanName(String name) {
+	static String cleanName(String name) {
 		String clean = name == null ? "" : name.replaceAll("[\\\\/]", "_").strip();
 		clean = clean.length() > MAX_NAME ? clean.substring(0, MAX_NAME) : clean;
 		return clean.isEmpty() ? "extrato" : clean;
@@ -237,7 +237,7 @@ public class StatementImportService {
 	}
 
 	/** Transactions of the target near the file's dates (and every one imported with one of its keys), as seen from the target. */
-	private List<StatementMatch.Existing> existingFor(Target target, List<Statements.Row> rows) {
+	List<StatementMatch.Existing> existingFor(Target target, List<Statements.Row> rows) {
 		if (rows.isEmpty()) {
 			return List.of();
 		}
@@ -330,16 +330,32 @@ public class StatementImportService {
 		if (alreadyImported(target, rows.stream().map(r -> new KeyedRow(r.key(), r.kept())).toList())) {
 			throw ProblemException.conflict("Este extrato já foi importado nesta " + (target.card() ? "fatura." : "conta."));
 		}
-		StatementImport batch = batches.saveAndFlush(new StatementImport(in.source(), cleanName(in.fileName()), in.accountId(), in.cardId()));
+		StatementImport batch = persist(target, cycle, invoice, in.source(), in.fileName(),
+			rows.stream().map(r -> new NewRow(r.key(), r.date(), r.description(), r.amountCents(), r.categoryId())).toList());
+		if (in.mapping() != null && in.source() == StatementSource.CSV) {
+			keepPreset(target, in.mapping());
+		}
+		return new StatementCommitResponse(batch.id, rows.size());
+	}
+
+	/** A row ready to become a transaction of a batch: cleaned, keyed and checked. */
+	record NewRow(String key, LocalDate date, String description, long amountCents, UUID categoryId) {
+	}
+
+	/**
+	 * Saves a batch and its transactions. Rows dated up to today are paid; a card purchase is paid by the bill and goes to the
+	 * chosen bill, or to the one of its own date. The one way rows enter, whether they came from a file or from the assistant.
+	 */
+	StatementImport persist(Target target, CardCycle cycle, String invoice, StatementSource source, String fileName, List<NewRow> rows) {
+		StatementImport batch = batches.saveAndFlush(new StatementImport(source, cleanName(fileName), target.accountId(), target.cardId()));
 		LocalDate today = LocalDate.now(clock);
 		List<Transaction> created = new ArrayList<>(rows.size());
-		for (Clean r : rows) {
+		for (NewRow r : rows) {
 			Transaction t = new Transaction(r.amountCents() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME, r.description(),
 				r.amountCents(), r.date());
 			t.purchaseDate = r.date();
-			t.accountId = in.accountId();
-			t.cardId = in.cardId();
-			// A card purchase is paid by the bill; it goes to the chosen bill, or to the one of its own date.
+			t.accountId = target.accountId();
+			t.cardId = target.cardId();
 			t.paid = cycle != null || !r.date().isAfter(today);
 			t.invoiceMonth = cycle == null ? null : invoice != null ? invoice : Invoices.monthFor(r.date(), cycle).toString();
 			t.categoryId = r.categoryId();
@@ -348,10 +364,7 @@ public class StatementImportService {
 			created.add(t);
 		}
 		transactions.saveAll(created);
-		if (in.mapping() != null && in.source() == StatementSource.CSV) {
-			keepPreset(target, in.mapping());
-		}
-		return new StatementCommitResponse(batch.id, rows.size());
+		return batch;
 	}
 
 	private record KeyedRow(String key, StatementMatch.Reason kept) {

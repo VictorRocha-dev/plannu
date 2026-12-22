@@ -3,6 +3,7 @@ package com.yelvo.plannu.identity.internal.services;
 import com.yelvo.plannu.identity.CurrentWorkspace;
 import com.yelvo.plannu.identity.UserRef;
 import com.yelvo.plannu.identity.WorkspaceRef;
+import com.yelvo.plannu.identity.WorkspaceScope;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
  * the workspace must already scope the database session before we know whether the user may use it.
  */
 @Component
-public class RequestIdentityContext implements CurrentWorkspace {
+public class RequestIdentityContext implements CurrentWorkspace, WorkspaceScope {
 
 	private final ThreadLocal<RequestIdentity> identity = new ThreadLocal<>();
 	private final ThreadLocal<UUID> tenant = new ThreadLocal<>();
@@ -37,7 +38,8 @@ public class RequestIdentityContext implements CurrentWorkspace {
 		return Optional.ofNullable(tenant.get());
 	}
 
-	<T> T callInTenant(UUID workspaceId, Supplier<T> action) {
+	@Override
+	public <T> T callIn(UUID workspaceId, Supplier<T> action) {
 		UUID previous = tenant.get();
 		tenant.set(workspaceId);
 		try {

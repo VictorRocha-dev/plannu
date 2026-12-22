@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
  */
 class ArchitectureTests {
 
-	private static final List<String> MODULES = List.of("identity", "catalog", "accounts", "ledger", "planning", "agenda", "preferences", "reports", "market", "investments");
+	private static final List<String> MODULES = List.of("identity", "catalog", "accounts", "ledger", "planning", "agenda", "preferences", "reports", "market", "investments", "billing", "admin", "mcp");
 
 	private static JavaClasses classes;
 
@@ -53,6 +53,15 @@ class ArchitectureTests {
 			.should().dependOnClassesThat().resideInAPackage("..internal.entities..")
 			.as("Controllers must not use entities")
 			.because("the HTTP contract is the dto; an entity must never be returned or accepted by a controller");
+		rule.check(classes);
+	}
+
+	@Test
+	void mcpToolsTalkToServicesOnly() {
+		ArchRule rule = noClasses().that().resideInAPackage("..internal.mcp..")
+			.should().dependOnClassesThat().resideInAnyPackage("..internal.repositories..", "..internal.entities..")
+			.as("MCP tools must not depend on repositories or entities")
+			.because("a tool is another door to the same services as the controllers: same rules, same checks, same messages");
 		rule.check(classes);
 	}
 

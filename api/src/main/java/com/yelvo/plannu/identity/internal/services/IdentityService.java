@@ -34,7 +34,7 @@ public class IdentityService {
 
 		UUID target = requestedWorkspaceId.orElse(provisioned.personalWorkspaceId());
 		// Scope the session to the candidate workspace: the membership row is only visible if the user really is in it.
-		WorkspaceRef workspace = context.callInTenant(target,
+		WorkspaceRef workspace = context.callIn(target,
 				() -> transactions.execute(status -> repository.findMembership(provisioned.user().id(), target)))
 			.orElseThrow(() -> new WorkspaceAccessDeniedException(target));
 		return new RequestIdentity(provisioned.user(), workspace);

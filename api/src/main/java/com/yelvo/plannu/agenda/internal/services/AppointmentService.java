@@ -55,6 +55,12 @@ public class AppointmentService {
 			.toList();
 	}
 
+	/** One appointment (the series, not an occurrence). */
+	@Transactional(readOnly = true)
+	public AppointmentResponse get(UUID id) {
+		return AppointmentResponse.from(find(id));
+	}
+
 	public AppointmentResponse create(AppointmentRequest in) {
 		return AppointmentResponse.from(appointments.save(new Appointment(in.title().trim(), blankToNull(in.location()),
 			in.date(), in.time(), in.repeat())));

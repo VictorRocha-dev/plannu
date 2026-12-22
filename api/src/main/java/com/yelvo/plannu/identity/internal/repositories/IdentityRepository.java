@@ -33,7 +33,8 @@ public class IdentityRepository {
 			.param("email", email)
 			.param("name", name)
 			.query((rs, row) -> new ProvisionedUser(
-				new UserRef(rs.getObject("user_id", UUID.class), rs.getString("email"), rs.getString("name")),
+				new UserRef(rs.getObject("user_id", UUID.class), rs.getString("email"), rs.getString("name"),
+					rs.getObject("personal_workspace_id", UUID.class)),
 				rs.getObject("personal_workspace_id", UUID.class)))
 			.single();
 	}

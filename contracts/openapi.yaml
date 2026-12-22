@@ -351,6 +351,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PreferencesResponse"
+  /preferences/onboarding:
+    get:
+      tags:
+      - Preferences
+      summary: Get where the workspace stands with the first-use guide
+      description: PENDING until it is finished or dismissed.
+      operationId: onboardingPreferences
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingResponse"
+    put:
+      tags:
+      - Preferences
+      summary: Save where the workspace stands with the first-use guide
+      description: "Independent of the display preferences: saving one never changes\
+        \ the other."
+      operationId: saveOnboardingPreferences
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OnboardingRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid body; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OnboardingResponse"
   /investments/accounts:
     put:
       tags:
@@ -2367,6 +2427,127 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+  /billing/webhook:
+    post:
+      tags:
+      - Billing
+      summary: Receive an Asaas event
+      description: "Public route for Asaas only: it needs the header `asaas-access-token`,\
+        \ not a bearer token. Events are delivered at least once; the event id makes\
+        \ a redelivery harmless."
+      operationId: receiveAsaasWebhook
+      parameters:
+      - name: asaas-access-token
+        in: header
+        description: The webhook Auth Token
+        required: false
+        schema:
+          type: string
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: string
+      responses:
+        "401":
+          description: "Wrong, missing or unconfigured token"
+          content:
+            application/problem+json: {}
+        "404":
+          description: Billing is off on this server
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebhookResponse"
+      security: []
+  /billing/subscribe:
+    post:
+      tags:
+      - Billing
+      summary: Subscribe to a plan
+      description: "Answers the Asaas invoice URL, where the person picks Pix, boleto\
+        \ or card. The CPF is needed only the first time and is never stored. Works\
+        \ even when the access is read only."
+      operationId: subscribeBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscribeRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid CPF or a plan that is not offered; field errors under
+            "errors"
+          content:
+            application/problem+json: {}
+        "409":
+          description: "Already active, or billing is off on this server"
+          content:
+            application/problem+json: {}
+        "503":
+          description: Payments unavailable (no Asaas key) or Asaas did not answer
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutResponse"
+  /billing/cancel:
+    post:
+      tags:
+      - Billing
+      summary: Cancel the subscription
+      description: No new charges. The paid period (or the trial) stays usable until
+        its end.
+      operationId: cancelBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "409":
+          description: "There is nothing to cancel, or billing is off on this server"
+          content:
+            application/problem+json: {}
+        "503":
+          description: Asaas did not answer
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillingResponse"
   /appointments:
     get:
       tags:
@@ -4212,6 +4393,54 @@ paths:
                 type: object
                 additionalProperties:
                   type: string
+  /billing:
+    get:
+      tags:
+      - Billing
+      summary: The subscription of the account
+      description: "Status, what it allows now (access), dates, the next charge and\
+        \ the plans on offer. With `enabled` false the server does not charge and\
+        \ nothing is blocked."
+      operationId: getBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BillingResponse"
+  /billing/payments:
+    get:
+      tags:
+      - Billing
+      summary: Payment history
+      description: "The charges in Asaas, newest first."
+      operationId: paymentsBilling
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PaymentHistoryResponse"
   /attachments/{id}:
     get:
       tags:
@@ -4251,6 +4480,137 @@ paths:
           description: No such attachment in the workspace
           content:
             application/problem+json: {}
+  /admin/users:
+    get:
+      tags:
+      - Admin
+      summary: The people of this server
+      description: "One page, searchable by name or e-mail and sortable. Counts, bytes\
+        \ and dates only. Needs the realm role plannu-admin."
+      operationId: listAdminUser
+      parameters:
+      - name: search
+        in: query
+        description: Part of the name or e-mail
+        required: false
+        schema:
+          type: string
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: createdAt
+          enum:
+          - name
+          - email
+          - createdAt
+          - lastSeenAt
+          - plan
+          - status
+          - endsAt
+          - transactions
+          - attachmentBytes
+      - name: order
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DESC
+          enum:
+          - ASC
+          - DESC
+      - name: page
+        in: query
+        description: Starts at 0
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        description: 1 to 100
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 25
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: The token does not carry the plannu-admin role
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserPage"
+  /admin/subscriptions/summary:
+    get:
+      tags:
+      - Admin
+      summary: Subscriptions at a glance
+      description: "Accounts per status, the expected monthly revenue, trials ending\
+        \ in 7 days and new accounts per day. Needs the realm role plannu-admin."
+      operationId: summaryAdminSubscription
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: The token does not carry the plannu-admin role
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscriptionSummaryResponse"
+  /admin/server:
+    get:
+      tags:
+      - Admin
+      summary: How the server is doing
+      description: "CPU, memory, disk, database, connection pool, requests and uptime.\
+        \ Needs the realm role plannu-admin."
+      operationId: serverAdminServer
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: The token does not carry the plannu-admin role
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerResponse"
   /watchlist/{id}:
     delete:
       tags:
@@ -4555,6 +4915,20 @@ components:
       required:
       - dailyBalance
       - transactionsOrder
+    OnboardingRequest:
+      type: object
+      description: Where the workspace stands with the first-use guide.
+      properties:
+        status:
+          type: string
+          description: "PENDING (not started), DISMISSED (left for later) or DONE\
+            \ (finished)."
+          enum:
+          - PENDING
+          - DISMISSED
+          - DONE
+      required:
+      - status
     InvestmentAccountsRequest:
       type: object
       description: The accounts that hold investments. Replaces the list.
@@ -5978,6 +6352,24 @@ components:
       - name
       - paymentAccountId
       - position
+    SubscribeRequest:
+      type: object
+      properties:
+        plan:
+          type: string
+          description: A plan listed in GET /billing; one that is not offered answers
+            400
+          enum:
+          - MONTHLY
+          - YEARLY
+        cpf:
+          type:
+          - string
+          - "null"
+          description: "Needed only the first time (to create the customer in Asaas).\
+            \ Sent to Asaas, never stored."
+      required:
+      - plan
     AppointmentResponse:
       type: object
       description: "An appointment: one row per series, its occurrences are worked\
@@ -6289,6 +6681,179 @@ components:
       required:
       - cents
       - months
+    BillingResponse:
+      type: object
+      description: "The subscription of the signed-in account. On a server you host\
+        \ yourself (enabled false) there is no subscription: access is always FULL\
+        \ and the other fields are empty."
+      properties:
+        enabled:
+          type: boolean
+          description: "false: this server does not charge, and nothing is blocked"
+        status:
+          type:
+          - string
+          - "null"
+          enum:
+          - TRIALING
+          - ACTIVE
+          - PAST_DUE
+          - CANCELED
+          - EXPIRED
+          - COMP
+        access:
+          type: string
+          enum:
+          - FULL
+          - READ_ONLY
+        plan:
+          type:
+          - string
+          - "null"
+          enum:
+          - MONTHLY
+          - YEARLY
+        trialEndsOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: Brasília day the trial ends
+        trialDaysLeft:
+          type:
+          - integer
+          - "null"
+          format: int32
+        periodEndsOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: Last day of the paid period
+        nextCharge:
+          type: "null"
+          $ref: "#/components/schemas/NextCharge"
+          description: "The next charge Asaas will make, when the subscription is\
+            \ on"
+        hasCustomer:
+          type: boolean
+          description: The CPF was already given (an Asaas customer exists)
+        canCancel:
+          type: boolean
+        plans:
+          type: array
+          description: "The plans that can be subscribed to, with their prices"
+          items:
+            $ref: "#/components/schemas/PlanOption"
+      required:
+      - access
+      - canCancel
+      - enabled
+      - hasCustomer
+      - nextCharge
+      - periodEndsOn
+      - plan
+      - plans
+      - status
+      - trialDaysLeft
+      - trialEndsOn
+    NextCharge:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        cents:
+          type: integer
+          format: int64
+      required:
+      - cents
+      - date
+    PlanOption:
+      type: object
+      description: "A plan and its price, in cents"
+      properties:
+        id:
+          type: string
+          enum:
+          - MONTHLY
+          - YEARLY
+        label:
+          type: string
+        months:
+          type: integer
+          format: int32
+        chargeCents:
+          type: integer
+          format: int64
+        monthlyCents:
+          type: integer
+          format: int64
+      required:
+      - chargeCents
+      - id
+      - label
+      - monthlyCents
+      - months
+    Entry:
+      type: object
+      properties:
+        id:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        paidOn:
+          type:
+          - string
+          - "null"
+          format: date
+        cents:
+          type: integer
+          format: int64
+        status:
+          type: string
+          description: "The Asaas status: PENDING, RECEIVED, CONFIRMED, OVERDUE, REFUNDED..."
+        method:
+          type: string
+          description: "The Asaas billing type: UNDEFINED, PIX, BOLETO, CREDIT_CARD..."
+        description:
+          type:
+          - string
+          - "null"
+        invoiceUrl:
+          type:
+          - string
+          - "null"
+          description: "The Asaas invoice: pay it, or see it"
+        receiptUrl:
+          type:
+          - string
+          - "null"
+      required:
+      - cents
+      - description
+      - dueDate
+      - id
+      - invoiceUrl
+      - method
+      - paidOn
+      - receiptUrl
+      - status
+    PaymentHistoryResponse:
+      type: object
+      description: "The charges of the account in Asaas, newest first. available false\
+        \ when Asaas cannot be asked now."
+      properties:
+        available:
+          type: boolean
+        payments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Entry"
+      required:
+      - available
+      - payments
     HoldingResponse:
       type: object
       description: An investment with what it is worth today.
@@ -6441,6 +7006,26 @@ components:
       - terms
       - valueCents
       - valuedOn
+    Memory:
+      type: object
+      properties:
+        heapUsedBytes:
+          type: integer
+          format: int64
+        heapMaxBytes:
+          type: integer
+          format: int64
+        hostTotalBytes:
+          type: integer
+          format: int64
+        hostFreeBytes:
+          type: integer
+          format: int64
+      required:
+      - heapMaxBytes
+      - heapUsedBytes
+      - hostFreeBytes
+      - hostTotalBytes
     PartResponse:
       type: object
       properties:
@@ -6608,6 +7193,53 @@ components:
       - close
       - quote
       - stale
+    Pool:
+      type: object
+      properties:
+        active:
+          type: integer
+          format: int32
+        idle:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        max:
+          type: integer
+          format: int32
+        waiting:
+          type: integer
+          format: int32
+      required:
+      - active
+      - idle
+      - max
+      - total
+      - waiting
+    TableSize:
+      type: object
+      properties:
+        name:
+          type: string
+        bytes:
+          type: integer
+          format: int64
+      required:
+      - bytes
+      - name
+    WebhookResponse:
+      type: object
+      properties:
+        received:
+          type: boolean
+        outcome:
+          type: string
+          description: "APPLIED, IGNORED (not about a subscription of ours) or DUPLICATE\
+            \ (already handled)"
+      required:
+      - outcome
+      - received
     ReserveMonthResponse:
       type: object
       description: What was saved at the end of a month.
@@ -6633,6 +7265,18 @@ components:
       required:
       - date
       - price
+    DailyAccounts:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        accounts:
+          type: integer
+          format: int64
+      required:
+      - accounts
+      - day
     PartStatus:
       type: object
       properties:
@@ -7218,6 +7862,37 @@ components:
       required:
       - items
       - totals
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - TRIALING
+          - ACTIVE
+          - PAST_DUE
+          - CANCELED
+          - EXPIRED
+          - COMP
+        accounts:
+          type: integer
+          format: int64
+      required:
+      - accounts
+      - status
+    OnboardingResponse:
+      type: object
+      description: Where the workspace stands with the first-use guide. PENDING until
+        it is changed.
+      properties:
+        status:
+          type: string
+          enum:
+          - PENDING
+          - DISMISSED
+          - DONE
+      required:
+      - status
     SeriesSectionResponse:
       type: object
       properties:
@@ -7363,6 +8038,27 @@ components:
       - id
       - name
       - role
+    AdminUserPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUserResponse"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+      required:
+      - items
+      - page
+      - size
+      - total
     AssetListResponse:
       type: object
       properties:
@@ -7372,6 +8068,45 @@ components:
             $ref: "#/components/schemas/MarketAsset"
       required:
       - assets
+    ServerResponse:
+      type: object
+      description: "How the server is doing right now. Request numbers are since the\
+        \ process started, except the 95th percentile, which looks at the last 30\
+        \ minutes."
+      properties:
+        at:
+          type: string
+          format: date-time
+        version:
+          type: string
+        javaVersion:
+          type: string
+        uptimeSeconds:
+          type: integer
+          format: int64
+        cpu:
+          $ref: "#/components/schemas/Cpu"
+        memory:
+          $ref: "#/components/schemas/Memory"
+        disk:
+          $ref: "#/components/schemas/Disk"
+        database:
+          $ref: "#/components/schemas/Database"
+        pool:
+          $ref: "#/components/schemas/Pool"
+        requests:
+          $ref: "#/components/schemas/Requests"
+      required:
+      - at
+      - cpu
+      - database
+      - disk
+      - javaVersion
+      - memory
+      - pool
+      - requests
+      - uptimeSeconds
+      - version
     BulkResponse:
       type: object
       properties:
@@ -7644,6 +8379,19 @@ components:
       - categoryId
       - count
       - totalCents
+    Database:
+      type: object
+      properties:
+        sizeBytes:
+          type: integer
+          format: int64
+        biggestTables:
+          type: array
+          items:
+            $ref: "#/components/schemas/TableSize"
+      required:
+      - biggestTables
+      - sizeBytes
     FixedExpenseResponse:
       type: object
       description: "A fixed expense that is still to be paid, by its next occurrence."
@@ -8008,6 +8756,70 @@ components:
       - index
       - maturity
       - rate
+    AdminUserResponse:
+      type: object
+      description: "A person and how much they use Plannu. Counts and bytes only:\
+        \ never an amount, a balance, a description or a file name."
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Updated at most once an hour
+        plan:
+          type:
+          - string
+          - "null"
+          enum:
+          - MONTHLY
+          - YEARLY
+        status:
+          type:
+          - string
+          - "null"
+          enum:
+          - TRIALING
+          - ACTIVE
+          - PAST_DUE
+          - CANCELED
+          - EXPIRED
+          - COMP
+        endsAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: When the trial or the paid period ends
+        transactions:
+          type: integer
+          format: int64
+          description: Transactions in the personal workspace
+        attachmentBytes:
+          type: integer
+          format: int64
+          description: Size of the attachments in the personal workspace
+      required:
+      - attachmentBytes
+      - createdAt
+      - email
+      - endsAt
+      - id
+      - lastSeenAt
+      - name
+      - plan
+      - status
+      - transactions
     TagReportResponse:
       type: object
       properties:
@@ -8064,6 +8876,55 @@ components:
       - repeat
       - time
       - title
+    Cpu:
+      type: object
+      properties:
+        cores:
+          type: integer
+          format: int32
+        processLoad:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Share of the CPU used by this process, 0 to 1"
+        hostLoad:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Share of the CPU used by the whole host, 0 to 1"
+      required:
+      - cores
+      - hostLoad
+      - processLoad
+    Requests:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int64
+        errors:
+          type: integer
+          format: int64
+        errorRate:
+          type: number
+          format: double
+          description: "Server errors (5xx) over all requests, 0 to 1"
+        meanMillis:
+          type: number
+          format: double
+        p95Millis:
+          type:
+          - number
+          - "null"
+          format: double
+      required:
+      - count
+      - errorRate
+      - errors
+      - meanMillis
+      - p95Millis
     ComparisonReportResponse:
       type: object
       description: "Categories of the second month against the first month, or against\
@@ -8182,6 +9043,18 @@ components:
       - groups
       - kind
       - totalCents
+    Disk:
+      type: object
+      properties:
+        totalBytes:
+          type: integer
+          format: int64
+        freeBytes:
+          type: integer
+          format: int64
+      required:
+      - freeBytes
+      - totalBytes
     Dividend:
       type: object
       properties:
@@ -8219,6 +9092,36 @@ components:
       - line
       - text
       - warn
+    SubscriptionSummaryResponse:
+      type: object
+      description: "How many accounts are in each subscription status and what the\
+        \ paying ones are worth. Counts, cents and dates only."
+      properties:
+        byStatus:
+          type: array
+          description: "Every status, with zero for the empty ones"
+          items:
+            $ref: "#/components/schemas/StatusCount"
+        expectedMonthlyRevenueCents:
+          type: integer
+          format: int64
+          description: "What the ACTIVE accounts pay per month, in cents (a yearly\
+            \ plan counts as a twelfth)"
+        trialsEndingInSevenDays:
+          type: integer
+          format: int64
+          description: Trials that end in the next 7 days
+        newAccounts:
+          type: array
+          description: "New accounts per Brasília day, the last 30 days ending today,\
+            \ oldest first"
+          items:
+            $ref: "#/components/schemas/DailyAccounts"
+      required:
+      - byStatus
+      - expectedMonthlyRevenueCents
+      - newAccounts
+      - trialsEndingInSevenDays
     Favorite:
       type: object
       properties:
@@ -8271,6 +9174,15 @@ components:
       - expenses
       - incomes
       - periods
+    CheckoutResponse:
+      type: object
+      description: "Where to send the person to pay: the Asaas invoice, where they\
+        \ pick Pix, boleto or card"
+      properties:
+        url:
+          type: string
+      required:
+      - url
     StatementPreviewResponse:
       type: object
       description: "What a statement file says, row by row: what is new, what the\

@@ -15,6 +15,18 @@ public class ProblemException extends ErrorResponseException {
 		super(status, problem(status, title, detail, errors), null);
 	}
 
+	/** 401 for a caller that sent no valid credentials of its own kind (the Asaas webhook token). */
+	public static ProblemException unauthorized(String detail) {
+		return new ProblemException(HttpStatus.UNAUTHORIZED, "Unauthorized", detail, List.of());
+	}
+
+	/** 402 with a machine-readable {@code code} next to the text: the subscription does not allow changing data. */
+	public static ProblemException paymentRequired(String code, String detail) {
+		ProblemException problem = new ProblemException(HttpStatus.PAYMENT_REQUIRED, "Payment required", detail, List.of());
+		problem.getBody().setProperty("code", code);
+		return problem;
+	}
+
 	/** 404: the id does not exist in the current workspace (rows of other workspaces are invisible, never 403). */
 	public static ProblemException notFound(String detail) {
 		return new ProblemException(HttpStatus.NOT_FOUND, "Not found", detail, List.of());
@@ -39,6 +51,11 @@ public class ProblemException extends ErrorResponseException {
 	public static ProblemException invalid(String field, String message) {
 		return new ProblemException(HttpStatus.BAD_REQUEST, "Invalid request", message,
 			List.of(new FieldProblem(field, message)));
+	}
+
+	/** 400 listing every wrong field of a body that is checked by hand, such as a batch of rows (the field says which row). */
+	public static ProblemException invalid(List<FieldProblem> errors) {
+		return new ProblemException(HttpStatus.BAD_REQUEST, "Invalid request", ValidationMessages.INVALID_INPUT, errors);
 	}
 
 	/** 400 for a business rule that is not about a single field. */

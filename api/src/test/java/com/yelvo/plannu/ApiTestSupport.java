@@ -11,6 +11,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
@@ -25,10 +27,27 @@ public final class ApiTestSupport {
 	private final RequestPostProcessor token;
 
 	public ApiTestSupport(MockMvc mvc, ObjectMapper json) {
+		this(mvc, json, null, false);
+	}
+
+	/** A new person with the given e-mail. */
+	public ApiTestSupport(MockMvc mvc, ObjectMapper json, String email) {
+		this(mvc, json, email, false);
+	}
+
+	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, boolean admin) {
 		this.mvc = mvc;
 		this.json = json;
 		String subject = "user-" + UUID.randomUUID();
-		this.token = jwt().jwt(j -> j.subject(subject).claim("email", subject + "@example.com").claim("name", subject));
+		String address = email == null ? subject + "@example.com" : email;
+		JwtRequestPostProcessor jwt = jwt().jwt(j -> j.subject(subject).claim("email", address).claim("name", subject));
+		// What the realm's role mapper puts in the token, once RealmRoles has turned it into an authority.
+		this.token = admin ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
+	}
+
+	/** A new person who holds the realm role plannu-admin. */
+	public static ApiTestSupport admin(MockMvc mvc, ObjectMapper json) {
+		return new ApiTestSupport(mvc, json, null, true);
 	}
 
 	public ResultActions call(HttpMethod method, String path, Object body) throws Exception {
@@ -46,6 +65,11 @@ public final class ApiTestSupport {
 	/** Performs a request built by the caller (raw bodies, headers) as this user. */
 	public ResultActions perform(MockHttpServletRequestBuilder builder) throws Exception {
 		return mvc.perform(builder.with(token));
+	}
+
+	/** The id of the user in Plannu. */
+	public String userId() throws Exception {
+		return read(mvc.perform(get("/me").with(token)), "/userId");
 	}
 
 	/** The id of the personal workspace (sent as X-Workspace-Id it selects the same workspace). */

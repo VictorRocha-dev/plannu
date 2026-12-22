@@ -1,6 +1,7 @@
 package com.yelvo.plannu.preferences.internal.entities;
 
 import com.yelvo.plannu.preferences.internal.dto.ListOrder;
+import com.yelvo.plannu.preferences.internal.dto.OnboardingStatus;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -28,6 +29,9 @@ public class WorkspacePreferences {
 	public ListOrder transactionsOrder;
 
 	public boolean dailyBalance;
+
+	@Enumerated(EnumType.STRING)
+	public OnboardingStatus onboardingStatus;
 
 	protected WorkspacePreferences() {
 	}

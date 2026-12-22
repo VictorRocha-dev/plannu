@@ -45,6 +45,11 @@ public record ExportTable(String name, String expression, String orderBy) {
 		of("watch_folder_items", "t.folder_id, t.watch_id"));
 
 	/** Tables with a workspace_id that are not exported: who is in the workspace is not the person's data to take away. */
-	public static final List<String> LEFT_OUT = List.of("workspace_members");
+	public static final List<String> LEFT_OUT = List.of(
+		"workspace_members",
+		// The account's billing record (Asaas ids, status, dates): what the operator needs to charge, not the person's finances.
+		// Payments themselves are in Asaas, and the CPF was never kept.
+		"subscriptions",
+		"subscription_asaas_ids");
 
 }

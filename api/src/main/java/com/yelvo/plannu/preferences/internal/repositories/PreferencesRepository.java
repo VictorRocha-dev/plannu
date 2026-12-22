@@ -23,4 +23,13 @@ public interface PreferencesRepository extends JpaRepository<WorkspacePreference
 		""", nativeQuery = true)
 	void upsert(@Param("order") String order, @Param("dailyBalance") boolean dailyBalance);
 
+	/** Same upsert for the first-use guide; a first row takes the other columns' defaults and the saved fields stay as they are. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = """
+		insert into preferences (workspace_id, onboarding_status)
+		values (app_current_workspace(), :status)
+		on conflict (workspace_id) do update set onboarding_status = excluded.onboarding_status
+		""", nativeQuery = true)
+	void upsertOnboarding(@Param("status") String status);
+
 }

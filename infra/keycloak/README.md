@@ -14,7 +14,8 @@
 - Clients (Direct Access Grants OFF in all):
   - `plannu-web`: confidential, standard flow only, PKCE S256, redirect `http://localhost:5175/api/auth/callback/keycloak`, post-logout `http://localhost:5175/*`, web origin `http://localhost:5175`.
   - `plannu-mobile`: public, PKCE S256, redirect and post-logout `com.yelvo.plannu:/oauth2redirect`.
-  - Both have an audience mapper adding `aud: plannu-api` to the access token. `email` and `name` come from the default `email` and `profile` scopes (their mappers write to the access token).
+  - `plannu-mcp`: public, PKCE S256, for AI assistants (MCP server of the API, see `docs/mcp.md`): redirects `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback` and loopback `http://localhost/callback`, `http://127.0.0.1/callback` (Keycloak accepts any port on loopback). In Claude, paste its id in the connector's advanced settings (OAuth Client ID, no secret). Dynamic client registration and client id metadata documents are NOT enabled (Keycloak 26.8 still marks them experimental).
+  - All three have an audience mapper adding `aud: plannu-api` to the access token. `email` and `name` come from the default `email` and `profile` scopes (their mappers write to the access token).
 - Identity provider `google` (alias used by `kc_idp_hint=google`), `trustEmail` on, first broker login flow `plannu first broker login`: create the user if the email is new, otherwise auto-link to the existing account with the same email (no password prompt). Risk: auto-link is safe only because a local account can log in only after proving the e-mail (the link); do not add a password login without e-mail verification.
 - SMTP: no auth, no TLS, meant for Mailpit.
 - Login and e-mail theme `plannu`, from `auth-theme/` (Keycloakify). The image copies its jar, so build it before `docker compose up --build`.

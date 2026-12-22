@@ -174,3 +174,65 @@ Esses dados dependem do CNPJ e do município da empresa, então **a emissão ain
 | `src/app/api/billing/webhook/route.ts` | endpoint do webhook |
 | `src/app/precos`, `src/app/assinatura` | páginas |
 | `src/features/billing/TrialBanner.tsx` | aviso do teste e do modo somente leitura |
+
+## Cobrança na API (Spring)
+
+A cobrança e o bloqueio passaram a morar na API (`api/`, módulo `billing`). O `web/` mantém a sua própria enquanto as telas não trocam. As regras abaixo valem para a API; onde diferem do que está descrito acima, vale esta seção.
+
+### Decisões do dono (22/12/2026)
+
+- Um plano só: **mensal, R$ 19,90** (`plannu.billing.monthly-price-cents`, 1990). O anual não é oferecido: a coluna aceita `YEARLY`, mas `POST /billing/subscribe` responde 400 para ele enquanto `yearly-price-cents` for 0. Assinaturas que já existem no Asaas mantêm o valor com que foram criadas.
+- Quem hospeda o próprio servidor não paga nada: `plannu.billing.enabled=false` desliga teste, cobrança e bloqueio, e `GET /billing` responde `enabled: false`.
+
+### Endpoints
+
+| Endpoint | O que faz |
+| --- | --- |
+| `GET /billing` | situação da conta, acesso (`FULL`/`READ_ONLY`), datas, próxima cobrança e planos à venda |
+| `POST /billing/subscribe` | `{plan, cpf?}`; responde `{url}` da fatura do Asaas (CPF só na primeira vez) |
+| `POST /billing/cancel` | cancela no Asaas; o período pago (ou o teste) continua valendo |
+| `GET /billing/payments` | histórico no Asaas (`available: false` se o Asaas não responde) |
+| `POST /billing/webhook` | **público**, só com o header `asaas-access-token`; sem token configurado, 401 |
+
+A assinatura é uma por conta e fica no workspace pessoal, qualquer que seja o `X-Workspace-Id`. O teste de 7 dias nasce quando o usuário é provisionado; quem já existia ganhou 7 dias a partir da migração V7.
+
+### Bloqueio (um ponto só)
+
+`WriteAccessInterceptor` roda depois do interceptor de identidade. Toda requisição que **não** seja GET, HEAD, OPTIONS ou TRACE precisa de acesso completo; sem ele, responde **402 problem+json** com `code: subscription_required` e "Sua assinatura venceu. Assine para continuar editando.". Um endpoint novo nasce protegido. A lista de exceções é `WritePolicy.ALLOWED`, e identifica o mapeamento (não o texto da URL):
+
+- `POST /billing/subscribe`, `POST /billing/cancel`, `POST /billing/webhook`: o caminho de volta ao acesso completo;
+- `POST /imports/statements/preview` e `POST /investments/imports/b3/preview`: só leem o arquivo e não salvam nada (o web também permitia).
+
+Leituras e exportação sempre funcionam. Preferências **não** estão na lista (o web também bloqueia). `WriteGuardTests` percorre todos os endpoints de escrita mapeados e falha se algum não for bloqueado nem estiver na lista. Custo: nada por leitura; por escrita, uma leitura indexada da assinatura a cada `plannu.billing.access-cache-ttl` (30 s), e o cache é limpo na hora por webhook, assinatura e cancelamento. Com várias instâncias, uma mudança feita por outra instância demora até o TTL.
+
+### Regras que diferem do web (falhas do relatório de segurança de 15/12/2026)
+
+- **F7**: a API guarda todos os ids de assinatura do Asaas que a conta já teve (`subscription_asaas_ids`). Reembolso e chargeback de uma assinatura substituída ou cancelada ainda tiram o acesso pago. Outros eventos de uma assinatura que não é a atual são ignorados.
+- **F14**: cancelar solta a assinatura da conta; um pagamento atrasado de uma assinatura antiga só estende o período pago, nunca volta a conta para `ACTIVE`. E `ACTIVE` só vale até o fim do período pago mais 3 dias: sem renovação, vira somente leitura.
+- **F34**: `PAYMENT_CHARGEBACK_REQUESTED`, `PAYMENT_CHARGEBACK_DISPUTE`, `PAYMENT_AWAITING_CHARGEBACK_REVERSAL`, `PAYMENT_REFUND_IN_PROGRESS` e `PAYMENT_RECEIVED_IN_CASH_UNDONE` encerram o acesso pago no dia. **Marque esses eventos no webhook do Asaas** (além dos listados na seção 3).
+- O evento e o seu efeito são gravados na mesma transação: se aplicar falha, nada fica gravado e a reentrega é tratada de novo.
+
+### Configuração da API
+
+| Propriedade | Variável | Padrão |
+| --- | --- | --- |
+| `plannu.billing.enabled` | `PLANNU_BILLING_ENABLED` | `true` |
+| `plannu.billing.monthly-price-cents` | `PLANNU_BILLING_MONTHLY_PRICE_CENTS` | `1990` |
+| `plannu.billing.comp-emails` | `PLANNU_BILLING_COMP_EMAILS` | vazio |
+| `plannu.billing.access-cache-ttl` | | `30s` |
+| `plannu.billing.asaas.env` | `ASAAS_ENV` | `sandbox` (`production` troca o host) |
+| `plannu.billing.asaas.base-url` | `ASAAS_BASE_URL` | vazio (sobrescreve o host) |
+| `plannu.billing.asaas.api-key` | `ASAAS_API_KEY` | vazio: "Pagamentos indisponíveis no momento." |
+| `plannu.billing.asaas.webhook-token` | `ASAAS_WEBHOOK_TOKEN` | vazio: todo webhook recebe 401 |
+| `plannu.billing.asaas.timeout` | | `10s` |
+
+Em desenvolvimento a API lê `infra/.env`. Os testes nunca chamam o Asaas (a API usa um cliente falso).
+
+### Cortesia (`COMP`)
+
+Acesso completo, sem cobrança, e o Asaas nunca muda. Duas formas:
+
+1. **Por configuração**: `PLANNU_BILLING_COMP_EMAILS=ana@exemplo.com,beto@exemplo.com` (sem diferenciar maiúsculas). A conta vira `COMP` na próxima verificação (qualquer requisição de escrita ou `GET /billing`). Tirar o e-mail da lista **não** tira a cortesia.
+2. **No banco**: `UPDATE subscriptions SET status = 'COMP' WHERE user_id = '<id>'` (como dono do banco). Para tirar, volte o status para `EXPIRED` ou `CANCELED`. O cache de até 30 s pode atrasar a mudança.
+
+O painel de administração está em `docs/admin.md`.
