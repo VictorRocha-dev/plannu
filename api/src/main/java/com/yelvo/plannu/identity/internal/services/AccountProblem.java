@@ -44,7 +44,7 @@ public final class AccountProblem extends ErrorResponseException {
 
 	/** 403: this account may not be deleted (the owner's, the live demo's). */
 	public static AccountProblem protectedAccount() {
-		return new AccountProblem(HttpStatus.FORBIDDEN, "Account protected", "Esta conta não pode ser excluída.", PROTECTED);
+		return new AccountProblem(HttpStatus.FORBIDDEN, "Account protected", "Esta conta não pode ser alterada nem excluída.", PROTECTED);
 	}
 
 	/** 409: the server already began deleting the account, so it can no longer be restored. */

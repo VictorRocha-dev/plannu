@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -47,8 +49,8 @@ class UserAccountController {
 		description = "Spaces are collapsed; up to 80 characters. Allowed even when the subscription is read only.")
 	@ApiResponse(responseCode = "400", description = "Empty or too long name; field errors under \"errors\"",
 		content = @Content(mediaType = "application/problem+json"))
-	MeResponse rename(@Valid @RequestBody RenameRequest request) {
-		return account.rename(request.name());
+	MeResponse rename(@Valid @RequestBody RenameRequest request, @AuthenticationPrincipal Jwt token) {
+		return account.rename(request.name(), token.getClaimAsString("azp"));
 	}
 
 	@PostMapping("/terms")
@@ -70,8 +72,8 @@ class UserAccountController {
 		+ "(code account_deletion_scheduled)", content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "503", description = "Asaas did not answer, or deletion is not configured on this server: nothing was scheduled",
 		content = @Content(mediaType = "application/problem+json"))
-	MeResponse delete() {
-		return account.requestDeletion();
+	MeResponse delete(@AuthenticationPrincipal Jwt token) {
+		return account.requestDeletion(token.getClaimAsString("azp"));
 	}
 
 	@PostMapping("/restore")

@@ -92,6 +92,49 @@ class AsaasSandboxIT {
 		return new CardInput("MARIA TESTE", number, "12", String.valueOf(Year.now().getValue() + 3), "123");
 	}
 
+	/**
+	 * A creation whose answer is lost is found again by its reference (and so is every orphan), and removing what the listing
+	 * shows leaves nothing alive: the basis of "never two alive" and of deleting an account without leaving a charge.
+	 */
+	@Test
+	void aLostAnswerAndOrphansAreFoundByReferenceAndRemoved() {
+		setUp();
+		String reference = "sandbox-it-" + UUID.randomUUID();
+		HolderInput payer = holder("Joao Teste Plannu", "52998224725");
+		String customer = gateway.findOrCreateCustomer(new PaymentGateway.CustomerInput(payer.name(), payer.email(), payer.cpfCnpj(), reference)).id();
+		try {
+			assertThat(gateway.findSubscriptions(reference)).isEmpty();
+			// "Lost answer": the card subscription is created and the id is thrown away.
+			SubscriptionInput card = new SubscriptionInput(customer, PaymentMethod.CREDIT_CARD, 1990, "MONTHLY", LocalDate.now(ZoneOffset.ofHours(-3)),
+				"Plannu sandbox test", reference, card(APPROVED), payer, "186.220.10.20");
+			gateway.createSubscription(card);
+			SubscriptionInput pix = new SubscriptionInput(customer, PaymentMethod.PIX, 19900, "YEARLY", LocalDate.now(ZoneOffset.ofHours(-3)),
+				"Plannu sandbox test", reference, null, null, null);
+			gateway.createSubscription(pix);
+
+			List<PaymentGateway.ExistingSubscription> found = gateway.findSubscriptions(reference);
+			line("listing by reference found " + found.size() + ": " + found.stream().map(f -> f.billingType() + "/" + f.cycle() + "/" + f.valueCents()).toList());
+			assertThat(found).hasSize(2);
+			PaymentGateway.ExistingSubscription cardFound = found.stream().filter(f -> f.billingType().equals("CREDIT_CARD")).findFirst().orElseThrow();
+			assertThat(cardFound.valueCents()).isEqualTo(1990);
+			assertThat(cardFound.cycle()).isEqualTo("MONTHLY");
+			PaymentGateway.CardOnFile on = gateway.getSubscription(cardFound.id()).card();
+			line("card of the orphan readable: " + (on == null ? null : on.brand() + " " + on.last4()));
+			assertThat(on).isNotNull();
+
+			for (PaymentGateway.ExistingSubscription f : found) {
+				gateway.cancelSubscription(f.id());
+			}
+			assertThat(gateway.findSubscriptions(reference)).isEmpty();
+			line("after removing what the listing showed: 0 alive");
+		}
+		finally {
+			for (PaymentGateway.ExistingSubscription f : gateway.findSubscriptions(reference)) {
+				gateway.cancelSubscription(f.id());
+			}
+		}
+	}
+
 	@Test
 	void pixBoletoAndCardEndToEnd() {
 		setUp();

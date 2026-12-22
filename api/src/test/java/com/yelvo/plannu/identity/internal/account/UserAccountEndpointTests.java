@@ -35,7 +35,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 			.andExpect(jsonPath("$.account.deletionScheduledFor").doesNotExist())
 			.andExpect(jsonPath("$.terms.acceptedVersion").doesNotExist())
 			.andExpect(jsonPath("$.terms.acceptedAt").doesNotExist())
-			.andExpect(jsonPath("$.terms.currentVersion").value("2026-12-23-preliminar"))
+			.andExpect(jsonPath("$.terms.currentVersion").value(termsInForce()))
 			.andExpect(jsonPath("$.terms.acceptanceRequired").value(true))
 			.andExpect(jsonPath("$.workspace.role").value("OWNER"));
 	}
@@ -81,12 +81,12 @@ class UserAccountEndpointTests extends AccountTestBase {
 		ApiTestSupport api = user();
 		today("2026-12-22");
 
-		api.call(HttpMethod.POST, "/me/terms", Map.of("version", "2026-12-23-preliminar")).andExpect(status().isOk())
-			.andExpect(jsonPath("$.terms.acceptedVersion").value("2026-12-23-preliminar"))
+		api.call(HttpMethod.POST, "/me/terms", Map.of("version", termsInForce())).andExpect(status().isOk())
+			.andExpect(jsonPath("$.terms.acceptedVersion").value(termsInForce()))
 			.andExpect(jsonPath("$.terms.acceptanceRequired").value(false));
 		Instant first = Instant.parse(me(api).at("/terms/acceptedAt").asText());
 		advance(java.time.Duration.ofHours(3));
-		api.call(HttpMethod.POST, "/me/terms", Map.of("version", "2026-12-23-preliminar")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/me/terms", Map.of("version", termsInForce())).andExpect(status().isOk());
 
 		assertThat(Instant.parse(me(api).at("/terms/acceptedAt").asText())).isEqualTo(first);
 		assertThat(first).isEqualTo(Instant.parse("2026-12-22T15:00:00Z"));
@@ -105,7 +105,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 	@Test
 	void acceptingIsNeededAgainWhenTheVersionInForceIsNewer() throws Exception {
 		ApiTestSupport api = user();
-		api.call(HttpMethod.POST, "/me/terms", Map.of("version", "2026-12-23-preliminar")).andExpect(status().isOk());
+		api.call(HttpMethod.POST, "/me/terms", Map.of("version", termsInForce())).andExpect(status().isOk());
 		String id = api.userId();
 
 		// An older acceptance (the terms moved on) asks again; a newer one (the terms were rolled back) does not.
@@ -115,7 +115,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 		execute("UPDATE users SET terms_version = '2027-03-01' WHERE id = '" + id + "'");
 		assertThat(me(api).at("/terms/acceptanceRequired").asBoolean()).isFalse();
 		execute("UPDATE users SET terms_version = '2026-06-01' WHERE id = '" + id + "'");
-		api.call(HttpMethod.POST, "/me/terms", Map.of("version", "2026-12-23-preliminar")).andExpect(status().isOk())
+		api.call(HttpMethod.POST, "/me/terms", Map.of("version", termsInForce())).andExpect(status().isOk())
 			.andExpect(jsonPath("$.terms.acceptanceRequired").value(false));
 	}
 
@@ -187,7 +187,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 
 		requestDeletion(api);
 
-		assertThat(asaas.calls).containsExactly("cancelSubscription:" + subscription);
+		assertThat(cancellations()).containsExactly("cancelSubscription:" + subscription);
 		assertThat(one("SELECT status || ' ' || coalesce(asaas_subscription_id, 'none') || ' ' || current_period_end FROM subscriptions WHERE user_id = '" + api.userId() + "'"))
 			.isEqualTo("CANCELED none " + today().plusDays(30));
 	}
@@ -198,7 +198,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 
 		requestDeletion(api);
 
-		assertThat(asaas.calls).isEmpty();
+		assertThat(cancellations()).isEmpty();
 		assertThat(me(api).at("/account/state").asText()).isEqualTo("DELETION_SCHEDULED");
 	}
 
@@ -208,7 +208,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 
 		requestDeletion(api);
 
-		assertThat(asaas.calls).isEmpty();
+		assertThat(cancellations()).isEmpty();
 		assertThat(one("SELECT status FROM subscriptions WHERE user_id = '" + api.userId() + "'")).isEqualTo("COMP");
 	}
 
@@ -256,7 +256,7 @@ class UserAccountEndpointTests extends AccountTestBase {
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 
 		// Not even the subscription was touched.
-		assertThat(asaas.calls).isEmpty();
+		assertThat(cancellations()).isEmpty();
 		assertThat(me(api).at("/account/state").asText()).isEqualTo("ACTIVE");
 	}
 
@@ -268,10 +268,44 @@ class UserAccountEndpointTests extends AccountTestBase {
 		for (ApiTestSupport api : List.of(demo, owner)) {
 			api.call(HttpMethod.DELETE, "/me").andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.code").value("account_protected"))
-				.andExpect(jsonPath("$.detail").value("Esta conta não pode ser excluída."));
+				.andExpect(jsonPath("$.detail").value("Esta conta não pode ser alterada nem excluída."));
 			assertThat(me(api).at("/account/state").asText()).isEqualTo("ACTIVE");
 			api.call(HttpMethod.GET, "/accounts").andExpect(status().isOk());
 		}
+	}
+
+	/** The live demo's token: a service account, so no e-mail and no name, only the client it was issued to. */
+	/** What was asked of Asaas to stop charging (the lookups it makes to find the subscription do not count). */
+	private List<String> cancellations() {
+		return asaas.calls.stream().filter(call -> call.startsWith("cancel")).toList();
+	}
+
+	@org.springframework.beans.factory.annotation.Value("${plannu.account.terms.version}")
+	private String termsVersion;
+
+	private String termsInForce() {
+		return termsVersion;
+	}
+
+	private static org.springframework.test.web.servlet.request.RequestPostProcessor clientToken(String client) {
+		return org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt()
+			.jwt(j -> j.subject("sa-" + client).claim("azp", client).claim("preferred_username", "service-account-" + client + "-x"));
+	}
+
+	@Test
+	void aProtectedClientCannotRenameOrDeleteWhateverItsE_mailOrItsCase() throws Exception {
+		for (String client : List.of("plannu-demo", "Plannu-Demo")) {
+			mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/me").with(clientToken(client)))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_protected"));
+			mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/me").with(clientToken(client))
+				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Outro nome\"}"))
+				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_protected"));
+		}
+		// Reading itself stays open, and a token of another client with the same shape is an ordinary account.
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/me").with(clientToken("plannu-demo")))
+			.andExpect(status().isOk()).andExpect(jsonPath("$.account.state").value("ACTIVE"));
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/me").with(clientToken("plannu-mobile"))
+			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Maria\"}")).andExpect(status().isOk());
 	}
 
 	// ---- what a scheduled account may still do ----

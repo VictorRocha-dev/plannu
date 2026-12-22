@@ -182,6 +182,55 @@ class HttpAsaasGatewayTests {
 	}
 
 	@Test
+	void callsThatCarryACardWaitAtLeastSixtySecondsWhateverTheOrdinaryLimit() {
+		tools.jackson.databind.ObjectMapper mapper = JsonMapper.builder().build();
+
+		assertThat(new HttpAsaasGateway(mapper, "https://example.invalid/v3", "k", Duration.ofSeconds(2), Duration.ofSeconds(5)).cardTimeout())
+			.isEqualTo(Duration.ofSeconds(60));
+		assertThat(new HttpAsaasGateway(mapper, "https://example.invalid/v3", "k", Duration.ofSeconds(2)).cardTimeout())
+			.isEqualTo(Duration.ofSeconds(60));
+		assertThat(new HttpAsaasGateway(mapper, "https://example.invalid/v3", "k", Duration.ofSeconds(2), Duration.ofSeconds(90)).cardTimeout())
+			.isEqualTo(Duration.ofSeconds(90));
+	}
+
+	@Test
+	void findsTheLiveSubscriptionsByTheReferenceWeGave() {
+		server.expect(requestTo(BASE + "/subscriptions?externalReference=user-1&limit=100")).andExpect(method(HttpMethod.GET))
+			.andRespond(withSuccess("{\"data\":[{\"id\":\"sub_1\",\"cycle\":\"MONTHLY\",\"value\":19.9,\"billingType\":\"PIX\",\"status\":\"ACTIVE\"},"
+				+ "{\"id\":\"sub_2\",\"deleted\":true},{\"id\":\"sub_3\",\"status\":\"INACTIVE\"}]}", MediaType.APPLICATION_JSON));
+
+		assertThat(gateway.findSubscriptions("user-1")).containsExactly(new PaymentGateway.ExistingSubscription("sub_1", "MONTHLY", 1990, "PIX"));
+		server.verify();
+	}
+
+	@Test
+	void aChangeCarriesOnlyWhatChanges() {
+		server.expect(requestTo(BASE + "/subscriptions/sub_1")).andExpect(method(HttpMethod.PUT))
+			.andExpect(jsonPath("$.value").doesNotExist()).andExpect(jsonPath("$.cycle").doesNotExist())
+			.andExpect(jsonPath("$.billingType").value("PIX")).andExpect(jsonPath("$.updatePendingPayments").value(false))
+			.andRespond(withSuccess("{\"id\":\"sub_1\"}", MediaType.APPLICATION_JSON));
+
+		gateway.updateSubscription("sub_1", new PaymentGateway.SubscriptionChange(null, null, com.yelvo.plannu.billing.PaymentMethod.PIX));
+		server.verify();
+	}
+
+	@Test
+	void anErrorWithoutADescriptionAndALateBoletoFieldsAreHandled() {
+		server.expect(requestTo(BASE + "/payments/pay_1/identificationField"))
+			.andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest().contentType(MediaType.APPLICATION_JSON)
+				.body("{\"errors\":[{\"code\":\"invalid_action\"}]}"));
+		server.expect(requestTo(BASE + "/payments?customer=cus_1&limit=24")).andRespond(withSuccess("{\"data\":[{\"id\":\"p\",\"value\":1.5,\"clientPaymentDate\":\"2026-12-01\","
+			+ "\"transactionReceiptUrl\":\"https://r\",\"bankSlipUrl\":\"https://b\"}]}", MediaType.APPLICATION_JSON));
+
+		org.assertj.core.api.Assertions.assertThatThrownBy(() -> gateway.boletoLine("pay_1")).isInstanceOf(AsaasException.class)
+			.hasMessageContaining("no detail").extracting(e -> ((AsaasException) e).codes()).isEqualTo(List.of("invalid_action"));
+		PaymentGateway.Payment payment = gateway.listCustomerPayments("cus_1", 24).get(0);
+		assertThat(payment.paidOn()).isEqualTo(LocalDate.parse("2026-12-01"));
+		assertThat(payment.receiptUrl()).isEqualTo("https://r");
+		assertThat(payment.bankSlipUrl()).isEqualTo("https://b");
+	}
+
+	@Test
 	void readsAndCancelsASubscriptionWithTheIdEncoded() {
 		server.expect(requestTo(BASE + "/subscriptions/sub%2F1")).andExpect(method(HttpMethod.GET))
 			.andRespond(withSuccess("{\"id\":\"sub/1\",\"deleted\":true}", MediaType.APPLICATION_JSON));

@@ -187,21 +187,30 @@ class PaymentFlowTests extends BillingTestBase {
 	}
 
 	@Test
-	void aDoubleClickChargesOnce() throws Exception {
+	void aSecondRequestWhileTheFirstIsStillWithAsaasIsRefusedAtOnceAndNothingIsChargedTwice() throws Exception {
 		ApiTestSupport api = user();
+		asaas.gate = new java.util.concurrent.CountDownLatch(1);
 		ExecutorService pool = Executors.newFixedThreadPool(2);
 		try {
-			Callable<Integer> click = () -> api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andReturn().getResponse().getStatus();
-			Future<Integer> a = pool.submit(click);
-			Future<Integer> b = pool.submit(click);
-			assertThat(a.get()).isEqualTo(200);
-			assertThat(b.get()).isEqualTo(200);
+			Callable<Integer> click = () -> api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.card(NUMBER)).andReturn().getResponse().getStatus();
+			Future<Integer> first = pool.submit(click);
+			assertThat(asaas.entered.await(20, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+
+			// The card is with Asaas now: nothing is held here, and the second click does not wait nor repeat it.
+			api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.card(NUMBER)).andExpect(status().isConflict())
+				.andExpect(jsonPath("$.code").value("payment_in_progress"));
+			asaas.gate.countDown();
+			assertThat(first.get()).isEqualTo(200);
 		}
 		finally {
+			asaas.gate.countDown();
 			pool.shutdownNow();
 		}
 		assertThat(asaas.subscriptionsAsked).hasSize(1);
-		assertThat(asaas.canceled()).isEmpty();
+		assertThat(asaas.alive()).hasSize(1);
+		// And once it is done, the same request is simply "already paying".
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.card(NUMBER)).andExpect(status().isConflict())
+			.andExpect(jsonPath("$.code").value("already_subscribed"));
 	}
 
 	@Test
@@ -436,6 +445,35 @@ class PaymentFlowTests extends BillingTestBase {
 		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.boleto()).andExpect(status().isServiceUnavailable());
 
 		assertThat(asaas.subscriptionsAsked).hasSize(1);
+	}
+
+	@Test
+	void everyRefusalTextOfAsaasMapsToAReasonThePersonCanActOn() throws Exception {
+		asaas.cardResult = "REFUSED";
+		Map<String, String> reasons = Map.of(
+			"Cartão recusado pela operadora", "O cartão não foi autorizado. Confira os dados ou use outro cartão.",
+			"Transação negada", "O cartão não foi autorizado. Confira os dados ou use outro cartão.",
+			"Saldo insuficiente", "O cartão não tem limite disponível. Use outro cartão.",
+			"Cartão expirado", "Os dados do cartão não conferem. Confira número, validade e código.",
+			"Data de vencimento", "Os dados do cartão não conferem. Confira número, validade e código.");
+		for (Map.Entry<String, String> reason : reasons.entrySet()) {
+			ApiTestSupport api = user();
+			asaas.refusal = reason.getKey();
+			api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.card(NUMBER)).andExpect(status().isUnprocessableContent())
+				.andExpect(jsonPath("$.detail").value(reason.getValue()));
+		}
+	}
+
+	@Test
+	void anOrphanCardThatIsNotTheOneTypedIsRemovedNotAdopted() throws Exception {
+		ApiTestSupport api = user();
+		api.call(HttpMethod.GET, "/billing").andExpect(status().isOk());
+		String orphan = asaas.createBehindOurBack(api.userId(), PaymentMethod.CREDIT_CARD, 1990, "MONTHLY");
+
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.card(NUMBER)).andExpect(status().isOk())
+			.andExpect(jsonPath("$.card.last4").value("4444"));
+
+		assertThat(asaas.alive()).hasSize(1).doesNotContain(orphan);
 	}
 
 }

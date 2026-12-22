@@ -31,10 +31,27 @@ function tooMany(r, retryAfter) {
     "Foram pedidos links demais para este e-mail. Aguarde alguns minutos e tente de novo.</p>");
 }
 
+function badRequest(r) {
+  r.headersOut["Content-Type"] = "text/plain; charset=utf-8";
+  r.return(400, "Pedido inválido.");
+}
+
 function check(r) {
   let email = "";
   if (r.method === "POST") {
-    email = normalize(qs.parse(r.requestText || "").username);
+    // The browser form is always urlencoded. Anything else (multipart, JSON), a username in the query string or a field sent more
+    // than once could be read differently by Keycloak than here (it uses the first value), so none of it goes through.
+    const type = String(r.headersIn["Content-Type"] || "").toLowerCase();
+    if (!type.startsWith("application/x-www-form-urlencoded") || r.args.username !== undefined) {
+      badRequest(r);
+      return;
+    }
+    const username = qs.parse(r.requestText || "").username;
+    if (Array.isArray(username)) {
+      badRequest(r);
+      return;
+    }
+    email = normalize(username);
   }
   if (email) {
     const now = Math.floor(Date.now() / 1000);

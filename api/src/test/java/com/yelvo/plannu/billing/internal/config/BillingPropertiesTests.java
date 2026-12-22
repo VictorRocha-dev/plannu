@@ -15,7 +15,8 @@ class BillingPropertiesTests {
 
 	private static BillingProperties with(boolean enabled, String token) {
 		return new BillingProperties(enabled, List.of(), Duration.ofSeconds(30), 1990, 0, Duration.ofSeconds(5),
-			new BillingProperties.Asaas("sandbox", null, "key", token, Duration.ofSeconds(10)));
+			new BillingProperties.Asaas("sandbox", null, "key", token, Duration.ofSeconds(10), Duration.ofSeconds(60)),
+			new BillingProperties.Limits(5, 20, 300, 10));
 	}
 
 	@Test

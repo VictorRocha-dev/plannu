@@ -43,6 +43,16 @@ public class FakePaymentGateway implements PaymentGateway {
 	public volatile String cardResult = "APPROVED";
 	/** What the refusal says, as Asaas would. */
 	public volatile String refusal = "Transação não autorizada. Tente novamente com outro cartão.";
+	/** When set, a creation reaches Asaas (the subscription exists) but its answer is lost: the call times out. */
+	public volatile boolean loseAnswerOnCreate;
+	/** When set, a creation waits here (after saying it entered) until the test lets it go: a slow card. */
+	public volatile java.util.concurrent.CountDownLatch gate;
+	public final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+	/** When set, the next listing by reference fails. */
+	public volatile AsaasException listingFailure;
+	/** When set, a subscription is created without the reference (as if the sender lost it). */
+	private final Map<String, String> references = new ConcurrentHashMap<>();
+	private final Map<String, CardOnFile> cardsOnFile = new ConcurrentHashMap<>();
 	/** When set, the Pix code cannot be drawn. */
 	public volatile boolean pixUnavailable;
 	/** When set, the charges show this billing type (Asaas answers UNDEFINED before the payer chooses). */
@@ -71,6 +81,11 @@ public class FakePaymentGateway implements PaymentGateway {
 		refusal = "Transação não autorizada. Tente novamente com outro cartão.";
 		pixCalls.set(0);
 		pixUnavailable = false;
+		loseAnswerOnCreate = false;
+		listingFailure = null;
+		references.clear();
+		gate = null;
+		cardsOnFile.clear();
 		methodShown = null;
 		dueShown = null;
 	}
@@ -106,17 +121,64 @@ public class FakePaymentGateway implements PaymentGateway {
 			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 400 (POST /subscriptions): " + refusal, 400,
 				List.of("invalid_creditCard"), null);
 		}
+		if (gate != null) {
+			entered.countDown();
+			try {
+				gate.await();
+			}
+			catch (InterruptedException e) {
+				Thread.currentThread().interrupt();
+			}
+		}
 		subscriptionsAsked.add(input);
 		String id = "sub_" + sequence.incrementAndGet();
+		references.put(id, input.externalReference());
 		cycles.put(id, input.cycle());
 		inputs.put(id, input);
 		CardOnFile on = null;
 		if (input.method() == PaymentMethod.CREDIT_CARD) {
 			String number = input.card().number();
 			on = new CardOnFile("VISA", number.substring(number.length() - 4));
+			cardsOnFile.put(id, on);
 			statuses.put(id, "ANALYSIS".equals(cardResult) ? "AWAITING_RISK_ANALYSIS" : "CONFIRMED");
 		}
+		if (loseAnswerOnCreate) {
+			throw new AsaasException(AsaasException.Kind.TIMEOUT, "slow");
+		}
 		return new GatewaySubscription(id, input.cycle(), "ACTIVE", false, on);
+	}
+
+	/** The subscriptions that exist at Asaas and were not removed. */
+	public Set<String> alive() {
+		Set<String> ids = new HashSet<>(cycles.keySet());
+		ids.removeAll(canceled);
+		return ids;
+	}
+
+	/** Makes a subscription exist at Asaas that nobody asked this fake for (created by another server, for example). */
+	public String createBehindOurBack(String reference, PaymentMethod method, long cents, String cycle) {
+		String id = "sub_" + sequence.incrementAndGet();
+		references.put(id, reference);
+		cycles.put(id, cycle);
+		inputs.put(id, new SubscriptionInput("cus_x", method, cents, cycle, LocalDate.now(), "x", reference, null, null, null));
+		return id;
+	}
+
+	@Override
+	public List<ExistingSubscription> findSubscriptions(String externalReference) {
+		check("findSubscriptions");
+		// Only once something was created: the listing before a creation succeeds, the one after a lost answer fails.
+		if (listingFailure != null && !subscriptionsAsked.isEmpty()) {
+			throw listingFailure;
+		}
+		List<ExistingSubscription> found = new ArrayList<>();
+		for (String id : alive()) {
+			SubscriptionInput input = inputs.get(id);
+			if (externalReference.equals(references.get(id)) && input != null) {
+				found.add(new ExistingSubscription(id, input.cycle(), input.valueCents(), input.method().name()));
+			}
+		}
+		return found;
 	}
 
 	@Override
@@ -155,7 +217,7 @@ public class FakePaymentGateway implements PaymentGateway {
 		if (!cycles.containsKey(id)) {
 			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 404", 404, List.of(), null);
 		}
-		return new GatewaySubscription(id, cycles.get(id), "ACTIVE", false, null);
+		return new GatewaySubscription(id, cycles.get(id), "ACTIVE", false, cardsOnFile.get(id));
 	}
 
 	@Override

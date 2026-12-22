@@ -224,8 +224,8 @@ public class SubscriptionService {
 		Subscription row = found.get();
 		Instant now = clock.instant();
 		SubscriptionStatus status = row.status();
-		boolean subscribed = row.asaasSubscriptionId() != null && status != SubscriptionStatus.CANCELED
-				&& status != SubscriptionStatus.EXPIRED && status != SubscriptionStatus.COMP;
+		// A live subscription is the stored id, whatever the status: a canceled account that subscribed again has one again.
+		boolean subscribed = row.asaasSubscriptionId() != null && status != SubscriptionStatus.EXPIRED && status != SubscriptionStatus.COMP;
 		LocalDate nextDate = switch (status) {
 			case ACTIVE, PAST_DUE -> row.currentPeriodEnd();
 			default -> null;
@@ -248,7 +248,8 @@ public class SubscriptionService {
 	/** A subscription exists in Asaas and no payment of it made the account active yet (or a late one is expected). */
 	private static boolean waitingForPayment(Subscription row) {
 		return row.asaasSubscriptionId() != null
-				&& (row.status() == SubscriptionStatus.NONE || row.status() == SubscriptionStatus.PAST_DUE);
+				&& (row.status() == SubscriptionStatus.NONE || row.status() == SubscriptionStatus.PAST_DUE
+						|| row.status() == SubscriptionStatus.CANCELED);
 	}
 
 	/** Worth asking Asaas about: waiting for a payment, or paying (to show the next charge before it is due). */

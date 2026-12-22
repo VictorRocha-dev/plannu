@@ -5,6 +5,7 @@ import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentMethodRequest;
 import com.yelvo.plannu.billing.internal.dto.PlanRequest;
 import com.yelvo.plannu.billing.internal.dto.SubscribeRequest;
+import com.yelvo.plannu.shared.security.ClientAddress;
 import jakarta.servlet.http.HttpServletRequest;
 import com.yelvo.plannu.billing.internal.services.CheckoutService;
 import com.yelvo.plannu.billing.internal.services.SubscriptionService;
@@ -31,8 +32,10 @@ class BillingController {
 	private final SubscriptionService subscriptions;
 	private final CheckoutService checkout;
 	private final CurrentUser currentUser;
+	private final ClientAddress clientAddress;
 
-	BillingController(SubscriptionService subscriptions, CheckoutService checkout, CurrentUser currentUser) {
+	BillingController(SubscriptionService subscriptions, CheckoutService checkout, CurrentUser currentUser, ClientAddress clientAddress) {
+		this.clientAddress = clientAddress;
 		this.subscriptions = subscriptions;
 		this.checkout = checkout;
 		this.currentUser = currentUser;
@@ -85,9 +88,9 @@ class BillingController {
 		return checkout.changePlan(currentUser.require(), request.plan());
 	}
 
-	/** The address of the buyer, which Asaas asks for with a card (behind a proxy, the forwarded header must be trusted by the server). */
-	private static String remoteIp(HttpServletRequest http) {
-		return http.getRemoteAddr();
+	/** The address of the buyer, which Asaas asks for with a card: forwarded by the web app's server, and only believed from it. */
+	private String remoteIp(HttpServletRequest http) {
+		return clientAddress.of(http);
 	}
 
 	@PostMapping("/cancel")

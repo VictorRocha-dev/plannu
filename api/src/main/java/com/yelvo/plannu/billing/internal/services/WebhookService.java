@@ -62,12 +62,15 @@ public class WebhookService {
 
 	/** Stores the event once and applies it. */
 	public Outcome handle(AsaasEvent event, JsonNode body) {
-		Optional<UUID> workspace = event.subscriptionId() == null ? Optional.empty()
+		Optional<UUID> known = event.subscriptionId() == null ? Optional.empty()
 				: subscriptions.workspaceOfAsaasSubscription(event.subscriptionId());
+		// A subscription we do not know, but with the reference we gave Asaas: it was created and the answer never reached us.
+		boolean attachIt = known.isEmpty() && event.subscriptionId() != null && ownerByReference(event.externalReference()).isPresent();
+		Optional<UUID> workspace = known.isPresent() || !attachIt ? known : ownerByReference(event.externalReference());
 		Result result;
 		if (workspace.isPresent()) {
 			String payload = WebhookRules.storedPayload(body);
-			result = scope.callIn(workspace.get(), () -> transactions.execute(status -> apply(event, payload, workspace.get())));
+			result = scope.callIn(workspace.get(), () -> transactions.execute(status -> apply(event, payload, workspace.get(), attachIt)));
 		}
 		else {
 			// Not about anyone we know: keep only enough to recognise a redelivery, never what the sender put in the body.
@@ -80,7 +83,16 @@ public class WebhookService {
 		return result.outcome();
 	}
 
-	private Result apply(AsaasEvent event, String payload, UUID workspaceId) {
+	private Optional<UUID> ownerByReference(String reference) {
+		try {
+			return reference == null ? Optional.empty() : subscriptions.workspaceOfUser(UUID.fromString(reference));
+		}
+		catch (IllegalArgumentException notOurs) {
+			return Optional.empty();
+		}
+	}
+
+	private Result apply(AsaasEvent event, String payload, UUID workspaceId, boolean attach) {
 		if (!events.record(event.id(), event.type(), payload)) {
 			return new Result(Outcome.DUPLICATE, null);
 		}
@@ -90,6 +102,15 @@ public class WebhookService {
 			return new Result(Outcome.IGNORED, null);
 		}
 		Subscription row = locked.get();
+		if (attach) {
+			if (row.asaasSubscriptionId() != null) {
+				// The account has a subscription already: this one is a leftover, and the next subscribe removes it.
+				log.warn("Billing webhook: event {} is about an unknown subscription of an account that has another; ignored", event.id());
+				return new Result(Outcome.IGNORED, null);
+			}
+			row = row.withAsaasSubscription(event.subscriptionId());
+			subscriptions.save(row);
+		}
 		boolean current = event.subscriptionId().equals(row.asaasSubscriptionId());
 		if (!WebhookRules.consistent(row, event, current)) {
 			log.warn("Billing webhook: event {} ({}) does not match the customer or the amount of the subscription; ignored", event.id(), event.type());

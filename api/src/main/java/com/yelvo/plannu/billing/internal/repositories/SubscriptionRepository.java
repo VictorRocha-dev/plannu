@@ -53,6 +53,12 @@ public class SubscriptionRepository {
 			.query((rs, row) -> rs.getObject(1, UUID.class)).optional().filter(java.util.Objects::nonNull);
 	}
 
+	/** The personal workspace of a user, across workspaces (a database function, see V14); used only to attach a subscription. */
+	public Optional<UUID> workspaceOfUser(UUID userId) {
+		return jdbc.sql("SELECT billing_workspace_of_user(:id)").param("id", userId)
+			.query((rs, row) -> rs.getObject(1, UUID.class)).optional().filter(java.util.Objects::nonNull);
+	}
+
 	/** Remembers that the owner used this account: only so the admin list can say where its courtesy comes from. */
 	public void markOwner(UUID userId) {
 		jdbc.sql("UPDATE subscriptions SET owner_seen_at = now() WHERE user_id = :user").param("user", userId).update();

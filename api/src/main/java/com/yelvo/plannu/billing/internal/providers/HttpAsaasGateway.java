@@ -35,22 +35,39 @@ public class HttpAsaasGateway implements PaymentGateway {
 	public static final String PRODUCTION = "https://api.asaas.com/v3";
 
 	private static final String USER_AGENT = "Plannu/1.0";
+	/** Asaas: a call that carries a card must wait at least this long before it is given up (https://docs.asaas.com). */
+	public static final Duration MIN_CARD_TIMEOUT = Duration.ofSeconds(60);
 
 	private final RestClient http;
 	private final ObjectMapper json;
 	private final String apiKey;
 	private final Duration timeout;
+	/** The client and the limit of the calls that carry a card: Asaas asks for at least 60 seconds there. */
+	private final RestClient cardHttp;
+	private final Duration cardTimeout;
 
 	public HttpAsaasGateway(ObjectMapper json, String baseUrl, String apiKey, Duration timeout) {
-		this(json, client(baseUrl, timeout), apiKey, timeout);
+		this(json, baseUrl, apiKey, timeout, MIN_CARD_TIMEOUT);
+	}
+
+	public HttpAsaasGateway(ObjectMapper json, String baseUrl, String apiKey, Duration timeout, Duration cardTimeout) {
+		Duration slow = cardTimeout.compareTo(MIN_CARD_TIMEOUT) < 0 ? MIN_CARD_TIMEOUT : cardTimeout;
+		this.json = json;
+		this.http = client(baseUrl, timeout);
+		this.cardHttp = client(baseUrl, slow);
+		this.apiKey = apiKey == null ? "" : apiKey.trim();
+		this.timeout = timeout;
+		this.cardTimeout = slow;
 	}
 
 	/** The client is given so a test can answer in place of Asaas. */
 	HttpAsaasGateway(ObjectMapper json, RestClient http, String apiKey, Duration timeout) {
 		this.json = json;
 		this.http = http;
+		this.cardHttp = http;
 		this.apiKey = apiKey == null ? "" : apiKey.trim();
 		this.timeout = timeout;
+		this.cardTimeout = timeout;
 	}
 
 	/** The host of an environment: production only for "production", the sandbox for anything else. */
@@ -68,6 +85,11 @@ public class HttpAsaasGateway implements PaymentGateway {
 		JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(client);
 		factory.setReadTimeout(timeout);
 		return builder(baseUrl).requestFactory(factory).build();
+	}
+
+	/** The limit of the calls that carry a card (never below {@link #MIN_CARD_TIMEOUT}). */
+	Duration cardTimeout() {
+		return cardTimeout;
 	}
 
 	public boolean configured() {
@@ -105,7 +127,8 @@ public class HttpAsaasGateway implements PaymentGateway {
 			body.put("creditCardHolderInfo", holderBody(input.holder()));
 			body.put("remoteIp", input.remoteIp());
 		}
-		return subscription(call(HttpMethod.POST, "/subscriptions", body));
+		return subscription(input.card() == null ? call(HttpMethod.POST, "/subscriptions", body)
+			: send(cardHttp, cardTimeout, HttpMethod.POST, "/subscriptions", body));
 	}
 
 	@Override
@@ -131,7 +154,7 @@ public class HttpAsaasGateway implements PaymentGateway {
 		body.put("creditCard", cardBody(card));
 		body.put("creditCardHolderInfo", holderBody(holder));
 		body.put("remoteIp", remoteIp);
-		JsonNode answer = call(HttpMethod.POST, "/subscriptions/{id}/updateCreditCard", body, id);
+		JsonNode answer = send(cardHttp, cardTimeout, HttpMethod.POST, "/subscriptions/{id}/updateCreditCard", body, id);
 		CardOnFile on = cardOf(answer);
 		return on != null ? on : new CardOnFile(null, card.number().substring(Math.max(0, card.number().length() - 4)));
 	}
@@ -188,13 +211,30 @@ public class HttpAsaasGateway implements PaymentGateway {
 		return payments(call(HttpMethod.GET, "/payments?customer={customer}&limit={limit}", null, customerId, limit));
 	}
 
+	@Override
+	public List<ExistingSubscription> findSubscriptions(String externalReference) {
+		JsonNode page = call(HttpMethod.GET, "/subscriptions?externalReference={ref}&limit=100", null, externalReference);
+		List<ExistingSubscription> found = new ArrayList<>();
+		for (JsonNode item : page.path("data")) {
+			if (!item.path("deleted").asBoolean(false) && !"INACTIVE".equals(item.path("status").asString(""))) {
+				found.add(new ExistingSubscription(required(item, "id"), item.path("cycle").asString(""),
+					Math.round(item.path("value").asDouble(0) * 100), item.path("billingType").asString("")));
+			}
+		}
+		return found;
+	}
+
 	private JsonNode call(HttpMethod method, String uri, Object body, Object... variables) {
+		return send(http, timeout, method, uri, body, variables);
+	}
+
+	private JsonNode send(RestClient client, Duration limit, HttpMethod method, String uri, Object body, Object... variables) {
 		if (!configured()) {
 			throw new AsaasException(Kind.CONFIG, "ASAAS_API_KEY is not set.");
 		}
 		String where = method + " " + uri.split("\\?")[0];
 		try {
-			RestClient.RequestBodySpec request = http.method(method).uri(uri, variables)
+			RestClient.RequestBodySpec request = client.method(method).uri(uri, variables)
 				.header("access_token", apiKey).header("User-Agent", USER_AGENT).accept(MediaType.APPLICATION_JSON);
 			if (body != null) {
 				request.contentType(MediaType.APPLICATION_JSON).body(json.writeValueAsString(body));
@@ -213,7 +253,7 @@ public class HttpAsaasGateway implements PaymentGateway {
 		}
 		catch (ResourceAccessException e) {
 			if (isTimeout(e)) {
-				throw new AsaasException(Kind.TIMEOUT, "Asaas did not answer in " + timeout.toMillis() + " ms (" + where + ").", 0, List.of(), e);
+				throw new AsaasException(Kind.TIMEOUT, "Asaas did not answer in " + limit.toMillis() + " ms (" + where + ").", 0, List.of(), e);
 			}
 			throw new AsaasException(Kind.NETWORK, "Network failure calling Asaas (" + where + ").", 0, List.of(), e);
 		}

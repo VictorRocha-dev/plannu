@@ -45,7 +45,8 @@ class AccountGateTests extends AccountTestBase {
 				for (String pattern : info.getPathPatternsCondition().getPatternValues()) {
 					String key = verb + " " + pattern;
 					seen.add(key);
-					if (AccountGateInterceptor.ALLOWED.contains(key)) {
+					// The Asaas webhook is public (its own shared token, no person): there is no account for the gate to look at.
+					if (AccountGateInterceptor.ALLOWED.contains(key) || key.equals("POST /billing/webhook")) {
 						continue;
 					}
 					var response = api.perform(call(info, verb, pattern)).andReturn().getResponse();

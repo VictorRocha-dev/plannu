@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { headers as requestHeaders } from "next/headers";
+import { clientAddress } from "./rate-limit";
 import { currentTokens } from "./session-token";
 
 // Calls to the Spring API from server code (actions, Route Handlers, pages), as the signed-in user: the access token comes
@@ -35,6 +37,25 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(typeof status === "number" ? status : response.status, typeof title === "string" ? title : response.statusText || "Erro na API", typeof detail === "string" ? detail : undefined, typeof type === "string" ? type : undefined, extensions);
 }
 
+/**
+ * Tells the API who is really on the other side, for the payment calls (Asaas asks for the buyer's address, and card attempts
+ * are limited by it). The API believes the address only with the shared secret (PLANNU_BFF_SECRET), which never leaves the
+ * server: a browser holding its own token cannot send it.
+ */
+async function forwardClientAddress(path: string, merged: Headers): Promise<void> {
+  const secret = process.env.PLANNU_BFF_SECRET?.trim();
+  if (!secret || !path.startsWith("/billing/")) return;
+  try {
+    const address = clientAddress(await requestHeaders());
+    if (address) {
+      merged.set("X-Plannu-Client-IP", address);
+      merged.set("X-Plannu-Bff-Proof", secret);
+    }
+  } catch {
+    // Outside a request (a script, a build): nothing to forward.
+  }
+}
+
 async function request<T>(path: string, { json, headers, ...init }: ApiInit = {}): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("apiFetch expects a path starting with a single '/'.");
   const tokens = await currentTokens();
@@ -43,6 +64,7 @@ async function request<T>(path: string, { json, headers, ...init }: ApiInit = {}
   merged.set("Authorization", `Bearer ${tokens.accessToken}`);
   merged.set("Accept", "application/json, application/problem+json");
   if (json !== undefined) merged.set("Content-Type", "application/json");
+  await forwardClientAddress(path, merged);
   const response = await fetch(`${apiUrl()}${path}`, { ...init, headers: merged, body: json === undefined ? undefined : JSON.stringify(json), cache: "no-store" });
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;

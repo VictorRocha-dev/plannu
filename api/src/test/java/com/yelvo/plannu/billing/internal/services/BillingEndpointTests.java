@@ -135,7 +135,8 @@ class BillingEndpointTests extends BillingTestBase {
 
 		api.call(HttpMethod.POST, "/billing/subscribe", monthly()).andExpect(status().isServiceUnavailable());
 
-		assertThat(asaas.calls).containsExactly("createSubscription");
+		// What Asaas has is asked before anything is created: when that fails, nothing is created.
+		assertThat(asaas.calls).containsExactly("findSubscriptions");
 	}
 
 	@Test

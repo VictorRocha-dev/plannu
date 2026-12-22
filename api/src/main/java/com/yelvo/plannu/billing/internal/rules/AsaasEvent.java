@@ -13,8 +13,14 @@ import tools.jackson.databind.JsonNode;
  * @param customerId the Asaas customer of the charge; null when absent
  * @param paymentCents the charge value in cents; null when absent
  * @param dueDate the due date of the charge; null when absent or unreadable
+ * @param externalReference the reference we gave Asaas when creating the subscription (the user id); null when absent
  */
-public record AsaasEvent(String id, String type, String subscriptionId, String customerId, Long paymentCents, LocalDate dueDate) {
+public record AsaasEvent(String id, String type, String subscriptionId, String customerId, Long paymentCents, LocalDate dueDate,
+		String externalReference) {
+
+	public AsaasEvent(String id, String type, String subscriptionId, String customerId, Long paymentCents, LocalDate dueDate) {
+		this(id, type, subscriptionId, customerId, paymentCents, dueDate, null);
+	}
 
 	/** Reads a body; empty when it is not an Asaas event (no id or no event name). */
 	public static Optional<AsaasEvent> parse(JsonNode body) {
@@ -33,7 +39,12 @@ public record AsaasEvent(String id, String type, String subscriptionId, String c
 		}
 		JsonNode value = payment.get("value");
 		Long cents = value != null && value.isNumber() ? Math.round(value.asDouble() * 100) : null;
-		return Optional.of(new AsaasEvent(id, type, subscription, text(payment.get("customer")), cents, date(text(payment.get("dueDate")))));
+		String reference = text(payment.get("externalReference"));
+		if (reference == null) {
+			reference = text(body.path("subscription").get("externalReference"));
+		}
+		return Optional.of(new AsaasEvent(id, type, subscription, text(payment.get("customer")), cents, date(text(payment.get("dueDate"))),
+			reference));
 	}
 
 	private static String text(JsonNode node) {

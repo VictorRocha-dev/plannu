@@ -11,6 +11,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The dev terminal prints the arguments of every server function call: a card typed in the payment form would show there.
+  logging: { serverFunctions: false },
   // A second local instance (the demo on another port) builds into its own folder.
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // The first-use guide used to live at /comecar.

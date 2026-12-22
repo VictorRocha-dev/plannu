@@ -52,10 +52,25 @@ export function allow(kind: LimitKind, keys: (string | null | undefined)[]): boo
   return ok;
 }
 
-/** The client's address as the platform reports it (Vercel sets x-forwarded-for; the first entry is the client). */
-export function clientAddress(headers: Headers): string | null {
-  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || headers.get("x-real-ip")?.trim() || null;
+/**
+ * How many proxies of ours sit in front of the app and each add the address they saw to x-forwarded-for
+ * (PLANNU_TRUSTED_PROXY_HOPS). 1 by default: the last entry is the one our own proxy wrote. Entries to its left come from the
+ * caller and can be made up, so they are never used. 0: no proxy is trusted, and there is no address to limit by.
+ */
+function trustedHops(): number {
+  const raw = Number.parseInt(process.env.PLANNU_TRUSTED_PROXY_HOPS ?? "", 10);
+  return Number.isInteger(raw) && raw >= 0 && raw <= 10 ? raw : 1;
+}
+
+/** The client's address as our trusted proxy saw it: counted from the right of x-forwarded-for, never the first entry. */
+export function clientAddress(headers: Headers, hops: number = trustedHops()): string | null {
+  if (hops < 1) return null;
+  const entries = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  if (entries.length > 0) return entries[Math.max(0, entries.length - hops)] ?? null;
+  return headers.get("x-real-ip")?.trim() || null;
 }
 
 export const TOO_MANY = "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.";

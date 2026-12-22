@@ -48,20 +48,40 @@ class AccountBilling implements AccountDeletionStep, WorkspaceDataEraser {
 			return;
 		}
 		Subscription row = subscriptions.load(user).orElse(null);
-		if (row == null || row.asaasSubscriptionId() == null || row.status() == SubscriptionStatus.CANCELED
-				|| row.status() == SubscriptionStatus.COMP) {
+		if (row == null || row.status() == SubscriptionStatus.COMP) {
 			return;
 		}
 		try {
-			gateway.cancelSubscription(row.asaasSubscriptionId());
+			// By the stored id, whatever the status says, and then whatever else Asaas has under the account's reference: after
+			// this nothing of the account may charge again.
+			if (row.asaasSubscriptionId() != null) {
+				remove(row.asaasSubscriptionId());
+			}
+			// Someone who never reached Asaas (no customer, no subscription) has nothing there to list.
+			for (PaymentGateway.ExistingSubscription found : row.asaasCustomerId() == null && row.asaasSubscriptionId() == null
+					? List.<PaymentGateway.ExistingSubscription>of()
+					: gateway.findSubscriptions(user.id().toString())) {
+				remove(found.id());
+			}
+		}
+		catch (AsaasException e) {
+			throw BillingProblems.of(e);
+		}
+		if (row.asaasSubscriptionId() != null) {
+			subscriptions.update(user, s -> s.withStatus(SubscriptionStatus.CANCELED).withAsaasSubscription(null));
+		}
+	}
+
+	private void remove(String id) {
+		try {
+			gateway.cancelSubscription(id);
 		}
 		catch (AsaasException e) {
 			// Already removed in Asaas (for example in its panel): only the local state is left to update.
 			if (e.kind() != AsaasException.Kind.HTTP || e.status() != 404) {
-				throw BillingProblems.of(e);
+				throw e;
 			}
 		}
-		subscriptions.update(user, s -> s.withStatus(SubscriptionStatus.CANCELED).withAsaasSubscription(null));
 	}
 
 	@Override

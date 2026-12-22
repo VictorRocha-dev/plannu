@@ -38,7 +38,29 @@ expect "another address is not affected"        200 "$(post 'username=bia%40exam
 expect "a GET (showing the form) is not counted" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$url")"
 expect "other pages are not limited"            200 "$(for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$port/realms/plannu/protocol/openid-connect/auth"; done | sort -u | tr -d '\r\n')"
 
-# The caller limit: 10 per minute and a burst of 5 (15 at once); different addresses, so only the caller limit can answer 429.
+# A fresh proxy (the caller limit above used this one up). The same address written other ways is still the same box.
+docker restart "$net-px" >/dev/null
+for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.5; done
+expect "plain"                                  200 "$(post 'username=h%40example.com')"
+expect "plus for a space and a raw @"           200 "$(post 'username=+h@example.com+')"
+expect "full upper case, extra fields"          200 "$(post 'login=Entrar&username=H%40EXAMPLE.COM&x=1')"
+expect "the 4th spelling is refused"            429 "$(post 'username=%48%40example.com')"
+docker restart "$net-px" >/dev/null
+for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.5; done
+# What Keycloak could read differently from the proxy is refused, never counted around the limit.
+expect "a repeated username is refused"         400 "$(post 'username=c1%40example.com&username=c2%40example.com')"
+expect "repeated, even the same value"          400 "$(post 'username=c3%40example.com&username=c3%40example.com')"
+expect "a username in the query string"         400 "$(curl -s -o "$body" -w '%{http_code}' -X POST -H 'Content-Type: application/x-www-form-urlencoded' --data 'x=1' "$url?username=d%40example.com")"
+expect "a multipart body"                       400 "$(curl -s -o "$body" -w '%{http_code}' -X POST -F 'username=e@example.com' "$url")"
+expect "a JSON body"                            400 "$(curl -s -o "$body" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"username":"f@example.com"}' "$url")"
+expect "no content type"                        400 "$(curl -s -o "$body" -w '%{http_code}' -X POST -H 'Content-Type:' --data 'username=g%40example.com' "$url")"
+docker restart "$net-px" >/dev/null
+for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.5; done
+expect "an empty username goes to Keycloak"     200 "$(post 'username=')"
+
+# The caller limit: 10 per minute and a burst of 5 (6 at once); different addresses, so only the caller limit can answer 429.
+docker restart "$net-px" >/dev/null
+for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.5; done
 codes=""
 for i in $(seq 1 20); do codes="$codes $(post "username=many$i%40example.com")"; done
 refused=$(echo "$codes" | tr ' ' '\n' | grep -c 429)

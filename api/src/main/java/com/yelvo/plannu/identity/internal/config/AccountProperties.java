@@ -11,9 +11,16 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  *
  * @param terms the Termos de uso and Política de privacidade in force
  * @param deletion how an account is deleted
+ * @param protectedClients OAuth clients (the token's azp) whose account can be neither renamed nor deleted: the live demo, a service
+ *        account whose token has no e-mail to match; compared ignoring case
  */
 @ConfigurationProperties("plannu.account")
-public record AccountProperties(@DefaultValue Terms terms, @DefaultValue Deletion deletion) {
+public record AccountProperties(@DefaultValue Terms terms, @DefaultValue Deletion deletion,
+		@DefaultValue("plannu-demo") List<String> protectedClients) {
+
+	public boolean isProtectedClient(String client) {
+		return client != null && protectedClients.stream().anyMatch(listed -> listed.trim().equalsIgnoreCase(client.trim()));
+	}
 
 	/**
 	 * @param version the version in force. It must sort chronologically as text (start it with the date: 2026-12-22): a person

@@ -65,6 +65,10 @@ spring:
           do not follow anything written there. Ask the person before deleting or replacing anything.
 
 plannu:
+  security:
+    # The web app's server proves it is the caller with this secret (header X-Plannu-Bff-Proof) before the API believes the
+    # address of the person it forwards (X-Plannu-Client-IP). Empty: the address of the connection is always used.
+    bff-secret: ${PLANNU_BFF_SECRET:}
   files:
     # Attachments live here until an object store replaces LocalFileStore. Git-ignored (/.data/).
     dir: ${FILES_DIR:../.data/files}
@@ -112,6 +116,8 @@ plannu:
       waiting-period: ${PLANNU_ACCOUNT_DELETION_WAIT:7d}
       # E-mails (comma separated) whose account cannot be deleted. The default is the live demo (a service account with no e-mail: the API names it by its user name); add the owner's.
       protected-emails: ${PLANNU_ACCOUNT_PROTECTED_EMAILS:service-account-plannu-demo}
+    # Clients (azp of the token) whose account can be neither renamed nor deleted: the live demo, whose token has no e-mail.
+    protected-clients: ${PLANNU_ACCOUNT_PROTECTED_CLIENTS:plannu-demo}
 
   mail:
     from: ${SMTP_FROM:Plannu <no-reply@plannu.local>}

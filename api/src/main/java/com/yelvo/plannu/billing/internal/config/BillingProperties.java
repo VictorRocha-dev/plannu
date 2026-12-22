@@ -17,6 +17,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param yearlyPriceCents the yearly charge in cents (R$ 199,00); 0: the yearly plan is not offered
  * @param statusCheckInterval at most once this often per account, GET /billing asks Asaas whether a subscription waiting for
  * payment was paid (the webhook may be late or, locally, never arrive)
+ * @param limits how many payment attempts are allowed in 15 minutes
  * @param accessCacheTtl how long a server remembers an account's subscription between two writes; a payment, a
  *        cancellation and a subscription made through this server take effect at once, a change from another
  *        server instance within this time
@@ -25,7 +26,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record BillingProperties(@DefaultValue("true") boolean enabled, @DefaultValue List<String> compEmails,
 		@DefaultValue("30s") Duration accessCacheTtl, @DefaultValue("1990") long monthlyPriceCents,
 		@DefaultValue("19900") long yearlyPriceCents,
-		@DefaultValue("5s") Duration statusCheckInterval, @DefaultValue Asaas asaas) {
+		@DefaultValue("5s") Duration statusCheckInterval, @DefaultValue Asaas asaas, @DefaultValue Limits limits) {
 
 	/**
 	 * @param env sandbox or production, which picks the host unless baseUrl is set
@@ -33,9 +34,18 @@ public record BillingProperties(@DefaultValue("true") boolean enabled, @DefaultV
 	 * @param apiKey empty: the server starts, and subscribing answers that payments are unavailable
 	 * @param webhookToken the "Auth Token" of the Asaas webhook; empty: every webhook is refused with 401
 	 * @param timeout limit of each call to Asaas
+	 * @param cardTimeout limit of the calls that carry a card (Asaas asks for at least 60 seconds, so a lower value is raised to it)
 	 */
 	public record Asaas(@DefaultValue("sandbox") String env, String baseUrl, String apiKey, String webhookToken,
-			@DefaultValue("10s") Duration timeout) {
+			@DefaultValue("10s") Duration timeout, @DefaultValue("60s") Duration cardTimeout) {
+	}
+
+	/**
+	 * Brakes on trying cards (and on creating charges) through the server, in 15 minutes: cards per account, per buyer address
+	 * and in total, and Pix or boleto per account.
+	 */
+	public record Limits(@DefaultValue("5") int cardPerAccount, @DefaultValue("20") int cardPerAddress, @DefaultValue("300") int cardInTotal,
+			@DefaultValue("10") int otherPerAccount) {
 	}
 
 	/** Shorter than this is guessable: the webhook is a public route and the token is its only protection. */

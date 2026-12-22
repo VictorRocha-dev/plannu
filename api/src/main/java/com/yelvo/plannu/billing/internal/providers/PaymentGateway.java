@@ -69,6 +69,16 @@ public interface PaymentGateway {
 
 	}
 
+	/**
+	 * The live subscriptions of the account in Asaas (found by the reference we gave when creating them), so a creation whose
+	 * answer was lost can be found again instead of repeated.
+	 */
+	List<ExistingSubscription> findSubscriptions(String externalReference);
+
+	/** A subscription as the listing shows it. */
+	record ExistingSubscription(String id, String cycle, long valueCents, String billingType) {
+	}
+
 	/** What changes for the next charges; a null field stays as it is. */
 	record SubscriptionChange(Long valueCents, String cycle, PaymentMethod method) {
 	}

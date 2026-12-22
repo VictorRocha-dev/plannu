@@ -21,7 +21,7 @@ class BillingConfig {
 	PaymentGateway asaasGateway(ObjectMapper json, BillingProperties properties) {
 		BillingProperties.Asaas asaas = properties.asaas();
 		String host = asaas.baseUrl() == null || asaas.baseUrl().isBlank() ? HttpAsaasGateway.hostOf(asaas.env()) : asaas.baseUrl().trim();
-		return new HttpAsaasGateway(json, host, asaas.apiKey(), asaas.timeout());
+		return new HttpAsaasGateway(json, host, asaas.apiKey(), asaas.timeout(), asaas.cardTimeout());
 	}
 
 }

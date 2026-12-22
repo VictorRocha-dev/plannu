@@ -69,7 +69,9 @@ public class UserAccountService {
 				TermsRules.acceptanceRequired(account.termsVersion(), current)));
 	}
 
-	public MeResponse rename(String name) {
+	/** @param client the OAuth client the token was issued to (azp), to refuse the clients that stand for no person */
+	public MeResponse rename(String name, String client) {
+		refuseProtectedClient(client);
 		String normalized = PersonName.normalize(name).orElseThrow(() -> ProblemException.invalid("name", "Informe seu nome."));
 		accounts.rename(user().id(), normalized);
 		return me();
@@ -93,7 +95,8 @@ public class UserAccountService {
 	 * Schedules the deletion {@code waitingPeriod} from now. Before anything is written, what acts for the person outside the database is
 	 * stopped (the subscription is canceled in Asaas), so a request that fails leaves nothing scheduled and nothing half done.
 	 */
-	public MeResponse requestDeletion() {
+	public MeResponse requestDeletion(String client) {
+		refuseProtectedClient(client);
 		UserRef user = user();
 		if (properties.deletion().isProtected(user.email())) {
 			throw AccountProblem.protectedAccount();
@@ -133,6 +136,12 @@ public class UserAccountService {
 			}
 		}
 		return me();
+	}
+
+	private void refuseProtectedClient(String client) {
+		if (properties.isProtectedClient(client)) {
+			throw AccountProblem.protectedAccount();
+		}
 	}
 
 	private String nameOf(UserRef user) {

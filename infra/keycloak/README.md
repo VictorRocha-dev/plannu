@@ -27,7 +27,7 @@
 | `PLANNU_WEB_CLIENT_SECRET` | yes | none | Secret of `plannu-web` (same value in the web app, `AUTH_KEYCLOAK_SECRET`) |
 | `PLANNU_DEMO_ENABLED` | no | `false` | `true` creates the client `plannu-demo` (the live demo; the API needs `PLANNU_DEMO_ENABLED=true` too) |
 | `PLANNU_DEMO_CLIENT_SECRET` | with the demo | `unset` | Secret of `plannu-demo` (same value in the web app, `DEMO_CLIENT_SECRET`) |
-| `PLANNU_ACCOUNT_ADMIN_ENABLED` | no | `false` | `true` creates the client `plannu-account-admin` (the API deletes a person's login when they delete the account; its service account has only `manage-users`) |
+| `PLANNU_ACCOUNT_ADMIN_ENABLED` | no | `false` | `true` creates the client `plannu-account-admin` (the API deletes a person's login when they delete the account; its service account may only manage users, through fine-grained permissions: run `account-admin-permissions.sh` once, see `docs/account-deletion.md`) |
 | `PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET` | with account deletion | `unset` | Secret of `plannu-account-admin` (same value in the API, `PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET`). On a realm that already exists the file is ignored: create the client by hand, see `docs/account-deletion.md` |
 | `GOOGLE_IDP_ENABLED` | no | `false` | `true` turns the Google button on |
 | `GOOGLE_CLIENT_ID` | no | `unset` | Google OAuth client id |

@@ -37,6 +37,10 @@ public final class ApiTestSupport {
 
 	/** @param adminClient when set, the person holds the realm role plannu-admin in a token issued to this client */
 	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, String adminClient, boolean verified) {
+		this(mvc, json, email, adminClient, verified, adminClient != null);
+	}
+
+	private ApiTestSupport(MockMvc mvc, ObjectMapper json, String email, String adminClient, boolean verified, boolean admin) {
 		this.mvc = mvc;
 		this.json = json;
 		String subject = "user-" + UUID.randomUUID();
@@ -48,7 +52,7 @@ public final class ApiTestSupport {
 			}
 		});
 		// What the realm's role mapper puts in the token, once RealmRoles has turned it into an authority.
-		this.token = adminClient != null ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
+		this.token = admin ? jwt.authorities(new SimpleGrantedAuthority("ROLE_plannu-admin")) : jwt;
 	}
 
 	/** A person whose e-mail the identity provider did not verify (email_verified false). */
@@ -59,6 +63,11 @@ public final class ApiTestSupport {
 	/** A new person who holds the realm role plannu-admin. */
 	public static ApiTestSupport admin(MockMvc mvc, ObjectMapper json) {
 		return new ApiTestSupport(mvc, json, null, "plannu-web", true);
+	}
+
+	/** An ordinary person whose token was issued to the given client (claim azp): the web app, the mobile app... */
+	public static ApiTestSupport ofClient(MockMvc mvc, ObjectMapper json, String client) {
+		return new ApiTestSupport(mvc, json, null, client, true, false);
 	}
 
 	/** Holds the admin role but in a token issued to another client (a mapper misconfigured, or a stolen mobile token). */

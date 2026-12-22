@@ -1918,6 +1918,72 @@ paths:
             application/problem+json: {}
         "204":
           description: No Content
+  /me/terms:
+    post:
+      tags:
+      - Identity
+      summary: Accept the Termos de uso and the Política de privacidade
+      description: Records the version and the time. Only the version in force can
+        be accepted; accepting it again changes nothing. Allowed even when the subscription
+        is read only.
+      operationId: acceptTermsUserAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptTermsRequest"
+        required: true
+      responses:
+        "409":
+          description: "The terms changed since the person read them: read GET /me\
+            \ again"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+  /me/restore:
+    post:
+      tags:
+      - Identity
+      summary: Take the deletion back
+      description: "Brings the account back as it was. A paid period that is still\
+        \ running stays valid; the subscription was canceled and is not renewed by\
+        \ itself: subscribe again to keep it going. Does nothing when no deletion\
+        \ is scheduled."
+      operationId: restoreUserAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "409":
+          description: The server already began deleting the account (code account_deleting)
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
   /investments:
     get:
       tags:
@@ -3117,6 +3183,107 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TransactionResponse"
+  /me:
+    get:
+      tags:
+      - Identity
+      summary: "Current user, workspace, terms and account state"
+      description: Creates the user and a personal workspace on the first call. Works
+        while the account is waiting to be deleted.
+      operationId: meUserAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "400":
+          description: X-Workspace-Id is not a UUID
+          content:
+            application/problem+json: {}
+        "403":
+          description: The user is not a member of the workspace in X-Workspace-Id
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+    delete:
+      tags:
+      - Identity
+      summary: Delete the account in 7 days
+      description: "Cancels the Asaas subscription at once and closes the account:\
+        \ until the date every request but GET /me, the data export and POST /me/restore\
+        \ answers 403 with the code account_deletion_scheduled and the date. On the\
+        \ date a job deletes the data, the files and the login. Allowed even when\
+        \ the subscription is read only."
+      operationId: deleteUserAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: The account cannot be deleted (code account_protected) or is
+            already scheduled (code account_deletion_scheduled)
+          content:
+            application/problem+json: {}
+        "503":
+          description: "Asaas did not answer, or deletion is not configured on this\
+            \ server: nothing was scheduled"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+    patch:
+      tags:
+      - Identity
+      summary: Change the name
+      description: Spaces are collapsed; up to 80 characters. Allowed even when the
+        subscription is read only.
+      operationId: renameUserAccount
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameRequest"
+        required: true
+      responses:
+        "400":
+          description: Empty or too long name; field errors under "errors"
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
   /investments/{id}:
     delete:
       tags:
@@ -3984,37 +4151,6 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/FlowRowResponse"
-  /me:
-    get:
-      tags:
-      - Identity
-      summary: Current user and workspace
-      description: Creates the user and a personal workspace on the first call.
-      operationId: me
-      parameters:
-      - name: X-Workspace-Id
-        in: header
-        description: Workspace to work in (a UUID). Defaults to the user's personal
-          workspace.
-        required: false
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "400":
-          description: X-Workspace-Id is not a UUID
-          content:
-            application/problem+json: {}
-        "403":
-          description: The user is not a member of the workspace in X-Workspace-Id
-          content:
-            application/problem+json: {}
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/MeResponse"
   /market/search:
     get:
       tags:
@@ -6055,6 +6191,17 @@ components:
           minimum: -10000000000000
       required:
       - cents
+    AcceptTermsRequest:
+      type: object
+      properties:
+        version:
+          type: string
+          description: "The version the person read: it must be the one in force (terms.currentVersion\
+            \ of GET /me)"
+          maxLength: 100
+          minLength: 0
+      required:
+      - version
     InvestmentMoveRequest:
       type: object
       description: "A buy, a sell, a provento or the value of an investment informed\
@@ -6900,6 +7047,15 @@ components:
           type: boolean
       required:
       - paid
+    RenameRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 80
+          minLength: 0
+      required:
+      - name
     InvestmentEditRequest:
       type: object
       description: "Name, kind and yield of an investment. The class, the symbol and\
@@ -8181,6 +8337,38 @@ components:
       - name
       - share
       - totalCents
+    AccountSummary:
+      type: object
+      description: "Where the account is in its life. While a deletion is scheduled\
+        \ the API refuses every request except GET /me, the data export and POST /me/restore\
+        \ (403, code account_deletion_scheduled)"
+      properties:
+        state:
+          type: string
+          description: "ACTIVE: normal. DELETION_SCHEDULED: the person asked to delete\
+            \ it and can still restore it. DELETING: the server has started deleting\
+            \ it and it cannot be restored any more."
+          enum:
+          - ACTIVE
+          - DELETION_SCHEDULED
+          - DELETING
+        deletionRequestedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: When the person asked to delete the account
+        deletionScheduledFor:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: When the data is deleted; the account can be restored until
+            then
+      required:
+      - deletionRequestedAt
+      - deletionScheduledFor
+      - state
     ComparisonGroupResponse:
       type: object
       properties:
@@ -8394,6 +8582,32 @@ components:
           - DONE
       required:
       - status
+    MeResponse:
+      type: object
+      description: "The signed-in user, the workspace the request works in, the terms\
+        \ and the state of the account"
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User id in Plannu (not the Keycloak subject)
+        email:
+          type: string
+        name:
+          type: string
+        workspace:
+          $ref: "#/components/schemas/WorkspaceSummary"
+        account:
+          $ref: "#/components/schemas/AccountSummary"
+        terms:
+          $ref: "#/components/schemas/TermsSummary"
+      required:
+      - account
+      - email
+      - name
+      - terms
+      - userId
+      - workspace
     SeriesSectionResponse:
       type: object
       properties:
@@ -8409,25 +8623,6 @@ components:
       required:
       - kind
       - lines
-    MeResponse:
-      type: object
-      description: The signed-in user and the workspace the request works in
-      properties:
-        userId:
-          type: string
-          format: uuid
-          description: User id in Plannu (not the Keycloak subject)
-        email:
-          type: string
-        name:
-          type: string
-        workspace:
-          $ref: "#/components/schemas/WorkspaceSummary"
-      required:
-      - email
-      - name
-      - userId
-      - workspace
     PendingBillResponse:
       type: object
       description: "An unpaid item or a card invoice still owing, for \"A pagar\"\
@@ -9041,6 +9236,31 @@ components:
       required:
       - expenses
       - incomes
+    TermsSummary:
+      type: object
+      description: The Termos de uso and Política de privacidade. Accept again (POST
+        /me/terms) when acceptanceRequired
+      properties:
+        acceptedVersion:
+          type:
+          - string
+          - "null"
+          description: The version the person accepted; null when none
+        acceptedAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+        currentVersion:
+          type: string
+          description: The version in force
+        acceptanceRequired:
+          type: boolean
+      required:
+      - acceptanceRequired
+      - acceptedAt
+      - acceptedVersion
+      - currentVersion
     TransactionDetailsResponse:
       type: object
       description: "One transaction with its place in its series, for a pager."

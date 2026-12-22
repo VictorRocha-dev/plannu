@@ -114,7 +114,7 @@ Testado com um Mailpit de verdade (`SmtpAccountMailerMailpitTests`): chega com H
 
 ## Keycloak: o cliente que apaga o login
 
-A API chama a Admin REST API do Keycloak como conta de serviço do cliente confidencial `plannu-account-admin` (fluxo `client_credentials`; sem login por senha, sem fluxo de navegador). A conta de serviço tem só o papel `manage-users` do cliente `realm-management`: apaga usuários e não mexe em clientes, papéis nem configurações do realm. O token dura 5 minutos e fica em memória até 30 s antes de vencer.
+A API chama a Admin REST API do Keycloak como conta de serviço do cliente confidencial `plannu-account-admin` (fluxo `client_credentials`; sem login por senha, sem fluxo de navegador). A conta de serviço **não** tem o papel `manage-users` (ele também deixa atribuir papéis, e com o id do papel `plannu-admin` a conta viraria administradora do Plannu: testado). Ela recebe só a permissão `manage` sobre usuários, pelas permissões administrativas finas v2 do Keycloak 26.8: apaga e encerra sessões, e **não** atribui papéis, não personifica ninguém, não mexe em clientes, papéis, grupos nem no realm. **O que não dá para impedir:** o Keycloak não tem um escopo só de apagar, e `manage` também edita o usuário. Quem roubasse o segredo poderia trocar o e-mail de uma conta e pedir um link de acesso para o novo endereço; trocar a senha também passa, mas o Plannu não usa senha. Por isso o segredo é de produção, fica só no servidor da API, e **os eventos de administração ficam ligados** (30 dias): cada chamada dessa conta aparece em Events, Admin events, com a operação, o tipo e o usuário alvo, e um `UPDATE` de usuário, que a API nunca faz (ela só encerra a sessão e apaga), é a marca de abuso. O token dura 5 minutos e fica em memória até 30 s antes de vencer.
 
 Configuração da API:
 
@@ -125,6 +125,7 @@ Configuração da API:
 | `PLANNU_KEYCLOAK_BASE_URL` | derivado de `AUTH_ISSUER_URI` | Endereço do Keycloak sem o realm |
 | `PLANNU_ACCOUNT_DELETION_WAIT` | `7d` | Tempo entre o pedido e a exclusão |
 | `PLANNU_ACCOUNT_PROTECTED_EMAILS` | `service-account-plannu-demo` | Contas que não podem ser excluídas (a da demo ao vivo; some a do dono). Compara sem diferenciar maiúsculas; o 403 é `account_protected` |
+| `PLANNU_ACCOUNT_PROTECTED_CLIENTS` | `plannu-demo` | Clientes OAuth (o `azp` do token) cuja conta não pode ser renomeada nem excluída: `PATCH /me` e `DELETE /me` dão 403 `account_protected`. É o que protege a demo ao vivo, cujo token de conta de serviço não tem e-mail |
 | `PLANNU_TERMS_VERSION` | `2026-12-23-preliminar` | Versão dos termos em vigor (a mesma do web em `config/legal.ts`) |
 
 No realm do repositório (`realm-plannu.json`) o cliente nasce com `PLANNU_ACCOUNT_ADMIN_ENABLED=true` e `PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET=<segredo>` no ambiente do Keycloak (padrão: desligado, para um segredo esquecido não deixar um cliente aberto). O import usa `IGNORE_EXISTING`: **num realm que já existe o arquivo é ignorado**, então o cliente se cria à mão:
@@ -134,7 +135,7 @@ Pelo console de administração do realm `plannu`:
 1. Clients, Create client: tipo `OpenID Connect`, Client ID `plannu-account-admin`.
 2. Capability config: **Client authentication ligado**, **Service accounts roles ligado**, e desligados Standard flow, Direct access grants, Implicit flow.
 3. Credentials: copie o Client secret para `PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET` da API.
-4. Service accounts roles, Assign role, filtrar por clients, escolher **`realm-management manage-users`** (e nenhum outro). Se vier `default-roles-plannu`, pode ficar.
+4. Service accounts roles: **não** atribua `realm-management manage-users`. As permissões vêm do script `infra/keycloak/account-admin-permissions.sh` (abaixo).
 5. Client scopes: deixe o `basic`, o `roles` (leva o papel ao token) e acrescente **`kc-admin-api`** como Default. **Sem o `kc-admin-api` o Keycloak 26.8 responde 401 a toda chamada da Admin API** (a partir do 26.8.2 ela exige esse escopo e a audiência dele). Não adicione o mapper de audiência `plannu-api`: esse token só serve para o Keycloak, a API não deve aceitá-lo.
 
 Pela linha de comando (`kcadm.sh`, já autenticado com `kcadm.sh config credentials ...`):
@@ -142,13 +143,24 @@ Pela linha de comando (`kcadm.sh`, já autenticado com `kcadm.sh config credenti
 ```bash
 kcadm.sh create clients -r plannu -s clientId=plannu-account-admin -s publicClient=false \
   -s serviceAccountsEnabled=true -s standardFlowEnabled=false -s directAccessGrantsEnabled=false -s secret="$SEGREDO"
-kcadm.sh add-roles -r plannu --uusername service-account-plannu-account-admin --cclientid realm-management --rolename manage-users
 ID=$(kcadm.sh get clients -r plannu -q clientId=plannu-account-admin --fields id --format csv --noquotes)
 SCOPE=$(kcadm.sh get client-scopes -r plannu --fields id,name --format csv --noquotes | grep kc-admin-api | cut -d, -f1)
 kcadm.sh update clients/$ID/default-client-scopes/$SCOPE -r plannu
 ```
 
-Conferir (foi feito num Keycloak 26.8.3 com o realm importado): um token `client_credentials` abre `GET /admin/realms/plannu/users?max=1` (200), `POST .../users/{id}/logout` e `DELETE .../users/{id}` (204; de novo, 404, que a API aceita), e `GET .../clients`, `.../roles` e `.../authentication/flows` dão 403.
+### Permissões e eventos (num realm que já existe ou num novo)
+
+O realm do repositório já traz `adminPermissionsEnabled`, os eventos de administração ligados e a conta de serviço sem papel nenhum. Falta criar a permissão, e isso é um script idempotente (pode rodar de novo). **Em um realm que já existe, rode uma vez** (esta entrega não aplicou):
+
+```bash
+KC_URL=https://auth.exemplo.com KC_ADMIN=admin KC_ADMIN_PASSWORD='...' infra/keycloak/account-admin-permissions.sh plannu
+```
+
+Ele liga as permissões administrativas do realm, cria a política `account-admin-client` (o cliente) e a permissão `account-admin-manage-users` (escopo `manage` em todos os usuários), tira o papel `manage-users` da conta de serviço se estiver lá e liga os eventos de administração (sem os detalhes da representação, para não guardar e-mails; 30 dias). Enquanto o script não rodou a conta não pode nada, e `DELETE /me` responde 503 ou o job tenta de novo: falha fechada.
+
+Os mesmos passos pelo console: Realm settings, ligar Admin permissions; Clients, `admin-permissions`, Authorization, Policies, criar uma política do tipo Client com `plannu-account-admin`; Permissions, criar uma permissão do tipo Scope sobre o tipo de recurso Users, escopo `manage`, com essa política; tirar o papel `manage-users` da conta de serviço; Realm settings, Events, Admin events settings, ligar Save events.
+
+Conferir (feito num Keycloak 26.8.3 descartável, com o realm importado e o script rodado duas vezes, também a partir de um realm com o papel antigo): com o token `client_credentials`, `POST .../users/{id}/logout` e `DELETE .../users/{id}` dão 204 (de novo, 404, que a API aceita); atribuir `plannu-admin`, criar cliente e personificar dão 403; listar usuários dá 403 (a API não lista); trocar o e-mail dá 204 (o limite explicado acima). Os eventos `DELETE USER`, `ACTION USER`, `UPDATE USER` e `CREATE USER` apareceram em Admin events com o id do cliente.
 
 ## Contas que já existem
 

@@ -23,10 +23,15 @@ Só no `POST` do formulário de e-mail:
 3. O nome do realm (`plannu`) está no caminho do `location`; ajuste se mudar.
 4. Com mais de uma instância do nginx, cada uma conta sozinha (o dicionário é local): o limite efetivo é de 3 por instância. Uma instância na frente do Keycloak resolve.
 
+## O que o proxy recusa com 400
+
+O Keycloak lê o primeiro valor de um campo repetido, mas o njs entrega uma lista: sem cuidado cada pedido teria outra impressão digital e o limite nunca contaria. Por isso o proxy responde 400, sem contar nem repassar, a todo `POST` do formulário que tenha o campo `username` repetido (mesmo com o mesmo valor), `username` na query string, ou um corpo que não seja `application/x-www-form-urlencoded` (multipart, JSON, sem tipo). O navegador só manda o formato normal. Escritas diferentes do mesmo endereço (maiúsculas, espaços nas pontas, `+` e `%20`, `%40` ou `@`, campos extras) caem na mesma caixa. Tudo está em `test-login-limit.sh`.
+
 ## O que não cobre
 
 - **Quem chama o Keycloak sem passar pelo proxy** (a porta 8180 aberta na internet): o Keycloak tem que ficar acessível só pelo proxy.
 - **Muitos endereços de IP** (uma rede de máquinas) contra o mesmo e-mail: o limite por endereço cobre (3 por 10 minutos, de qualquer lugar). Muitos e-mails diferentes a partir de muitos IPs não é coberto, e custa ao atacante endereços, não à vítima.
+- **Apelidos do mesmo e-mail** (`ana+1@gmail.com`, pontos no Gmail) são endereços diferentes para o limite e a mesma caixa para quem recebe: dá para mandar 3 por apelido. O limite por IP continua valendo.
 - **Janela fixa:** na virada da janela dá para pedir até 3 + 3 em poucos segundos.
 - **O e-mail do próprio Keycloak** (verificação, ações por administrador) não passa por esse formulário.
 - **Desenvolvimento local** (sem proxy): sem limite. O compose de desenvolvimento não tem proxy.

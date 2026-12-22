@@ -34,6 +34,12 @@
   "refreshTokenMaxReuse": 0,
   "passwordPolicy": "length(10) and notUsername and notEmail and passwordHistory(3)",
   "internationalizationEnabled": true,
+  "adminPermissionsEnabled": true,
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "attributes": {
+    "adminEventsExpiration": "2592000"
+  },
   "supportedLocales": [
     "pt-BR",
     "en"
@@ -293,12 +299,7 @@
     {
       "username": "service-account-plannu-account-admin",
       "enabled": true,
-      "serviceAccountClientId": "plannu-account-admin",
-      "clientRoles": {
-        "realm-management": [
-          "manage-users"
-        ]
-      }
+      "serviceAccountClientId": "plannu-account-admin"
     }
   ],
   "identityProviders": [
