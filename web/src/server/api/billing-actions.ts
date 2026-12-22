@@ -1,5 +1,6 @@
 "use server";
 
+import { COMMENT_MAX, isCancelReason, type CancelReason } from "@/features/billing/cancel";
 import { cpfDigits } from "@/features/billing/cpf";
 import { isPlanId, type PlanId } from "@/features/billing/pricing";
 import { apiRead, apiWrite, type ActionResult } from "./action";
@@ -34,9 +35,10 @@ export async function changePlanAction(plan: PlanId): Promise<ActionResult<Billi
   return apiWrite(() => changePlan(plan), "Não foi possível trocar o plano agora. Tente de novo em instantes.");
 }
 
-/** "Cancelar assinatura". */
-export async function cancelSubscriptionAction(): Promise<ActionResult<BillingOverview | null>> {
-  return apiWrite(() => cancelSubscription(), "Não foi possível cancelar agora. Tente de novo em instantes.");
+/** "Cancelar assinatura", with what the person wanted to say (optional). An answer that is not one never stops the cancellation. */
+export async function cancelSubscriptionAction(said: { reason: CancelReason | null; comment: string }): Promise<ActionResult<BillingOverview | null>> {
+  const comment = said.comment.trim().slice(0, COMMENT_MAX) || null;
+  return apiWrite(() => cancelSubscription({ reason: isCancelReason(said.reason) ? said.reason : null, comment }), "Não foi possível cancelar agora. Tente de novo em instantes.");
 }
 
 /** The screen asks again while a Pix or a boleto waits to be paid (no revalidation: it only reads). */

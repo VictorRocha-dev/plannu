@@ -10,7 +10,8 @@ export type { YelSceneVariant } from './yel-scene-cycles';
 
 /**
  * Yel in a loop, for the moments that deserve a face: `success` (celebrates), `waiting` (a coin into the box while something
- * is confirmed) and `error` (thinks it over and waves, light and kind). Built on YelActor, so it moves like in the wizards.
+ * is confirmed), `error` (thinks it over and waves, light and kind)
+ * and `goodbye` (waves and rests). Built on YelActor, so it moves like in the wizards.
  * The loop stops while the tab is hidden and, with reduced motion, it is a still picture. Decorative.
  */
 export function YelScene({ variant, size = 180, className }: { variant: YelSceneVariant; size?: number; className?: string }) {

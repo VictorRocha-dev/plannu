@@ -2,6 +2,7 @@ import { brDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { BillingOverview } from "@/server/api/billing";
 import { PLANS, type PlanId } from "./pricing";
+import { renewalScheduled } from "./success";
 
 // pt-BR texts of the billing screens.
 
@@ -32,6 +33,7 @@ export function statusSummary(o: BillingOverview): { badge: string; title: strin
       };
     case "canceled": {
       const until = accessUntil(o);
+      if (renewalScheduled(o)) return { badge: "Renovação marcada", title: "Você voltou", detail: `Tudo liberado. A próxima cobrança${until ? ` é em ${brDate(until)}` : " vem no fim do período pago"}.`, tone: "accent" };
       return o.access === "full"
         ? { badge: "Cancelada", title: "Cancelada", detail: `Sem novas cobranças. Você continua usando${until ? ` até ${brDate(until)}` : " até o fim do período"}.`, tone: "neutral" }
         : { badge: "Somente leitura", title: "Cancelada", detail: "Seus dados estão em modo somente leitura. Assine de novo para voltar a editar.", tone: "danger" };
@@ -42,6 +44,8 @@ export function statusSummary(o: BillingOverview): { badge: string; title: strin
       return { badge: "Somente leitura", title: "Vencida", detail: "Seus dados estão em modo somente leitura. Assine para voltar a editar.", tone: "danger" };
   }
 }
+
+export const METHOD_NAME = { pix: "Pix", boleto: "Boleto", credit_card: "Cartão de crédito" } as const;
 
 export const planText = (plan: PlanId) =>
   plan === "yearly" ? `Anual · ${formatBRL(PLANS.yearly.chargeCents)}/ano` : `Mensal · ${formatBRL(PLANS.monthly.chargeCents)}/mês`;

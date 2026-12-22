@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brandOf, cardReady, formatExpiry, formatNumber, lastFour, luhn, validateCard } from "@/features/billing/card";
+import { brandNamed, brandOf, cardReady, formatExpiry, formatNumber, lastFour, luhn, validateCard } from "@/features/billing/card";
 
 const NOW = new Date(2026, 11, 22);
 const OK = { holder: "Maria Souza", number: "4111 1111 1111 1111", expiry: "12/28", cvv: "123" };
@@ -67,5 +67,12 @@ describe("payer data for a card", () => {
     expect(isValidPhone("(11) 1234")).toBe(false);
     expect(isValidCep("01310-100")).toBe(true);
     expect(isValidCep("0131")).toBe(false);
+  });
+
+  it("reads the brand of the card on file as Asaas names it", () => {
+    expect(brandNamed("MASTERCARD")).toBe("mastercard");
+    expect(brandNamed("AMERICAN EXPRESS")).toBe("amex");
+    expect(brandNamed("JCB")).toBe("unknown");
+    expect(brandNamed("toString")).toBe("unknown");
   });
 });

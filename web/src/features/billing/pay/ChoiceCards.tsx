@@ -1,6 +1,7 @@
 "use client";
 
-import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { ReactNode } from "react";
+import type { IconType } from "@/components/icons";
 import { cx } from "@/lib/cx";
 
 export interface Choice<T extends string> {
@@ -10,7 +11,7 @@ export interface Choice<T extends string> {
   detail?: ReactNode;
   /** A small badge beside the title ("economize 17%"). */
   badge?: string;
-  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  icon?: IconType;
 }
 
 /**
@@ -30,7 +31,7 @@ export function ChoiceCards<T extends string>({ label, value, onChange, choices,
           )}
         >
           <input type="radio" name={label} value={v} checked={v === value} onChange={() => onChange(v)} className="sr-only" />
-          {Icon ? <Icon aria-hidden="true" className="size-6 shrink-0 text-ink" /> : null}
+          {Icon ? <Icon aria-hidden="true" variant={v === value ? "bold" : "linear"} className="size-6 shrink-0 text-ink" /> : null}
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <span className="text-[15px] font-semibold text-ink">{title}</span>
             {badge ? <span className="rounded-full bg-success-soft px-2 py-0.5 text-[12px] font-semibold whitespace-nowrap text-success">{badge}</span> : null}

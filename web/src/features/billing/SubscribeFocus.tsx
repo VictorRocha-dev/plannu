@@ -6,6 +6,7 @@ import { Logo } from "@/components/brand/Logo";
 import { YelActor, type YelScene } from "@/components/brand/YelActor";
 import { ArrowUpRightIcon, CheckIcon, LogOutIcon } from "@/components/icons";
 import { buttonClasses } from "@/components/ui/Button";
+import { Toaster } from "@/components/ui/Toaster";
 import { formatBRL } from "@/domain/money";
 import { SELF_HOST_HREF } from "@/config/public-links";
 import { signOutAction } from "@/server/auth-actions";
@@ -101,6 +102,8 @@ export function SubscribeFocus({ overview, holderName, demoHref, hint }: { overv
           </Link>
         </nav>
       </main>
+      {/* The app shell brings the notices, and this page has no shell. */}
+      <Toaster />
     </div>
   );
 }

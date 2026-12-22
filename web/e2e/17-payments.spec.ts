@@ -74,7 +74,7 @@ test.describe("tela de pagamento", () => {
     await page.getByRole("button", { name: "Gerar Pix" }).click();
     await expect(page.getByAltText("QR Code do Pix")).toBeVisible();
     await expect(page.getByRole("button", { name: "Copiar código do Pix" })).toBeVisible();
-    await expect(page.getByText(/Vale por mais/)).toBeVisible();
+    await expect(page.getByText(/Este código expira em \d\d:\d\d/)).toBeVisible();
     await expect(page.getByText("Esperando o pagamento. Esta tela avança sozinha.")).toBeVisible();
     await shot(page, "pix-desktop");
     // Reloading keeps the pending Pix.
@@ -83,7 +83,38 @@ test.describe("tela de pagamento", () => {
     await payAll();
     await expect(page).toHaveURL(/\/assinatura\/sucesso$/, { timeout: 40_000 });
     await expect(page.getByRole("heading", { name: /Pagamento confirmado/ })).toBeVisible();
+    // Alone on the screen, also after the layout knows that the account is active.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /Pagamento confirmado/ })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Menu principal" })).toHaveCount(0);
   });
+
+  for (const sounds of [true, false]) {
+    test(`copying the code is seen${sounds ? " and heard" : ", and is silent with Sons turned off"}`, async ({ page }) => {
+      await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.addInitScript((on) => {
+        localStorage.setItem("yf-sounds", String(on));
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function (...args) {
+          document.documentElement.dataset.notes = String(Number(document.documentElement.dataset.notes ?? 0) + 1);
+          return start.apply(this, args);
+        };
+      }, sounds);
+      await as(page, fresh("pay"));
+      await page.goto("/assinatura");
+      await fillPayer(page);
+      await page.getByRole("button", { name: "Gerar Pix" }).click();
+      await page.getByRole("button", { name: "Copiar código do Pix" }).click();
+      await expect(page.getByRole("button", { name: "Código copiado" })).toBeVisible();
+      await expect(page.getByText("Agora é só colar no app do seu banco.")).toBeVisible();
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("br.gov.bcb.pix");
+      const notes = () => page.evaluate(() => Number(document.documentElement.dataset.notes ?? 0));
+      if (sounds) await expect.poll(notes).toBeGreaterThan(0);
+      else expect(await notes()).toBe(0);
+      // The button goes back to its first state by itself.
+      await expect(page.getByRole("button", { name: "Copiar código do Pix" })).toBeVisible();
+    });
+  }
 
   test("card: refused with the bank's words and the numbers wiped, then approved", async ({ page }) => {
     await as(page, fresh("pay"));
@@ -93,10 +124,15 @@ test.describe("tela de pagamento", () => {
     await fillCard(page, "4000000000000002");
     const number = page.getByLabel("Número do cartão");
     await expect(number).toHaveValue("4000 0000 0000 0002");
-    await expect(page.getByText("Visa", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("img", { name: "Visa" }).first()).toBeVisible();
     await shot(page, "cartao-desktop");
     await page.getByRole("button", { name: /^Pagar R\$ 19,90$/ }).click();
-    await expect(page.getByRole("alert").filter({ hasText: "O cartão não foi autorizado" })).toBeVisible();
+    // The refusal has the whole screen, and the way back is a form without the card.
+    const refused = page.getByRole("dialog");
+    await expect(refused.getByText(/O cartão não foi autorizado/)).toBeVisible();
+    await shot(page, "recusado-desktop");
+    await refused.getByRole("button", { name: "Tentar de novo" }).click();
+    await expect(refused).toHaveCount(0);
     await expect(number).toHaveValue("");
     await expect(page.getByLabel("Código de segurança")).toHaveValue("");
     expect(page.url()).not.toMatch(/4000|cvv|number/i);
@@ -122,7 +158,7 @@ test.describe("tela de pagamento", () => {
     await fillPayer(page);
     await page.getByRole("button", { name: "Gerar boleto" }).click();
     await expect(page.getByText("34191.09008")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Baixar o boleto em PDF/ })).toHaveAttribute("href", /boleto/);
+    await expect(page.getByRole("link", { name: /Baixar em PDF/ })).toHaveAttribute("href", /boleto/);
     await expect(page.getByText(/até 3 dias úteis/).first()).toBeVisible();
     // A digit group is never split over two lines.
     const heights = await page.getByTestId("boleto-pending").locator("p.num span").evaluateAll((nodes) => nodes.map((n) => (n as HTMLElement).getBoundingClientRect().height));
@@ -273,6 +309,34 @@ test.describe("aba Assinatura e acessos", () => {
     await page.getByRole("radiogroup", { name: "Plano" }).getByText("Anual", { exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Trocar de plano" }).click();
     await expect(page.getByText("Troca de plano")).toBeVisible();
+  });
+
+  test("canceling asks why, says the real dates, keeps the data and reaches the admin without a name", async ({ page }) => {
+    const who = fresh("pay");
+    const words = `Vou testar em casa ${who.slice(4)}`;
+    await subscribeByCard(who);
+    await as(page, who);
+    await page.goto("/assinatura");
+    await page.getByRole("link", { name: "Cancelar assinatura" }).click();
+    await expect(page.getByRole("heading", { name: "Que pena ver você ir" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Menu principal" })).toHaveCount(0);
+    await page.getByText("Vou hospedar por conta própria").click();
+    await expect(page.getByRole("link", { name: "Ver como hospedar" })).toBeVisible();
+    await page.getByRole("textbox").fill(words);
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await expect(page.getByText(/^Depois de \d\d\/\d\d\/\d{4}$/)).toBeVisible();
+    // Nothing is canceled before the last button.
+    expect(((await (await api(who, "/billing")).json()) as { status: string }).status).toBe("ACTIVE");
+    await page.getByRole("button", { name: "Cancelar assinatura" }).click();
+    await expect(page.getByRole("heading", { name: "Assinatura cancelada" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Quero também excluir minha conta" })).toHaveAttribute("href", "/conta#excluir");
+    const after = (await (await api(who, "/billing")).json()) as { status: string; access: string };
+    expect(after).toMatchObject({ status: "CANCELED", access: "FULL" });
+
+    await as(page, "admin");
+    await page.goto("/admin");
+    await expect(page.getByText(words)).toBeVisible();
+    await expect(page.getByText(who)).toHaveCount(0);
   });
 
   test("the owner has no subscription anywhere", async ({ page }) => {

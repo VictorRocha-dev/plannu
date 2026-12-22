@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { AdminView, sectionOf } from "@/features/admin/AdminView";
+import { CancellationsPanel } from "@/features/admin/CancellationsPanel";
 import { GrantsSection } from "@/features/admin/GrantsSection";
 import { PeopleSection } from "@/features/admin/PeopleSection";
 import { PAGE_SIZE, peopleQueryFrom, SORTS } from "@/features/admin/people";
 import { ServerSection } from "@/features/admin/ServerSection";
 import { SubscriptionsSection } from "@/features/admin/SubscriptionsSection";
-import { adminPage, listAdminUsers, listGrants, readServerStatus, readSubscriptionSummary } from "@/server/api/admin";
+import { adminPage, listAdminUsers, listCancellations, listGrants, readServerStatus, readSubscriptionSummary } from "@/server/api/admin";
 import { pageUser } from "@/server/session";
 
 export const metadata: Metadata = { title: "Administração" };
@@ -41,9 +42,14 @@ export default adminPage(async function AdminPage({ searchParams }: { searchPara
       </AdminView>
     );
   }
+  // The numbers matter more than the answers: without these the page still opens and says so.
+  const [summary, notes] = await Promise.all([readSubscriptionSummary(), listCancellations().catch(() => null)]);
   return (
     <AdminView section={section}>
-      <SubscriptionsSection summary={await readSubscriptionSummary()} />
+      <SubscriptionsSection summary={summary} />
+      <div className="mt-5">
+        <CancellationsPanel notes={notes} />
+      </div>
     </AdminView>
   );
 });

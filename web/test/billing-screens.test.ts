@@ -73,7 +73,7 @@ describe("payment panel", () => {
 
 describe("pending payments", () => {
   it("a Pix shows the value, the QR code with a text alternative and the way to copy it", () => {
-    const html = renderToStaticMarkup(createElement(Pending, { payment: pix, onChoose: () => undefined }));
+    const html = renderToStaticMarkup(createElement(Pending, { payment: pix, onChoose: () => undefined, onRenew: async () => undefined }));
     expect(html).toContain('alt="QR Code do Pix"');
     expect(html).toContain("data:image/png;base64,AAAA");
     expect(text(html)).toContain("R$ 19,90");
@@ -81,13 +81,15 @@ describe("pending payments", () => {
     expect(text(html)).toContain("Trocar a forma de pagamento");
   });
 
-  it("a Pix without a QR code still says what to do", () => {
-    const html = text(renderToStaticMarkup(createElement(Pending, { payment: { ...pix, pix: null }, onChoose: () => undefined })));
-    expect(html).toContain("O tempo desse Pix acabou");
+  it("a Pix whose code could not be read says so, and does not claim that it expired", () => {
+    const html = text(renderToStaticMarkup(createElement(Pending, { payment: { ...pix, pix: null }, onChoose: () => undefined, onRenew: async () => undefined })));
+    expect(html).toContain("Não conseguimos mostrar o código do Pix");
+    expect(html).toContain("Tentar de novo");
+    expect(html).not.toContain("expirou");
   });
 
   it("a boleto shows the due date, keeps each group of digits whole and links the PDF to a new tab", () => {
-    const html = renderToStaticMarkup(createElement(Pending, { payment: boleto, onChoose: () => undefined }));
+    const html = renderToStaticMarkup(createElement(Pending, { payment: boleto, onChoose: () => undefined, onRenew: async () => undefined }));
     expect(text(html)).toContain("vence em 10 de janeiro");
     expect(html).toContain('<span class="whitespace-nowrap">34191.79001</span>');
     expect(html).toContain('href="https://pay.example/boleto.pdf"');
@@ -96,8 +98,20 @@ describe("pending payments", () => {
   });
 
   it("a boleto without a PDF has no download link", () => {
-    const html = renderToStaticMarkup(createElement(Pending, { payment: { ...boleto, boleto: { digitableLine: "1 2", pdfUrl: null } }, onChoose: () => undefined }));
-    expect(html).not.toContain("Baixar o boleto");
+    const html = renderToStaticMarkup(createElement(Pending, { payment: { ...boleto, boleto: { digitableLine: "1 2", pdfUrl: null } }, onChoose: () => undefined, onRenew: async () => undefined }));
+    expect(html).not.toContain("Baixar em PDF");
+  });
+
+  it("says until when the code works, with the year, only when Asaas said it", () => {
+    const show = (expiresAt: string | null) => text(renderToStaticMarkup(createElement(Pending, { payment: { ...pix, pix: { ...pix.pix!, expiresAt } }, onChoose: () => undefined, onRenew: async () => undefined })));
+    expect(show("2027-12-23T02:59:59Z")).toContain("Até 22/12/2027 às 23:59");
+    expect(show(null)).not.toContain("Este código");
+  });
+
+  it("a card in analysis asks to wait and never shows a Pix", () => {
+    const html = text(renderToStaticMarkup(createElement(Pending, { payment: { ...pix, method: "credit_card", status: "in_analysis", pix: null }, onChoose: () => undefined, onRenew: async () => undefined })));
+    expect(html).toContain("Estamos analisando o pagamento");
+    expect(html).not.toContain("Pix");
   });
 });
 

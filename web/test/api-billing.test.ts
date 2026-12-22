@@ -95,10 +95,10 @@ describe("billing", () => {
     expect(mocks.apiFetch).toHaveBeenLastCalledWith("/billing/plan", { method: "POST", json: { plan: "YEARLY" } });
   });
 
-  it("cancels with a POST", async () => {
+  it("cancels with a POST that carries what the person said", async () => {
     mocks.apiFetch.mockResolvedValue(response({ canCancel: false }));
-    await cancelSubscription();
-    expect(mocks.apiFetch).toHaveBeenCalledWith("/billing/cancel", { method: "POST" });
+    await cancelSubscription({ reason: "self_hosting", comment: "Vou testar em casa" });
+    expect(mocks.apiFetch).toHaveBeenLastCalledWith("/billing/cancel", { method: "POST", json: { reason: "SELF_HOSTING", comment: "Vou testar em casa" } });
   });
 });
 
@@ -138,13 +138,21 @@ describe("billing actions", () => {
 
   it("subscribing and canceling work for a read-only account: only another 402 would say otherwise", async () => {
     mocks.apiFetch.mockRejectedValueOnce(new ApiError(402, "Payment Required", undefined, undefined, { code: "subscription_required" }));
-    expect(await cancelSubscriptionAction()).toEqual({ ok: false, error: SUBSCRIPTION_REQUIRED_MESSAGE });
+    expect(await cancelSubscriptionAction({ reason: null, comment: "" })).toEqual({ ok: false, error: SUBSCRIPTION_REQUIRED_MESSAGE });
     mocks.apiFetch.mockResolvedValueOnce(response({ canCancel: false }));
-    expect(await cancelSubscriptionAction()).toMatchObject({ ok: true });
+    expect(await cancelSubscriptionAction({ reason: null, comment: "" })).toMatchObject({ ok: true });
+  });
+
+  it("an answer that is not one never stops the cancellation", async () => {
+    mocks.apiFetch.mockResolvedValue(response({ canCancel: false }));
+    expect(await cancelSubscriptionAction({ reason: "hacked" as never, comment: `  ${"a".repeat(600)}  ` })).toMatchObject({ ok: true });
+    expect(mocks.apiFetch).toHaveBeenLastCalledWith("/billing/cancel", { method: "POST", json: { reason: null, comment: "a".repeat(500) } });
+    await cancelSubscriptionAction({ reason: "other", comment: "   " });
+    expect(mocks.apiFetch).toHaveBeenLastCalledWith("/billing/cancel", { method: "POST", json: { reason: "OTHER", comment: null } });
   });
 
   it("say so when there is nothing to cancel", async () => {
     mocks.apiFetch.mockRejectedValueOnce(new ApiError(409, "Conflict", "Não há assinatura para cancelar."));
-    expect(await cancelSubscriptionAction()).toEqual({ ok: false, error: "Não há assinatura para cancelar." });
+    expect(await cancelSubscriptionAction({ reason: null, comment: "" })).toEqual({ ok: false, error: "Não há assinatura para cancelar." });
   });
 });

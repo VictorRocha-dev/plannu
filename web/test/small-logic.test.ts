@@ -101,6 +101,70 @@ describe("sound and vibration", () => {
     expect(starts).toHaveLength(10);
     expect(Math.min(...starts)).toBeCloseTo(1.5);
   });
+
+  describe("when the browser starts the sound late or not at all", () => {
+    /** A fresh module, since the audio context is kept in it, and a context that runs only when `allow` is called. */
+    const load = async () => {
+      vi.resetModules();
+      const starts: number[] = [];
+      let allow = () => {};
+      class SleepingAudio {
+        state = "suspended";
+        currentTime = 0;
+        destination = {};
+        onstatechange: (() => void) | null = null;
+        waiting: (() => void)[] = [];
+        constructor() {
+          allow = () => {
+            this.state = "running";
+            this.onstatechange?.();
+            this.waiting.splice(0).forEach((done) => done());
+          };
+        }
+        resume = () => new Promise<void>((done) => this.waiting.push(done));
+        createOscillator = () => ({ frequency: { value: 0 }, connect: (n: unknown) => n, start: (t: number) => starts.push(t), stop: () => undefined });
+        createGain = () => ({ gain: { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined }, connect: (n: unknown) => n });
+      }
+      vi.stubGlobal("window", { localStorage: { getItem: () => null } });
+      vi.stubGlobal("AudioContext", SleepingAudio);
+      const vibrate = vi.fn();
+      vi.stubGlobal("navigator", { vibrate, userActivation: { hasBeenActive: false } });
+      return { ...(await import("@/lib/feedback")), starts, vibrate, allow: () => allow() };
+    };
+    const settle = () => new Promise((done) => setTimeout(done, 0));
+
+    it("waits for the context to run, then plays, and tells who listens", async () => {
+      const { primeFeedback, playFeedback, soundReady, subscribeSound, starts, vibrate, allow } = await load();
+      const heard = vi.fn();
+      const leave = subscribeSound(heard);
+      expect(soundReady()).toBe(false);
+      primeFeedback();
+      playFeedback("created");
+      expect(starts).toHaveLength(0);
+      allow();
+      await settle();
+      expect(starts).toHaveLength(10);
+      expect(soundReady()).toBe(true);
+      expect(heard).toHaveBeenCalledOnce();
+      // Before the first touch a phone refuses to vibrate, and says so in the console.
+      expect(vibrate).not.toHaveBeenCalled();
+      leave();
+      allow();
+      expect(heard).toHaveBeenCalledOnce();
+    });
+
+    it("stays quiet when the click that allows it comes much later", async () => {
+      const { primeFeedback, playFeedback, starts, allow } = await load();
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000);
+      primeFeedback();
+      playFeedback("created");
+      now.mockReturnValue(9_000);
+      allow();
+      await settle();
+      now.mockRestore();
+      expect(starts).toHaveLength(0);
+    });
+  });
 });
 
 const reserve = (current: number, over: Partial<Reserve["plan"]> = {}): Reserve => ({

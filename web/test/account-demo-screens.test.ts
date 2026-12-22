@@ -81,12 +81,15 @@ describe("demo bar", () => {
 });
 
 describe("payment success screen", () => {
-  const screen = (status: string) => text(renderToStaticMarkup(createElement(SuccessView, { status: status as never })));
+  const screen = (status: string) => text(renderToStaticMarkup(createElement(SuccessView, { overview: { status, access: "full", canCancel: true, pending: null, method: "pix", plan: "monthly", card: null, periodEndsOn: "2027-01-22", nextCharge: { date: "2027-01-22", cents: 1990 } } as never })));
 
   it("celebrates only when the subscription is really active", () => {
     const out = screen("active");
     expect(out).toContain("Pagamento confirmado. Obrigado!");
     expect(out).not.toContain("Ver assinatura");
+    // What was bought, and when the next charge comes.
+    expect(out).toContain("Mensal · R$ 19,90/mês");
+    expect(out).toContain("Próxima cobrança 22/01/2027");
   });
 
   it.each(["none", "past_due", "canceled", "expired"])("says it is confirming while the status is %s, and links to the subscription", (status) => {
@@ -94,7 +97,8 @@ describe("payment success screen", () => {
     expect(out).toContain("Estamos confirmando o seu pagamento");
     expect(out).not.toContain("Obrigado");
     expect(out).toContain("Ver assinatura");
-    expect(out).toContain("Voltar para o app");
+    expect(out).toContain("Ir para o app");
+    expect(out).not.toContain("Próxima cobrança");
   });
 });
 

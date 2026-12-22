@@ -35,3 +35,6 @@ export const BELVO_CONNECTOR_URL = "https://claude.ai/directory/belvo";
 
 /** The part of /precos about hosting it yourself. */
 export const SELF_HOST_HREF = "/precos#no-seu-servidor";
+
+/** Where a person asks to delete the account (it happens 7 days later). */
+export const DELETE_ACCOUNT_HREF = "/conta#excluir";

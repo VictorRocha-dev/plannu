@@ -17,5 +17,5 @@ export default withApi(async function SubscriptionSuccessPage() {
   if (!overview) notFound();
   // Someone who never subscribed has nothing to confirm: back to the page where they can.
   if (overview.status === "none" && !overview.awaitingPayment) redirect("/assinatura");
-  return <SuccessView status={overview.status} />;
+  return <SuccessView overview={overview} />;
 });

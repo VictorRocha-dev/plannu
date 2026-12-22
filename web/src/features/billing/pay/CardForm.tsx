@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { CreditCardIcon } from "@/components/icons";
 import { TextField } from "@/components/ui/Field";
 import { cx } from "@/lib/cx";
-import { BRAND_LABEL, brandOf, formatExpiry, formatNumber, shapeOf, validateCard, type CardFields } from "../card";
+import { CardBrandMark } from "./CardBrandMark";
+import { brandOf, formatExpiry, formatNumber, shapeOf, validateCard, type CardFields } from "../card";
 
 /**
  * The card as typed. The values live only in this component's state while the person fills them in; the parent reads them once
@@ -23,7 +24,7 @@ export function CardForm({ value, onChange, disabled }: { value: CardFields; onC
     <div className="grid gap-4">
       <CardPreview value={value} />
       <TextField label="Número do cartão" name="cc-number" autoComplete="cc-number" inputMode="numeric" placeholder="0000 0000 0000 0000" value={value.number} disabled={disabled}
-        onChange={(e) => set({ number: formatNumber(e.target.value) })} onBlur={blur("number")} error={show("number")} suffix={brand === "unknown" ? undefined : <span className="text-[12.5px] font-semibold text-ink-muted">{BRAND_LABEL[brand]}</span>} />
+        onChange={(e) => set({ number: formatNumber(e.target.value) })} onBlur={blur("number")} error={show("number")} suffix={brand === "unknown" ? undefined : <CardBrandMark key={brand} brand={brand} className="yv-rise mr-1" />} />
       <TextField label="Nome no cartão" name="cc-name" autoComplete="cc-name" placeholder="Como está escrito no cartão" value={value.holder} disabled={disabled}
         onChange={(e) => set({ holder: e.target.value.toUpperCase().slice(0, 40) })} onBlur={blur("holder")} error={show("holder")} />
       <div className="grid grid-cols-2 gap-3">
@@ -46,11 +47,11 @@ function CardPreview({ value }: { value: CardFields }) {
   return (
     <div id={id} aria-hidden="true" className={cx("relative isolate overflow-hidden rounded-2xl bg-nav p-5 text-nav-text shadow-soft", "aspect-[1.7/1] max-h-[188px] w-full max-w-[320px] justify-self-center")}>
       <div className="absolute -top-10 -right-10 -z-10 size-40 rounded-full bg-accent/25" />
-      <div className="flex items-center justify-between">
+      <div className="flex h-8 items-center justify-between">
         <CreditCardIcon className="size-6 opacity-80" />
-        <span className="text-[13px] font-semibold tracking-wide">{brand === "unknown" ? "" : BRAND_LABEL[brand]}</span>
+        <CardBrandMark key={brand} brand={brand} decorative className="yv-rise h-8 w-[50.7px]" />
       </div>
-      <p className="num mt-6 text-[19px] tracking-[.12em]">{shown.join(" ")}</p>
+      <p className="num mt-4 text-[19px] tracking-[.12em]">{shown.join(" ")}</p>
       <div className="mt-4 flex items-end justify-between gap-3 text-[12.5px]">
         <span className="min-w-0 truncate uppercase">{value.holder || "Nome no cartão"}</span>
         <span className="num shrink-0">{value.expiry || "MM/AA"}</span>

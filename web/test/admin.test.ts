@@ -15,7 +15,7 @@ vi.mock("../src/server/route-guard", () => ({ authorize: mocks.authorize }));
 
 import { ApiError } from "../src/server/api-client";
 import { hasAdminRole, isAdmin, rolesOf } from "../src/server/admin-role";
-import { adminPage, listAdminUsers, readServerStatus, readSubscriptionSummary } from "../src/server/api/admin";
+import { adminPage, listAdminUsers, listCancellations, readServerStatus, readSubscriptionSummary } from "../src/server/api/admin";
 
 const token = (claims: Record<string, unknown>) => `h.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.s`;
 
@@ -68,6 +68,15 @@ describe("admin adapters", () => {
     expect(mocks.apiFetch).toHaveBeenCalledWith("/admin/subscriptions/summary");
     expect(summary.byStatus).toMatchObject({ active: 41, past_due: 3, none: 0, canceled: 0, comp: 0, expired: 0 });
     expect(summary).toMatchObject({ expectedMonthlyCents: 81590, periodsEndingInSevenDays: 2, newAccounts: [{ day: "2026-12-21", accounts: 4 }] });
+  });
+
+  it("reads what people said when canceling, with the names the screens use", async () => {
+    mocks.apiFetch.mockResolvedValueOnce([{ day: "2026-12-22", plan: "YEARLY", reason: "DID_NOT_LIKE", comment: "Faltou o app" }, { day: "2026-12-21" }]);
+    expect(await listCancellations()).toEqual([
+      { day: "2026-12-22", plan: "yearly", reason: "did_not_like", comment: "Faltou o app" },
+      { day: "2026-12-21", plan: null, reason: null, comment: null },
+    ]);
+    expect(mocks.apiFetch).toHaveBeenLastCalledWith("/admin/subscriptions/cancellations");
   });
 
   it("asks for a page of people with the query only where it is set", async () => {

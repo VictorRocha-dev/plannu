@@ -13,6 +13,13 @@ export const BRAND_LABEL: Record<CardBrand, string> = {
   unknown: "Cartão",
 };
 
+/** The brand Asaas names in the card on file ("VISA", "MASTERCARD"...). */
+export const brandNamed = (name: string): CardBrand => {
+  const key = name.trim().toLowerCase();
+  if (key === "american express" || key === "american_express") return "amex";
+  return Object.hasOwn(BRAND_LABEL, key) ? (key as CardBrand) : "unknown";
+};
+
 export const digitsOf = (text: string) => text.replace(/\D/g, "");
 
 const ELO_PREFIXES = ["401178", "401179", "431274", "438935", "451416", "457393", "457631", "457632", "504175", "506699", "5067", "509", "627780", "636297", "636368", "650", "6516", "6550"];

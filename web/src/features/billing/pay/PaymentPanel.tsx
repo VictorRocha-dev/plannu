@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
+import { notify } from "@/components/ui/Toaster";
 import { CreditCardIcon, ReceiptTextIcon } from "@/components/icons";
 import { formatBRL } from "@/domain/money";
 import { changeMethodAction, refreshBillingAction, subscribeAction } from "@/server/api/billing-actions";
@@ -16,6 +17,8 @@ import { CardForm } from "./CardForm";
 import { ChoiceCards } from "./ChoiceCards";
 import { PixIcon } from "./icons";
 import { Pending } from "./Pending";
+import { RefusedScreen } from "./RefusedScreen";
+import { renewalScheduled } from "../success";
 
 const EMPTY_CARD: CardFields = { holder: "", number: "", expiry: "", cvv: "" };
 const POLL_MS = 4000;
@@ -53,7 +56,10 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
   const [phone, setPhone] = useState("");
   const [cep, setCep] = useState("");
   const [addressNumber, setAddressNumber] = useState("");
+  /** Something to fix in the form, said right above the button. */
   const [refusal, setRefusal] = useState<string | null>(null);
+  /** The payment was sent and did not go through: a screen of its own. */
+  const [failed, setFailed] = useState<{ method: PayMethod; reason: string } | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [pendingCall, start] = useTransition();
   const pending = overview.pending && !choosing ? overview.pending : null;
@@ -113,80 +119,107 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
       setCard(EMPTY_CARD);
       cardInput = undefined;
       if (!r.ok) {
-        setRefusal(r.error);
+        // Changing the card happens inside a dialog of the settings: the reason stays there.
+        if (mode === "change") setRefusal(r.error);
+        else setFailed({ method, reason: r.error });
         return;
       }
       if (!r.data) return;
       setOverview(r.data);
       setChoosing(false);
-      if (r.data.status === "active" && !r.data.pending) finish();
+      if ((r.data.status === "active" && !r.data.pending) || renewalScheduled(r.data)) finish();
     });
   };
 
-  if (pending) return <Pending payment={pending} onChoose={() => setChoosing(true)} />;
+  /** Asks for the open charge again: Asaas may have a newer code for it. When it does not, the form makes another charge. */
+  const renew = async () => {
+    const r = await refreshBillingAction();
+    if (!r.ok) {
+      notify.error(r.error);
+      return;
+    }
+    if (r.data) setOverview(r.data);
+    const until = r.data?.pending?.pix?.expiresAt;
+    if (until && new Date(until).getTime() <= Date.now()) setChoosing(true);
+  };
+
+  if (pending) return <Pending payment={pending} onChoose={() => setChoosing(true)} onRenew={renew} />;
 
   return (
-    <form onSubmit={submit} noValidate className="grid gap-5" aria-label="Pagamento">
-      {mode === "subscribe" ? (
+    <>
+      <form onSubmit={submit} noValidate className="grid gap-5" aria-label="Pagamento">
+        {mode === "subscribe" ? (
+          <fieldset className="grid gap-2.5">
+            <legend className="mb-2 text-[14px] font-semibold">Plano</legend>
+            <ChoiceCards<PlanId>
+              label="Plano"
+              columns={2}
+              value={plan}
+              onChange={setPlan}
+              choices={offers.map((o) => ({
+                value: o.id,
+                title: o.label,
+                badge: o.savingsPercent > 0 ? `economize ${o.savingsPercent}%` : undefined,
+                detail: (
+                  <>
+                    <span className="num font-semibold text-ink">{formatBRL(o.monthlyCents)}</span> por mês{o.months > 1 ? (
+                      <>
+                        , cobrado <span className="whitespace-nowrap">{formatBRL(o.chargeCents)}</span> por ano
+                      </>
+                    ) : null}
+                  </>
+                ),
+              }))}
+            />
+          </fieldset>
+        ) : null}
+
         <fieldset className="grid gap-2.5">
-          <legend className="mb-2 text-[14px] font-semibold">Plano</legend>
-          <ChoiceCards<PlanId>
-            label="Plano"
-            columns={2}
-            value={plan}
-            onChange={setPlan}
-            choices={offers.map((o) => ({
-              value: o.id,
-              title: o.label,
-              badge: o.savingsPercent > 0 ? `economize ${o.savingsPercent}%` : undefined,
-              detail: (
-                <>
-                  <span className="num font-semibold text-ink">{formatBRL(o.monthlyCents)}</span> por mês{o.months > 1 ? (
-                    <>
-                      , cobrado <span className="whitespace-nowrap">{formatBRL(o.chargeCents)}</span> por ano
-                    </>
-                  ) : null}
-                </>
-              ),
-            }))}
-          />
+          <legend className="mb-2 text-[14px] font-semibold">Forma de pagamento</legend>
+          <ChoiceCards<PayMethod> label="Forma de pagamento" columns={3} value={method} onChange={setMethod} choices={METHODS} />
         </fieldset>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="Nome de quem paga" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={pendingCall} />
+          <TextField label="CPF" name="cpf" autoComplete="off" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={cpf} disabled={pendingCall}
+            onChange={(e) => { setCpf(formatCpf(e.target.value)); setCpfError(null); }} error={cpfError} />
+        </div>
+
+        {method === "credit_card" ? (
+          <>
+            <CardForm value={card} onChange={setCard} disabled={pendingCall} />
+            <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr_.7fr]">
+              <TextField label="Telefone com DDD" name="tel" autoComplete="tel-national" inputMode="tel" placeholder="(11) 91234-5678" value={phone} disabled={pendingCall} onChange={(e) => setPhone(formatPhone(e.target.value))} />
+              <TextField label="CEP" name="postal-code" autoComplete="postal-code" inputMode="numeric" placeholder="00000-000" value={cep} disabled={pendingCall} onChange={(e) => setCep(formatCep(e.target.value))} />
+              <TextField label="Número" name="address-number" autoComplete="off" value={addressNumber} disabled={pendingCall} onChange={(e) => setAddressNumber(e.target.value.slice(0, 10))} />
+            </div>
+          </>
+        ) : null}
+        {method === "pix" ? <p className="text-[14px] text-ink-muted">Você recebe um QR Code e um código para copiar. O acesso é liberado assim que o Pix é pago.</p> : null}
+        {method === "boleto" ? <p className="text-[14px] text-ink-muted">O banco pode levar até 3 dias úteis para avisar o pagamento. Para entrar na hora, prefira Pix ou cartão.</p> : null}
+
+        {refusal ? (
+          <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] font-medium text-danger">
+            {refusal}
+          </p>
+        ) : null}
+
+        <Button type="submit" variant="primary" size="lg" loading={pendingCall} className="w-full">
+          {method === "pix" ? "Gerar Pix" : method === "boleto" ? "Gerar boleto" : mode === "subscribe" ? `Pagar ${formatBRL(offer.chargeCents)}` : "Salvar cartão"}
+        </Button>
+        <p className="text-center text-[12.5px] text-ink-subtle">Pagamento processado pelo Asaas. Os dados do cartão não ficam guardados aqui.</p>
+      </form>
+      {failed ? (
+        <RefusedScreen
+          method={failed.method}
+          reason={failed.reason}
+          onBack={() => setFailed(null)}
+          onSwitch={(other) => {
+            setMethod(other);
+            setFailed(null);
+          }}
+        />
       ) : null}
-
-      <fieldset className="grid gap-2.5">
-        <legend className="mb-2 text-[14px] font-semibold">Forma de pagamento</legend>
-        <ChoiceCards<PayMethod> label="Forma de pagamento" columns={3} value={method} onChange={setMethod} choices={METHODS} />
-      </fieldset>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField label="Nome de quem paga" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={pendingCall} />
-        <TextField label="CPF" name="cpf" autoComplete="off" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={cpf} disabled={pendingCall}
-          onChange={(e) => { setCpf(formatCpf(e.target.value)); setCpfError(null); }} error={cpfError} />
-      </div>
-
-      {method === "credit_card" ? (
-        <>
-          <CardForm value={card} onChange={setCard} disabled={pendingCall} />
-          <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr_.7fr]">
-            <TextField label="Telefone com DDD" name="tel" autoComplete="tel-national" inputMode="tel" placeholder="(11) 91234-5678" value={phone} disabled={pendingCall} onChange={(e) => setPhone(formatPhone(e.target.value))} />
-            <TextField label="CEP" name="postal-code" autoComplete="postal-code" inputMode="numeric" placeholder="00000-000" value={cep} disabled={pendingCall} onChange={(e) => setCep(formatCep(e.target.value))} />
-            <TextField label="Número" name="address-number" autoComplete="off" value={addressNumber} disabled={pendingCall} onChange={(e) => setAddressNumber(e.target.value.slice(0, 10))} />
-          </div>
-        </>
-      ) : null}
-      {method === "pix" ? <p className="text-[14px] text-ink-muted">Você recebe um QR Code e um código para copiar. O acesso é liberado assim que o Pix é pago.</p> : null}
-      {method === "boleto" ? <p className="text-[14px] text-ink-muted">O banco pode levar até 3 dias úteis para avisar o pagamento. Para entrar na hora, prefira Pix ou cartão.</p> : null}
-
-      {refusal ? (
-        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-[14px] font-medium text-danger">
-          {refusal}
-        </p>
-      ) : null}
-
-      <Button type="submit" variant="primary" size="lg" loading={pendingCall} className="w-full">
-        {method === "pix" ? "Gerar Pix" : method === "boleto" ? "Gerar boleto" : mode === "subscribe" ? `Pagar ${formatBRL(offer.chargeCents)}` : "Salvar cartão"}
-      </Button>
-      <p className="text-center text-[12.5px] text-ink-subtle">Pagamento processado pelo Asaas. Os dados do cartão não ficam guardados aqui.</p>
-    </form>
+    </>
   );
 }

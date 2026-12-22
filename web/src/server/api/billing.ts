@@ -1,4 +1,5 @@
 import "server-only";
+import type { CancelReason } from "@/features/billing/cancel";
 import type { PlanId } from "@/features/billing/pricing";
 import { apiFetch } from "../api-client";
 import { lower } from "./http";
@@ -173,7 +174,7 @@ export async function changePlan(plan: PlanId): Promise<BillingOverview | null> 
   return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/plan", { method: "POST", json: { plan: plan.toUpperCase() } }));
 }
 
-/** POST /billing/cancel: no new charges; the paid period stays usable. */
-export async function cancelSubscription(): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/cancel", { method: "POST" }));
+/** POST /billing/cancel: no new charges; the paid period stays usable. What the person said, if anything, goes along. */
+export async function cancelSubscription(said: { reason: CancelReason | null; comment: string | null }): Promise<BillingOverview | null> {
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/cancel", { method: "POST", json: { reason: said.reason?.toUpperCase() ?? null, comment: said.comment } }));
 }

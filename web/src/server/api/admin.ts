@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import type { CancelReason } from "@/features/billing/cancel";
 import type { PlanId } from "@/features/billing/pricing";
 import { ApiError, apiFetch } from "../api-client";
 import type { SubscriptionStatus } from "./billing";
@@ -56,6 +57,20 @@ export async function readSubscriptionSummary(): Promise<SubscriptionSummary> {
   const byStatus = Object.fromEntries(STATUSES.map((status) => [status, 0])) as Record<SubscriptionStatus, number>;
   for (const { status, accounts } of p.byStatus) byStatus[lower<SubscriptionStatus>(status)] = accounts;
   return { byStatus, expectedMonthlyCents: p.expectedMonthlyRevenueCents, periodsEndingInSevenDays: p.periodsEndingInSevenDays, newAccounts: p.newAccounts };
+}
+
+/** What someone said when canceling. The API never says who. */
+export interface CancellationNote {
+  day: string;
+  plan: PlanId | null;
+  reason: CancelReason | null;
+  comment: string | null;
+}
+
+/** GET /admin/subscriptions/cancellations: the 50 newest. */
+export async function listCancellations(): Promise<CancellationNote[]> {
+  const notes = await apiFetch<Schemas["CancellationFeedbackResponse"][]>("/admin/subscriptions/cancellations");
+  return notes.map((n) => ({ day: n.day, plan: n.plan ? lower<PlanId>(n.plan) : null, reason: n.reason ? lower<CancelReason>(n.reason) : null, comment: n.comment ?? null }));
 }
 
 export async function listAdminUsers(params: { search: string; sort: AdminSort; order: AdminOrder; page: number; size: number }): Promise<AdminUserPage> {

@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { CalendarIcon, CircleAlertIcon, CreditCardIcon, HistoryIcon, ReceiptTextIcon, WalletIcon, type IconType } from "@/components/icons";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { Tag } from "@/components/ui/Chip";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,13 +12,16 @@ import { notify } from "@/components/ui/Toaster";
 import { brDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { BillingOverview, PaymentEntry } from "@/server/api/billing";
-import { cancelSubscriptionAction, changePlanAction } from "@/server/api/billing-actions";
+import { changePlanAction } from "@/server/api/billing-actions";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { PlanId } from "./pricing";
-import { accessUntil, PAYMENT_METHOD, PAYMENT_STATUS, planText, statusSummary } from "./labels";
+import { METHOD_NAME, PAYMENT_METHOD, PAYMENT_STATUS, planText, statusSummary } from "./labels";
 import { SELF_HOST_HREF } from "@/config/public-links";
 import { PRODUCT_NAME } from "./pricing";
+import { BRAND_LABEL, brandNamed } from "./card";
+import { CardBrandMark } from "./pay/CardBrandMark";
 import { PaymentPanel } from "./pay/PaymentPanel";
+import { renewalScheduled } from "./success";
 
 type Props = {
   overview: BillingOverview;
@@ -29,20 +32,28 @@ type Props = {
   holderName: string;
 };
 
-const METHOD_NAME = { pix: "Pix", boleto: "Boleto", credit_card: "Cartão de crédito" } as const;
-
-/** Where the next charge goes: the card (brand and last four digits), or Pix or boleto. */
-function methodText(o: BillingOverview): string {
-  if (o.card) return `${o.card.brand.charAt(0)}${o.card.brand.slice(1).toLowerCase()} final ${o.card.last4}`;
+/** Where the next charge goes: the card (the mark of its brand and the last four digits), or Pix or boleto. */
+function methodText(o: BillingOverview): ReactNode {
+  if (o.card) {
+    const brand = brandNamed(o.card.brand);
+    return (
+      <span className="flex items-center gap-2">
+        <CardBrandMark brand={brand} decorative className="h-5 w-[31.7px]" />
+        <span>
+          {BRAND_LABEL[brand]} final {o.card.last4}
+        </span>
+      </span>
+    );
+  }
   return o.method ? METHOD_NAME[o.method] : "Nenhuma ainda";
 }
 
 /** Assinatura (a tab of Configurações): the plan, the next charge and how it is paid, with the actions to change them, and the payments made. */
 export function SubscriptionView({ overview, history, historyUnavailable, holderName }: Props) {
-  const [dialog, setDialog] = useState<"plan" | "method" | "cancel" | null>(null);
+  const [dialog, setDialog] = useState<"plan" | "method" | null>(null);
   const summary = statusSummary(overview);
   // Inactive (never paid, ended, refused) or waiting for a Pix or a boleto: the way to pay is right here on the page.
-  const activate = overview.access === "read_only" || overview.pending !== null || overview.status === "canceled";
+  const activate = !renewalScheduled(overview) && (overview.access === "read_only" || overview.pending !== null || overview.status === "canceled");
   const paying = overview.status === "active" || overview.status === "past_due";
 
   return (
@@ -69,9 +80,9 @@ export function SubscriptionView({ overview, history, historyUnavailable, holder
                 {paying ? <Button onClick={() => setDialog("plan")}>Trocar de plano</Button> : null}
                 {paying ? <Button onClick={() => setDialog("method")}>Trocar cartão ou forma de pagamento</Button> : null}
                 {overview.canCancel ? (
-                  <Button variant="dangerOutline" onClick={() => setDialog("cancel")}>
+                  <Link href="/assinatura/cancelar" className={buttonClasses("dangerOutline")}>
                     Cancelar assinatura
-                  </Button>
+                  </Link>
                 ) : null}
               </div>
             ) : null}
@@ -102,7 +113,6 @@ export function SubscriptionView({ overview, history, historyUnavailable, holder
       <Dialog open={dialog === "method"} onClose={() => setDialog(null)} size="md" title="Trocar cartão ou forma de pagamento" description="A próxima cobrança já sai pela nova forma.">
         <PaymentPanel overview={{ ...overview, pending: null }} holderName={holderName} mode="change" onDone={() => setDialog(null)} />
       </Dialog>
-      <CancelDialog open={dialog === "cancel"} onClose={() => setDialog(null)} overview={overview} />
     </>
   );
 }
@@ -153,7 +163,7 @@ function PlanDialog({ open, onClose, overview }: { open: boolean; onClose: () =>
   );
 }
 
-function Fact({ icon: Glyph, label, value }: { icon: IconType; label: string; value: string }) {
+function Fact({ icon: Glyph, label, value }: { icon: IconType; label: string; value: ReactNode }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-surface-muted px-4 py-3.5">
       <Glyph aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-ink-subtle" />
@@ -210,46 +220,5 @@ function HistoryPanel({ history, unavailable }: { history: PaymentEntry[]; unava
         </ul>
       )}
     </section>
-  );
-}
-
-function CancelDialog({ open, onClose, overview }: { open: boolean; onClose: () => void; overview: BillingOverview }) {
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  const until = accessUntil(overview);
-
-  const confirm = () =>
-    start(async () => {
-      const r = await cancelSubscriptionAction();
-      if (!r.ok) {
-        notify.error(r.error);
-        return;
-      }
-      notify.success("Assinatura cancelada.");
-      onClose();
-      router.refresh();
-    });
-
-  return (
-    <Dialog
-      open={open}
-      alert
-      onClose={pending ? () => undefined : onClose}
-      size="sm"
-      tone="danger"
-      icon={CircleAlertIcon}
-      title="Cancelar a assinatura?"
-      description={`Não haverá novas cobranças. Você continua usando${until ? ` até ${brDate(until)}` : " até o fim do período pago"}; depois, seus dados ficam em modo somente leitura.`}
-      footer={
-        <>
-          <Button onClick={onClose} disabled={pending}>
-            Manter assinatura
-          </Button>
-          <Button variant="danger" loading={pending} onClick={confirm}>
-            Cancelar assinatura
-          </Button>
-        </>
-      }
-    />
   );
 }

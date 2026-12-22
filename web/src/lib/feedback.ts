@@ -1,7 +1,7 @@
-// Short sounds and a light vibration when the reserve is created and when money moves. Synthesized here, so there is no audio file to load.
+// Short sounds and a light vibration when the reserve is created, when money moves and when a payment code is copied. Synthesized here, so there is no audio file to load.
 import { readStorage } from "./storage";
 
-export type Feedback = "created" | "deposit" | "milestone" | "withdrawal";
+export type Feedback = "created" | "deposit" | "milestone" | "withdrawal" | "copied";
 
 /** "Sons" in the settings; on unless turned off. Stored by useStoredState as JSON. */
 export const SOUNDS_KEY = "yf-sounds";
@@ -39,25 +39,50 @@ const SOUNDS: Record<Feedback, Note[]> = {
     { hz: G5, at: 0.95, length: 0.6, gain: 0.13 },
     { hz: E6, at: 1.05, length: 1, gain: 0.12 },
   ],
+  // Two quick, quiet taps: done.
+  copied: [
+    { hz: G5, at: 0, length: 0.14, gain: 0.09 },
+    { hz: C6, at: 0.07, length: 0.32, gain: 0.1 },
+  ],
 };
 
-const VIBRATIONS: Record<Feedback, number[]> = { created: [18, 70, 18, 90, 40], deposit: [0, 550, 18], milestone: [0, 550, 18, 70, 18, 70, 40], withdrawal: [0, 450, 14, 480, 18] };
+const VIBRATIONS: Record<Feedback, number[]> = { created: [18, 70, 18, 90, 40], deposit: [0, 550, 18], milestone: [0, 550, 18, 70, 18, 70, 40], withdrawal: [0, 450, 14, 480, 18], copied: [14] };
+
+/** A browser that has just been allowed takes a moment to start the sound. Later than this, the note would no longer match what is on screen. */
+const LATEST_MS = 400;
 
 let context: AudioContext | null = null;
+const watchers = new Set<() => void>();
 
-/** Call it inside the click: browsers only let sound start from one. */
+/** Whether the browser lets this page make sound right now. */
+export const soundReady = () => context?.state === "running";
+/** Hears when `soundReady` may have changed. */
+export const subscribeSound = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+};
+
+/** Call it inside the click: most browsers only let sound start from one. Outside a click it is only a try, which may be refused. */
 export function primeFeedback() {
   if (!soundsOn() || typeof AudioContext === "undefined") return;
-  context ??= new AudioContext();
-  if (context.state === "suspended") void context.resume().catch(() => undefined);
+  if (!context) {
+    context = new AudioContext();
+    context.onstatechange = () => watchers.forEach((watcher) => watcher());
+  }
+  if (context.state !== "running") void context.resume().catch(() => undefined);
 }
 
 export function playFeedback(kind: Feedback) {
   if (!soundsOn()) return;
-  // Phones only; some browsers refuse it.
-  navigator.vibrate?.(VIBRATIONS[kind]);
-  if (!context || context.state !== "running") return;
-  for (const note of SOUNDS[kind]) strike(context, note);
+  // Phones only; some browsers refuse it, and all of them before the first touch.
+  if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(VIBRATIONS[kind]);
+  const ctx = context;
+  if (!ctx) return;
+  const ring = () => SOUNDS[kind].forEach((note) => strike(ctx, note));
+  if (ctx.state === "running") return ring();
+  const asked = Date.now();
+  // Refused, `resume` waits for the next click, maybe minutes away: that is too late to ring.
+  void ctx.resume().then(() => Date.now() - asked < LATEST_MS && ring()).catch(() => undefined);
 }
 
 /** A soft mallet: a round tone with a faint overtone that fades first. */

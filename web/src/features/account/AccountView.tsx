@@ -83,16 +83,18 @@ export function AccountView({ profile, billing, freeAccess = null, protectedAcco
         </Section>
       </div>
 
-      <Section title="Excluir minha conta" description="Você tem 7 dias para voltar atrás" icon={TrashIcon}>
-        {protectedAccount ? (
-          <p className="flex items-center gap-2 text-[14px] text-ink-muted">
-            <UserIcon aria-hidden="true" className="size-5 shrink-0" />
-            Esta é a conta do dono do Plannu e não pode ser excluída.
-          </p>
-        ) : (
-          <DeleteAccountForm date={deletionDateLabel(deletionDate)} />
-        )}
-      </Section>
+      <div id="excluir" className="scroll-mt-6">
+        <Section title="Excluir minha conta" description="Você tem 7 dias para voltar atrás" icon={TrashIcon}>
+          {protectedAccount ? (
+            <p className="flex items-center gap-2 text-[14px] text-ink-muted">
+              <UserIcon aria-hidden="true" className="size-5 shrink-0" />
+              Esta é a conta do dono do Plannu e não pode ser excluída.
+            </p>
+          ) : (
+            <DeleteAccountForm date={deletionDateLabel(deletionDate)} />
+          )}
+        </Section>
+      </div>
     </div>
   );
 }

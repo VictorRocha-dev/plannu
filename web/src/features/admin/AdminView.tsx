@@ -19,7 +19,7 @@ export const sectionOf = (value: string | string[] | undefined): AdminSection =>
 /** /admin: the owner's panel. The sections are links, so each one loads only its own numbers. */
 export function AdminView({ section, children }: { section: AdminSection; children: ReactNode }) {
   return (
-    <Page title="Administração" description="Assinaturas, pessoas, acessos gratuitos e saúde do servidor. Aqui só entram números e datas, nunca o que cada pessoa registrou.">
+    <Page title="Administração" description="Assinaturas, pessoas, acessos gratuitos e saúde do servidor. Aqui só entram números, datas e os motivos de quem cancelou, sem o nome, e nunca o que cada pessoa registrou.">
       <div className="mb-5 border-b border-line">
         <TabNav label="Seções da administração" tabs={SECTIONS.map((s) => ({ href: s.href, label: s.label, active: s.key === section }))} className="max-sm:gap-6" />
       </div>
