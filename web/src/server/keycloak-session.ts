@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { signIn, signOut } from "@/auth";
+import { auth, signIn, signOut } from "@/auth";
 import { endSessionUrl, keycloakIssuer } from "./auth-keycloak";
 import { authBypassed } from "./auth-mode";
 import { allow, clientAddress } from "./rate-limit";
@@ -14,6 +14,8 @@ const appOrigin = () => new URL(process.env.AUTH_URL?.trim() || "http://localhos
 export async function startKeycloakSignIn(to: string, idp?: string | null): Promise<never> {
   if (authBypassed()) redirect(to);
   if (!allow("login", [clientAddress(await headers())])) redirect("/login?error=TooMany");
+  // A demo visit left open ends here, so giving up on the login does not bring the example account back.
+  if ((await auth())?.demo) await signOut({ redirect: false });
   await signIn("keycloak", { redirectTo: to }, idp === "google" ? { kc_idp_hint: "google" } : undefined);
   return redirect(to);
 }

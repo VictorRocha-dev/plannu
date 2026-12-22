@@ -191,6 +191,20 @@ test.describe("a visit to the demo", () => {
     expect(response.headers()["location"]).toContain("/login");
   });
 
+  test("Entrar goes to the real login even while a demo visit is still open", async ({ page, context }) => {
+    // The tab of the demo was closed without "Sair da demonstração": its cookie is still there.
+    await page.goto(`${base}/demo`);
+    await expect(page.getByRole("region", { name: "Aviso da demonstração" })).toBeVisible();
+
+    const login = await page.request.get(`${base}/login?callbackUrl=%2Fcontas`, { maxRedirects: 0 });
+    expect(login.status()).toBe(307);
+    expect(login.headers()["location"]).toBe("/login/start?callbackUrl=%2Fcontas");
+
+    // Starting the login ends the visit, so giving up on it does not bring the example account back.
+    await page.request.get(`${base}/login/start?callbackUrl=%2Fcontas`, { maxRedirects: 0 });
+    expect((await context.cookies(base)).find((c) => c.name === sessionName)).toBeUndefined();
+  });
+
   test("a person already signed in who opens /demo is not logged out", async ({ page, context }) => {
     const value = await forgedSession({ sub: "a-real-person", name: "Pessoa", email: "pessoa@example.com", terms: true, accessToken: "x", refreshToken: "y", expiresAt: Math.floor(Date.now() / 1000) + 3600 });
     await context.addCookies([{ name: sessionName, value, url: base }]);
