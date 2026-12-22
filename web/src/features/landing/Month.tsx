@@ -9,11 +9,14 @@ import { PartMark } from "@/components/finance/PartMark";
 import { formatAmount, formatBRL } from "@/domain/money";
 import { partTones } from "@/features/budget/parts";
 import { cx } from "@/lib/cx";
+import { Confetti } from "./Confetti";
 import { MONTH, SECTION_IDS } from "./content";
 import { TYPE, WRAP } from "./layout";
-import { DAYS, dayAt, ENTRIES, monthAt, START } from "./month-data";
+import { closingLine } from "./month-content";
+import { DAYS, dayAt, ENTRIES, leftOver, monthAt, START } from "./month-data";
 import { usePin } from "./pin";
-import { tell } from "./yel/director";
+import "./month.css";
+import { tell, watch } from "./yel/director";
 import { Perch } from "./yel/Perch";
 
 const CARD = "rounded-[20px] border border-line bg-surface p-4 sm:p-6";
@@ -34,10 +37,15 @@ export function Month() {
   const [reached, setReached] = useState(1);
   const day = pinned ? reached : DAYS;
   useMotionValueEvent(progress, "change", (p) => setReached(dayAt(p)));
+  const [burst, setBurst] = useState(0);
   useEffect(() => {
     const cents = HAPPENS.get(day)?.cents ?? 0;
-    tell("month", { to: (day - 0.5) / DAYS, act: cents > 500_000 ? "cheer" : cents ? "nod" : undefined });
+    // The last day makes him glad: he jumps for joy once, then stays happy. Before it, he is calm again with no jump.
+    if (day === DAYS) tell("month", { to: (day - 0.5) / DAYS, act: "celebrate", mood: "glad" });
+    else tell("month", { to: (day - 0.5) / DAYS, act: cents > 500_000 ? "cheer" : cents ? "nod" : undefined, mood: "calm" });
   }, [day]);
+  // The confetti goes up with his first jump, not with the day: after a fast scroll he still has the walk to do.
+  useEffect(() => watch((id, act) => (id === "month" && act === "celebrate" ? setBurst((n) => n + 1) : undefined)), []);
   const { balance, reserve, latest, parts } = monthAt(day);
 
   return (
@@ -109,9 +117,13 @@ export function Month() {
               </div>
             </div>
 
-            <div className="relative mt-[92px] max-sm:mt-[78px] lg:[@media(max-height:780px)]:mt-[76px]" aria-hidden="true">
-              <Perch id="month" className="inset-x-0 bottom-full" size={64} start={0.02} pace={210} follows />
-              <div className="flex h-[52px] overflow-hidden rounded-2xl border border-line bg-surface-muted">
+            <div className="relative mt-[92px] max-sm:mt-[78px] lg:[@media(max-height:780px)]:mt-[76px]">
+              <Perch id="month" className="inset-x-0 bottom-full" size={64} start={0.02} pace={210} follows room={30} />
+              {burst ? <Confetti key={burst} className="right-[34px] bottom-full mb-9" /> : null}
+              <p aria-live="polite" aria-hidden={day !== DAYS} className={cx("absolute right-[92px] bottom-full mb-3.5 max-w-[calc(100%-100px)] text-right text-[16px] leading-snug font-semibold text-ink transition-[opacity,transform] duration-500 sm:text-[18px]", day === DAYS && (burst > 0 || !pinned) ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0")}>
+                {closingLine(leftOver())}
+              </p>
+              <div aria-hidden="true" className="flex h-[52px] overflow-hidden rounded-2xl border border-line bg-surface-muted">
                 {Array.from({ length: DAYS }, (_, i) => i + 1).map((d) => (
                   <span key={d} className={cx("num relative grid min-w-0 flex-1 place-items-center whitespace-nowrap text-[13.5px] font-medium transition-colors duration-300", d === day ? "bg-accent font-semibold text-on-accent" : d < day ? "text-ink" : "text-ink-subtle", (d === 30 || (d !== 1 && d % 5 !== 0)) && "max-lg:text-transparent")}>
                     {d}

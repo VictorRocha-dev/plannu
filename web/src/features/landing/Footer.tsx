@@ -25,7 +25,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
 export function Footer({ source }: { source: string | null }) {
   const facts = footerFacts(legalEntity());
   return (
-    <footer data-navy="" className="relative bg-(--lp-tour) text-nav-text">
+    <footer data-navy="" className="relative bg-(--lp-navy) text-nav-text">
       <Perch id="footer" className="inset-x-6 bottom-full sm:inset-x-[6%]" size={76} start={0.82} hello="wave" wanders pace={90} />
       <div className={cx(WRAP, "grid gap-x-10 gap-y-12 pt-16 pb-14 sm:grid-cols-3 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]")}>
         <div className="sm:col-span-3 lg:col-span-1">

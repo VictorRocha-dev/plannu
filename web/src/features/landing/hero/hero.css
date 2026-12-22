@@ -1,0 +1,23 @@
+/* The pieces of the app beside the headline fade toward the text and toward the edge of the page. */
+@layer components {
+  .hero-side {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: calc(50% - 400px);
+    min-width: 250px;
+    mask-composite: intersect;
+  }
+  .hero-side-left {
+    left: 0;
+    mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 50%, transparent 100%), linear-gradient(180deg, #000 0, #000 82%, transparent 100%);
+  }
+  .hero-side-right {
+    right: 0;
+    mask-image: linear-gradient(270deg, transparent 0, #000 10%, #000 50%, transparent 100%), linear-gradient(180deg, #000 0, #000 82%, transparent 100%);
+  }
+  /* The two pieces of narrow screens fade out at the bottom, into the map. */
+  .hero-fan {
+    mask-image: linear-gradient(180deg, #000 0, #000 55%, transparent 100%);
+  }
+}

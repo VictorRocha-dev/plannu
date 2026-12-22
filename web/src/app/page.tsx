@@ -38,12 +38,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return (await whoIsAsking()) === "visitor" ? landingMetadata() : {};
 }
 
-export default withApi(async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default withApi(async function OverviewPage() {
   const who = await whoIsAsking();
   if (typeof who === "object") redirect(who.to);
   // An account that never paid goes to its subscription page, not to the guide or the home it cannot change.
   if (who === "user" && lockedOnSubscription(await readBilling().catch(() => null)) && !(await isDemoSession())) redirect("/assinatura");
-  if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} hero={(await searchParams).hero} />;
+  if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} />;
   const today = todayIso();
   const month = monthOf(today);
   const [account, totals, accounts, cards, toPay, toReceive, top, reserve, budget, portfolio, guide, categories] = await Promise.all([

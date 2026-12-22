@@ -4,13 +4,11 @@ import { isPlaceholder, type LegalEntity } from "@/config/legal";
 import * as content from "@/features/landing/content";
 import { formatBRL } from "@/domain/money";
 import { PLANS } from "@/features/billing/pricing";
-import { chooseHero, DEFAULT_HERO } from "@/features/landing/hero/variants";
 import { footerFacts } from "@/features/landing/footer-facts";
 import { ctaFor } from "@/features/landing/links";
 import { dayAt, DAYS, ENTRIES, monthAt, PARTS, START } from "@/features/landing/month-data";
 import { softwareApplication } from "@/features/landing/structured-data";
 import { linesOf, typedAt } from "@/features/landing/terminal";
-import { MAX_ZOOM, SCREEN, WIDE, captionAt, chapterAt, screenOpacity, shotAt, transformOf, type Shot } from "@/features/landing/tour-camera";
 import { foot, MAX_DT, standing, stroll, type Stroll } from "@/features/landing/yel/stroll";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -92,71 +90,6 @@ describe("structured data", () => {
     expect(data.offers.map((o) => o.price)).toEqual(["0", "19.90", "199.00"]);
     expect("codeRepository" in data).toBe(false);
     expect(softwareApplication({ siteUrl: "https://plannu.app", sourceUrl: "https://github.com/x/y", description: "d" })).toMatchObject({ codeRepository: "https://github.com/x/y" });
-  });
-});
-
-describe("the choice of hero", () => {
-  it("follows the address, then what was chosen before, and ignores anything else", () => {
-    expect(chooseHero("b", "c", false)).toBe("b");
-    expect(chooseHero(undefined, "c", false)).toBe("c");
-    expect(chooseHero(["b"], "x", false)).toBe(DEFAULT_HERO);
-  });
-
-  it("does not exist in production", () => {
-    expect(chooseHero("b", "a", true)).toBe(DEFAULT_HERO);
-  });
-});
-
-describe("the camera of the tour", () => {
-  const near: Shot = { x: 200, y: 100, w: 800 };
-  const other: Shot = { x: 600, y: 300, w: 760 };
-  const chapters = [[near, other], [other, near]] as const;
-
-  it("knows the chapter, and stays inside the first and the last", () => {
-    expect(chapterAt(0, 4)).toEqual({ index: 0, t: 0 });
-    expect(chapterAt(0.5, 4)).toEqual({ index: 2, t: 0 });
-    expect(chapterAt(1, 4)).toEqual({ index: 3, t: 1 });
-    expect(chapterAt(-1, 4).index).toBe(0);
-  });
-
-  it("is wide between two chapters, rests on both shots, and opens and ends the tour up close", () => {
-    expect(shotAt(0.5, chapters)).toEqual(WIDE);
-    expect(shotAt(0.36 / 2, chapters)).toEqual(near);
-    expect(shotAt(0.72 / 2, chapters)).toEqual(other);
-    expect(shotAt(0, chapters)).toEqual(near);
-    expect(shotAt(1, chapters)).toEqual(near);
-  });
-
-  it("never jumps between two frames", () => {
-    const shots = content.TOUR.chapters.map((c) => c.shots);
-    let before = shotAt(0, shots);
-    for (let i = 1; i <= 2000; i++) {
-      const now = shotAt(i / 2000, shots);
-      expect(Math.abs(now.x - before.x)).toBeLessThan(25);
-      expect(Math.abs(now.y - before.y)).toBeLessThan(25);
-      expect(Math.abs(now.w - before.w)).toBeLessThan(25);
-      before = now;
-    }
-  });
-
-  it("only films what is in the picture, never closer than it stays sharp", () => {
-    for (const shot of content.TOUR.chapters.flatMap((c) => c.shots)) {
-      expect(shot.x + shot.w).toBeLessThanOrEqual(SCREEN.width);
-      expect(shot.y + (shot.w * SCREEN.height) / SCREEN.width).toBeLessThanOrEqual(SCREEN.height);
-      expect(SCREEN.width / shot.w).toBeLessThanOrEqual(MAX_ZOOM * 1.1);
-    }
-  });
-
-  it("writes the transform of a shot", () => {
-    expect(transformOf(WIDE)).toBe("translate3d(0.000%, 0.000%, 0) scale(0.5000)");
-    expect(transformOf({ x: 720, y: 450, w: 720 })).toBe("translate3d(-50.000%, -50.000%, 0) scale(1.0000)");
-  });
-
-  it("shows one text at a time, the first from the start and the last to the end", () => {
-    expect(captionAt(0, 0, 4).opacity).toBe(1);
-    expect(captionAt(1, 3, 4).opacity).toBe(1);
-    for (let i = 0; i <= 400; i++) expect([0, 1, 2, 3].filter((c) => captionAt(i / 400, c, 4).opacity > 0).length).toBeLessThanOrEqual(1);
-    expect([0, 1, 2, 3].map((c) => screenOpacity(0.6, c, 4))).toEqual([1, 1, 1, 0]);
   });
 });
 

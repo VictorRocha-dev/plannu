@@ -1,7 +1,7 @@
 // Photographs the real app for the landing page, in light and dark, on desktop and phone, into src/features/landing/screens.
 //
 //   node scripts/landing-screens.mjs                   starts everything it needs, takes every screen and stops it
-//   node scripts/landing-screens.mjs --only=budget     one screen (comma separated for more)
+//   node scripts/landing-screens.mjs --only=reports     one screen (comma separated for more)
 //   node scripts/landing-screens.mjs --serve           only starts the stack and leaves it running (/ is the landing page, /demo the app)
 //   SCREENS_URL=http://localhost:3000 node scripts/...  uses an app that is already running with its demo switched on
 //
@@ -23,14 +23,8 @@ const only = process.argv.find((arg) => arg.startsWith("--only="))?.slice(7).spl
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
-/** `path` is an address, or a function that finds one in the open app; `prepare` leaves the screen as the picture wants it. */
 const SCREENS = [
   { name: "overview", path: "/", phone: true },
-  { name: "transactions", path: "/lancamentos" },
-  { name: "bill", path: (page) => firstLink(page, "/", /^\/cartoes\/[^/]+$/), phone: true },
-  { name: "budget", path: "/orcamento", phone: true },
-  { name: "reserve", path: "/reserva", phone: true },
-  { name: "investments", path: "/investimentos", phone: true, prepare: (page) => page.getByText("Evolução", { exact: true }).first().click() },
   { name: "reports", path: "/relatorios" },
 ];
 
@@ -48,14 +42,6 @@ function localChromium() {
   const newest = readdirSync(cache).map((name) => Number(/^chromium-(\d+)$/.exec(name)?.[1] ?? 0)).sort((a, b) => b - a)[0];
   const exe = join(cache, `chromium-${newest}`, "chrome-win64", "chrome.exe");
   return existsSync(exe) ? exe : undefined;
-}
-
-async function firstLink(page, from, pattern) {
-  await page.goto(from, { waitUntil: "networkidle" });
-  const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
-  const found = hrefs.find((href) => pattern.test(href));
-  if (!found) throw new Error(`no link like ${pattern} in ${from}`);
-  return found;
 }
 
 // ---------------------------------------------------------------- the stack
@@ -133,13 +119,11 @@ async function shoot(browser, base, device) {
   await page.goto("/demo");
   for (const screen of SCREENS) {
     if ((phone && !screen.phone) || (only && !only.includes(screen.name))) continue;
-    const path = typeof screen.path === "function" ? await screen.path(page) : screen.path;
     for (const theme of ["light", "dark"]) {
       // The app reads its theme from this cookie, so its own switch is in the right position too.
       await context.addCookies([{ name: "plannu_theme", value: theme, url: base }]);
-      await page.goto(path, { waitUntil: "networkidle" });
+      await page.goto(screen.path, { waitUntil: "networkidle" });
       await page.addStyleTag({ content: HIDE });
-      await screen.prepare?.(page);
       // The way out of the demo is not part of the product.
       for (const exit of await page.getByRole("button", { name: "Sair da demonstração" }).all()) await exit.evaluate((el) => (el.style.visibility = "hidden"));
       await page.evaluate(() => document.fonts.ready);

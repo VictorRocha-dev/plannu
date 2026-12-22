@@ -1,91 +1,84 @@
 "use client";
 
-import { motion, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
-import { useRef, useState } from "react";
-import { Amount } from "@/components/finance/Amount";
-import { CategoryMark } from "@/components/finance/CategoryMark";
+import { useEffect, useRef } from "react";
+import { RefreshIcon } from "@/components/icons";
 import { cx } from "@/lib/cx";
-import { ORGANIZE } from "./content";
-import { STATEMENT, type Line } from "./statement";
+import { OrganizeFiles } from "./OrganizeFiles";
+import { FilesLink, ResultLink } from "./OrganizeLinks";
+import { OrganizeOutput } from "./OrganizeOutput";
+import { OrganizeWork } from "./OrganizeWork";
+import { ORGANIZE } from "./organize-content";
+import { usePlayback } from "./use-playback";
 import { tell } from "./yel/director";
 import { Perch } from "./yel/Perch";
+import "./organize.css";
 
-const COUNT = STATEMENT.length;
-/** How much of the way one line takes; they leave one after the other and overlap a little. */
-const SPAN = 0.36;
-const startOf = (index: number) => (index / (COUNT - 1)) * (1 - SPAN);
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const part = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
+const BUTTON = "grid size-9 place-items-center rounded-full text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-function Row({ line, index, progress, still }: { line: Line; index: number; progress: MotionValue<number>; still: boolean }) {
-  const way = useTransform(progress, (p) => (still ? 1 : ease(part(p, startOf(index), startOf(index) + SPAN))));
-  // On wide screens it crosses from the paper to its place; `--from` is the distance, in widths of the row itself.
-  const x = useTransform(way, (t) => `calc(var(--from) * ${(1 - t).toFixed(4)})`);
-  const y = useTransform(way, (t) => -Math.sin(t * Math.PI) * 26);
-  const rotate = useTransform(way, (t) => Math.sin(t * Math.PI) * -1.4);
-  const raw = useTransform(way, (t) => 1 - part(t, 0.4, 0.62));
-  const done = useTransform(way, (t) => part(t, 0.46, 0.72));
-  const shown = useTransform(way, (t) => part(t, 0, 0.04));
+function Pause({ paused }: { paused: boolean }) {
   return (
-    <li className="relative h-[60px]">
-      <motion.div style={{ x, y, rotate, opacity: shown }} className="lp-row absolute inset-0 rounded-2xl bg-surface shadow-popover ring-1 ring-line">
-        <motion.span aria-hidden="true" style={{ opacity: raw }} className="absolute inset-0 flex items-center overflow-hidden px-4 justify-between gap-4 font-mono text-[13px] whitespace-nowrap text-ink-muted">
-          <span className="min-w-0 truncate">{line.raw}</span>
-          <span className="shrink-0">{line.value}</span>
-        </motion.span>
-        <motion.span style={{ opacity: done }} className="absolute inset-0 flex items-center gap-3.5 px-3.5">
-          <CategoryMark color={line.color} icon={line.icon} size={38} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] leading-tight font-medium text-ink">{line.name}</span>
-            <span className="block truncate text-[13px] text-ink-muted">{line.category}</span>
-          </span>
-          <Amount cents={line.cents} className="text-[15px] font-semibold" />
-        </motion.span>
-      </motion.div>
-    </li>
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+      {paused ? <path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.4-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6Z" /> : <path d="M7 5h3.2v14H7zm6.8 0H17v14h-3.2z" />}
+    </svg>
   );
 }
 
-/** Each line leaves the paper, crosses over and lands as a row of Lançamentos, tied to the scroll. */
+/** Three columns that play by themselves: the files, the work, the result. The open one is wide and lit. */
 export function OrganizeStage() {
   const stage = useRef<HTMLDivElement>(null);
-  const still = useReducedMotion() ?? false;
-  const { scrollYProgress } = useScroll({ target: stage, offset: ["start 0.78", "end 0.72"] });
-  const progress = useSpring(scrollYProgress, { stiffness: 120, damping: 30, mass: 0.6 });
-  const [landed, setLanded] = useState(COUNT);
-  useMotionValueEvent(progress, "change", (p) => {
-    const now = still ? COUNT : STATEMENT.filter((_, i) => p >= startOf(i) + SPAN * 0.8).length;
-    if (now === landed) return;
-    setLanded(now);
-    tell("organize", { act: now === COUNT ? "cheer" : "nod" });
-  });
+  const { beat, run, paused, still, togglePause, restart } = usePlayback(stage);
+  const before = useRef(beat);
+
+  // Yel nods on every tick of the checklist and cheers when the month is in order.
+  useEffect(() => {
+    if (still) return;
+    const last = before.current;
+    before.current = beat;
+    if (beat.resolved && !last.resolved) tell("organize", { act: "cheer" });
+    else if (beat.done > last.done && beat.phase === 2) tell("organize", { act: "nod" });
+  }, [beat, still]);
+
+  const open = (n: 1 | 2 | 3) => still || beat.phase === n;
   return (
-    <div ref={stage} className="mt-12 grid grid-cols-1 items-start gap-8 lg:grid-cols-2 lg:gap-24">
-      <div className="rounded-3xl bg-surface-muted px-5 pt-6 pb-8 sm:px-8">
-        <h3 className="text-[15px] font-semibold text-ink">{ORGANIZE.before}</h3>
-        <ul className="mt-5 grid grid-cols-1 gap-3">
-          {STATEMENT.map((line, index) => (
-            <li key={line.raw} className={cx("flex h-[60px] items-center justify-between gap-4 px-4 font-mono text-[13.5px] whitespace-nowrap transition-colors duration-500 max-lg:h-7 max-lg:px-0 max-sm:text-[12px]", index < landed ? "text-ink-subtle" : "text-ink")}>
-              <span className="min-w-0 truncate">{line.raw}</span>
-              <span className="shrink-0">{line.value}</span>
-            </li>
-          ))}
-        </ul>
+    <div ref={stage} className="mt-10 sm:mt-12">
+      <div className="mb-3 flex justify-end lg:mb-[42px]">
+        {still ? null : (
+          <div className="flex gap-0.5 rounded-full border border-line bg-surface p-1">
+            <button type="button" className={BUTTON} onClick={togglePause} aria-label={paused ? ORGANIZE.play : ORGANIZE.pause}>
+              <Pause paused={paused} />
+            </button>
+            <button type="button" className={BUTTON} onClick={restart} aria-label={ORGANIZE.restart}>
+              <RefreshIcon aria-hidden="true" size={16} />
+            </button>
+          </div>
+        )}
       </div>
-      <div className="relative rounded-3xl border border-line bg-surface px-5 pt-6 pb-8 sm:px-8">
-        <Perch id="organize" className="inset-x-6 bottom-full max-lg:hidden" size={66} start={0.88} hello="look" pace={80} />
-        <h3 className="flex justify-between text-[15px] font-semibold text-ink">
-          {ORGANIZE.after}
-          <span className="num font-medium text-ink-muted" aria-hidden="true">
-            {landed} de {COUNT}
-          </span>
-        </h3>
-        <ul className="lp-rows mt-5 grid gap-3">
-          {STATEMENT.map((line, index) => (
-            <Row key={line.raw} line={line} index={index} progress={progress} still={still} />
-          ))}
-        </ul>
+
+      <div aria-hidden="true" className="lp-flow" data-phase={beat.phase} data-paused={paused} data-still={still}>
+        <section className="lp-col" data-open={open(1)}>
+          <h3 className="lp-cap">{ORGANIZE.columns[0]}</h3>
+          <div className="lp-card" data-bare>
+            <OrganizeFiles over={beat.phase > 1 && !still} />
+          </div>
+        </section>
+        <FilesLink key={`a${run}`} moving={beat.phase === 1 && !still} />
+        <section className="lp-col" data-open={open(2)}>
+          <Perch id="organize" className="inset-x-6 bottom-full max-lg:hidden" size={64} start={0.5} hello="look" pace={80} />
+          <h3 className="lp-cap">{ORGANIZE.columns[1]}</h3>
+          <div className="lp-card">
+            <OrganizeWork beat={beat} />
+          </div>
+        </section>
+        <ResultLink key={`b${run}`} moving={beat.phase === 3 && !beat.result && !still} />
+        <section className={cx("lp-col")} data-open={open(3)}>
+          <h3 className="lp-cap">{ORGANIZE.columns[2]}</h3>
+          <div className="lp-card">
+            <OrganizeOutput beat={beat} />
+          </div>
+        </section>
       </div>
+
+      <p className="mt-4 text-[13.5px] text-ink-muted">{ORGANIZE.note}</p>
     </div>
   );
 }

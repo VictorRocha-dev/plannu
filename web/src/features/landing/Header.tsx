@@ -12,10 +12,10 @@ import { WRAP } from "./layout";
 
 const linkClass = "rounded-lg px-3 py-2 text-[14.5px] font-medium text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-focus";
 
-/** Fixed and thin: it gets a background and a line once the page moves, and becomes a menu on small screens. */
-export function Header({ source, startsOnNavy = false }: { source: string | null; /** The page opens on a navy section. */ startsOnNavy?: boolean }) {
+/** Fixed and thin: it gets a background and a line once the page moves, and becomes a menu on small screens. Over a navy section (the footer) it takes the dark tokens. */
+export function Header({ source }: { source: string | null }) {
   const [scrolled, setScrolled] = useState(false);
-  const [onNavy, setOnNavy] = useState(startsOnNavy);
+  const [onNavy, setOnNavy] = useState(false);
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const button = useRef<HTMLButtonElement>(null);
@@ -58,7 +58,7 @@ export function Header({ source, startsOnNavy = false }: { source: string | null
       className={cx(
         "fixed inset-x-0 top-0 z-50 border-b border-transparent text-ink transition-[background-color,border-color] duration-300",
         // Over a navy section it takes the dark tokens and the color of the section, whatever the theme.
-        onNavy ? "dark bg-(--lp-tour)" : "data-[scrolled=true]:border-line data-[scrolled=true]:bg-page/97",
+        onNavy ? "dark bg-(--lp-navy)" : "data-[scrolled=true]:border-line data-[scrolled=true]:bg-page/97",
       )}
     >
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-4 focus:z-10 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2 focus:text-ink focus:ring-2 focus:ring-focus">

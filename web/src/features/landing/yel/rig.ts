@@ -2,8 +2,19 @@ import { foot, type Stroll } from "./stroll";
 
 // Puts Yel's parts where a moment of his life asks. Units are the ones of the drawing (Yel.tsx): 136 tall, feet at 153.
 
-export type Parts = Record<"figure" | "body" | "face" | "eyes" | "leftArm" | "rightArm" | "leftFoot" | "rightFoot", SVGGElement | null>;
-export type Pose = { /** Degrees below the horizontal. */ left: number; right: number; lookX: number; lookY: number; /** Up from the edge, in units. */ up: number; squash: number };
+export type Parts = Record<"figure" | "body" | "face" | "eyes" | "leftArm" | "rightArm" | "leftFoot" | "rightFoot" | "calm" | "glad", SVGGElement | null>;
+export type Pose = {
+  /** Degrees below the horizontal. */
+  left: number;
+  right: number;
+  lookX: number;
+  lookY: number;
+  /** Up from the edge, in units. */
+  up: number;
+  squash: number;
+  /** From 0 (his usual face) to 1 (happy eyes and an open smile). */
+  joy: number;
+};
 
 export const HEIGHT = 136;
 /** Half of a step, in units. */
@@ -11,7 +22,7 @@ const REACH = 13;
 /** Distance of a whole walk cycle in units: each foot covers two reaches on the ground, half a cycle each. */
 export const CYCLE = REACH * 4;
 
-export const REST: Pose = { left: 58, right: 58, lookX: 0, lookY: 0, up: 0, squash: 0 };
+export const REST: Pose = { left: 58, right: 58, lookX: 0, lookY: 0, up: 0, squash: 0, joy: 0 };
 
 const n = (value: number) => value.toFixed(2);
 
@@ -35,4 +46,7 @@ export function draw(parts: Parts, s: Stroll, pose: Pose, pace: number, blink: n
   // He faces where he goes: the face slides to that side of the round body.
   set("face", `translate(${n(s.heading * 10 + pose.lookX * (1 - Math.abs(s.heading) * 0.6))} ${n(pose.lookY)})`);
   set("eyes", `translate(0 ${n(91.5 * (1 - blink))}) scale(1 ${n(blink)})`);
+  // The usual face fades into the happy one; only the face that shows is drawn at all.
+  parts.calm?.setAttribute("opacity", n(1 - pose.joy));
+  parts.glad?.setAttribute("opacity", n(pose.joy));
 }

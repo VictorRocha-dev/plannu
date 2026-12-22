@@ -1,8 +1,9 @@
-import { ORGANIZE, SECTION_IDS } from "./content";
+import { SECTION_IDS } from "./content";
 import { SectionHead, WRAP } from "./layout";
 import { OrganizeStage } from "./OrganizeStage";
+import { ORGANIZE } from "./organize-content";
 
-/** The lines of a bank statement become entries of the app. */
+/** A statement file goes in; the entries of the app come out, checked and categorized. */
 export function Organize() {
   return (
     <section id={SECTION_IDS.organize} aria-labelledby="organize-title" className="overflow-x-clip py-20 sm:py-28">

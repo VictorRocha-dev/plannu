@@ -1,27 +1,27 @@
-import { AppScreen } from "./AppScreen";
-import { CodeButton } from "./CodeButton";
 import { DEMO, SECTION_IDS } from "./content";
-import { SectionHead, WRAP } from "./layout";
-import { SCREENS } from "./screens";
+import { DemoWindow } from "./DemoWindow";
+import { TYPE, WRAP } from "./layout";
+import { cx } from "@/lib/cx";
 import { Perch } from "./yel/Perch";
 
-/** One screen the page has not shown yet, cut by the end of the section, and the door to the live demo. */
+/** The live demo: a centred title and one big window with the real app in it, cut by the end of the section. */
 export function Demo({ demo }: { demo: string | null }) {
   return (
-    <section id={SECTION_IDS.demo} aria-labelledby="demo-title" className="overflow-hidden bg-accent-soft pt-20 sm:pt-28">
-      <div className={WRAP}>
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
-          <SectionHead id="demo-title" title={DEMO.title} lead={demo ? DEMO.lead : DEMO.soon} />
-          <CodeButton url={demo} what="demo" place="demo" label={DEMO.cta} />
-        </div>
-        <div className="relative mt-24 h-[300px] sm:mt-28 sm:h-[460px] lg:h-[560px]">
+    <section id={SECTION_IDS.demo} aria-labelledby="demo-title" className="scroll-mt-[72px] overflow-hidden bg-accent-soft pt-20 sm:pt-28">
+      <div className={cx(WRAP, "text-center")}>
+        <p className="text-[13px] font-semibold tracking-[0.14em] text-accent-text uppercase">{DEMO.eyebrow}</p>
+        <h2 id="demo-title" className={cx(TYPE.h2, "mt-3")}>
+          {DEMO.title}
+        </h2>
+        <p className={cx(TYPE.lead, "mx-auto mt-4 max-w-[40rem] text-ink-muted")}>{demo ? DEMO.lead : DEMO.soon}</p>
+        <div className="relative mx-auto mt-24 max-w-[1240px] sm:mt-28">
           <Perch id="demo" className="inset-x-6 bottom-full" size={72} start={0.7} hello="wave" wanders pace={85} />
-          <div className="lp-window rounded-b-none max-sm:hidden">
-            <AppScreen image={SCREENS.transactions.desktop} alt={DEMO.alt} sizes="(min-width: 1800px) 1536px, 94vw" />
-          </div>
-          <div className="lp-window lp-window-phone mx-auto max-w-[330px] sm:hidden">
-            <AppScreen image={SCREENS.overview.phone} alt="O Plannu no celular, com dados de exemplo." sizes="330px" />
-          </div>
+          <DemoWindow demo={demo} />
+          {demo ? (
+            <p id="demo-about" className="sr-only">
+              {DEMO.about}
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

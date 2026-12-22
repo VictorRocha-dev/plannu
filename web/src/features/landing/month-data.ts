@@ -48,5 +48,8 @@ export function monthAt(day: number) {
   };
 }
 
-/** The day of a progress from 0 to 1: a short wait at both ends. */
-export const dayAt = (progress: number) => Math.min(DAYS, Math.max(1, Math.round(1 + ((progress - 0.04) / 0.9) * (DAYS - 1))));
+/** The day of a progress from 0 to 1: a short wait at the start and a longer one on the last day, for the celebration. */
+export const dayAt = (progress: number) => Math.min(DAYS, Math.max(1, Math.round(1 + ((progress - 0.04) / 0.8) * (DAYS - 1))));
+
+/** What the month leaves on the account: its last balance less the first. */
+export const leftOver = () => monthAt(DAYS).balance - START.balance;

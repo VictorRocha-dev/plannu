@@ -14,6 +14,7 @@ const ERRORS: Record<string, string> = {
   AccessDenied: "Este e-mail ainda não tem acesso ao Plannu.",
   Configuration: "O login não está configurado no servidor.",
   Verification: "Este link de acesso expirou ou já foi usado. Peça um novo.",
+  Demo: "Não foi possível abrir a demo agora. Tente de novo em instantes.",
   TooMany: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.",
 };
 

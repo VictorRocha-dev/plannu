@@ -69,13 +69,38 @@ test("the footer hides what is not set", async ({ page }) => {
   await expect(footer.getByText("CNPJ")).toHaveCount(0);
 });
 
-test("the tour shows one version only: pinned here, a plain list on a phone", async ({ page }) => {
+test("the map: one island at a time, by chip or click, changing by itself until chosen, and a way to stop it", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".lp-tour-stage")).toBeVisible();
-  await expect(page.locator(".lp-tour-list")).toBeHidden();
+  const map = page.locator("#recursos");
+  const pressed = map.locator("button[aria-pressed=true]");
+  await map.scrollIntoViewIfNeeded();
+  await expect(pressed).toHaveText("Contas");
+  await expect(map.getByRole("heading", { name: "Contas", level: 3 })).toBeVisible();
+  // It moves on by itself, about every five seconds.
+  await expect(pressed).toHaveText("Cartões", { timeout: 9_000 });
+  await map.getByRole("button", { name: "Reserva" }).click();
+  await expect(pressed).toHaveText("Reserva");
+  await expect(map.getByRole("heading", { name: "Reserva", level: 3 })).toBeVisible();
+  // Choosing stops the change; the control gives it back.
+  await page.waitForTimeout(6_000);
+  await expect(pressed).toHaveText("Reserva");
+  await map.getByRole("button", { name: "Retomar a troca automática" }).click();
+  await expect(map.getByRole("button", { name: "Pausar a troca automática" })).toBeVisible();
+  await expect(pressed).toHaveText("Investimentos", { timeout: 9_000 });
+  // The islands are clickable too: the first drawing is the wide one.
+  await map.getByRole("button", { name: "Pausar a troca automática" }).click();
+  await map.locator(".map-svg[data-layout=wide] .isle").first().click();
+  await expect(pressed).toHaveText("Contas");
+});
+
+test("the map shows the wide drawing on a desktop and the zigzag on a phone, never both", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".map-svg[data-layout=wide]")).toBeVisible();
+  await expect(page.locator(".map-svg[data-layout=compact]")).toBeHidden();
   await page.setViewportSize({ width: 375, height: 800 });
-  await expect(page.locator(".lp-tour-stage")).toBeHidden();
-  await expect(page.locator(".lp-tour-list")).toBeVisible();
+  await expect(page.locator(".map-svg[data-layout=wide]")).toBeHidden();
+  await expect(page.locator(".map-svg[data-layout=compact]")).toBeVisible();
+  expect(await noSideScroll(page)).toBe(0);
 });
 
 test("the month goes by with the scroll and ends on day 31", async ({ page }) => {
@@ -98,8 +123,9 @@ test("there is one Yel, he never leaps, and he never takes a click", async ({ pa
     let frame = 0;
     const watch = () => {
       frame++;
-      const all = document.querySelectorAll<HTMLElement>("[data-yel]");
-      if (all[0]) log.push({ frame, x: new DOMMatrix(getComputedStyle(all[0]).transform).e, perch: all[0].closest<HTMLElement>("[data-perch]")!.dataset.perch!, count: all.length });
+      // Seen: laid out (the map draws two, one for each width) and not faded out by the director.
+      const all = [...document.querySelectorAll<HTMLElement>("[data-yel]")].filter((el) => el.getClientRects().length && el.querySelector("[data-shown=false]") === null && el.dataset.shown !== "false");
+      if (all[0]) log.push({ frame, x: new DOMMatrix(getComputedStyle(all[0]).transform).e, perch: all[0].closest<HTMLElement>("[data-perch]")?.dataset.perch ?? "map", count: all.length });
       requestAnimationFrame(watch);
     };
     watch();
@@ -122,14 +148,14 @@ test("there is one Yel, he never leaps, and he never takes a click", async ({ pa
   await expect(page.locator("[data-perch]").first()).toHaveCSS("pointer-events", "none");
 });
 
-test("the keyboard reaches the menu, the budget bar and the questions", async ({ page }) => {
+test("the keyboard reaches the menu, the chips of the map and the questions", async ({ page }) => {
   await page.goto("/");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Pular para o conteúdo" })).toBeFocused();
-  const leisure = page.getByRole("button", { name: /^Lazer/ });
-  await leisure.focus();
+  const chip = page.locator("#recursos").getByRole("button", { name: "Agenda" });
+  await chip.focus();
   await page.keyboard.press("Enter");
-  await expect(leisure).toHaveAttribute("aria-pressed", "true");
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
   const question = page.getByText("Preciso saber programar?");
   await question.focus();
   await page.keyboard.press("Enter");
@@ -161,17 +187,24 @@ test("with reduced motion the page is complete and still", async ({ browser, bas
   const page = await context.newPage();
   const errors = trackErrors(page);
   await page.goto("/");
-  await expect(page.locator(".lp-tour-list")).toBeVisible();
+  // The map stands still: the first island chosen, no automatic change to stop.
+  await expect(page.locator("#recursos button[aria-pressed=true]")).toHaveText("Contas");
+  await expect(page.locator("#recursos").getByRole("button", { name: /troca automática/ })).toHaveCount(0);
   await expect(page.locator("#mes").getByText("Corrida de aplicativo")).toBeVisible();
-  await expect(page.locator("#organizar").getByText("6 de 6")).toBeVisible();
+  await expect(page.locator("#organizar").getByText("Tudo resolvido")).toBeVisible();
   await expect(page.locator("#hospedar").getByText("npm run dev")).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });
 
-test("the choice of hero exists only in development", async ({ page }) => {
+test("there is one hero: a headline, one sentence and two buttons, and nothing to choose", async ({ page }) => {
   await page.goto("/?hero=b");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todo o seu dinheiro em um só lugar.");
-  await page.locator("[data-hero-switch]").getByRole("button", { name: "a" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Veja para onde vai o seu dinheiro.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suas finanças em ordem, do salário à fatura.");
+  const hero = page.locator("section[aria-labelledby=hero-title]");
+  await expect(hero.getByRole("link", { name: "Escolher como usar" })).toHaveAttribute("href", "#precos");
+  await expect(hero.getByRole("link", { name: "Ver demo ao vivo" })).toHaveAttribute("href", "#demo");
+  await expect(page.locator("[data-hero-switch]")).toHaveCount(0);
+  // The top of the map already shows in the first screen.
+  const top = await page.locator("#recursos").evaluate((el) => el.getBoundingClientRect().top);
+  expect(top).toBeLessThan(900 - 150);
 });

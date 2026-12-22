@@ -1,6 +1,5 @@
 import { PLANS } from "@/features/billing/pricing";
 import { formatBRL } from "@/domain/money";
-import type { Shot } from "./tour-camera";
 
 // Everything the landing page says, in one place: copy, the self-hosting guide and the two plans. Pure data, no JSX.
 // Rules for the text: concrete, short, one idea per section, no invented numbers, quotes or logos, no dash as punctuation.
@@ -22,93 +21,12 @@ export const NAV = [
 export const MAIN_CTA = "Escolher como usar";
 
 export const HERO = {
-  openSource: "Ver o código no GitHub",
-  soon: "Código no GitHub em breve",
-  screenAlt: "Visão geral do Plannu com dados de exemplo: receitas e despesas do mês, saldo de cada conta e faturas dos cartões.",
-  bleed: {
-    title: "Veja para onde vai o seu dinheiro.",
-    lead: "Contas, cartões, orçamento, reserva e investimentos em um app de código aberto. Use no nosso servidor ou instale no seu.",
-  },
-  stage: {
-    title: "Todo o seu dinheiro em um só lugar.",
-    lead: "Do salário à fatura do cartão, no computador e no celular. Um app de código aberto, no nosso servidor ou no seu.",
-  },
-  type: {
-    title: "Ainda dá para gastar",
-    lead: "O Plannu divide o seu mês em partes e mostra o que sobra em cada uma. É de código aberto: use no nosso servidor ou instale no seu.",
-    /** A budget of example, in cents: the one of the pictures, so the page tells one story. `phrase` ends the headline. */
-    parts: [
-      { id: "housing", name: "Moradia", phrase: "com moradia", icon: "home", color: "5468dc", limit: 330_000, used: 301_088 },
-      { id: "food", name: "Mercado", phrase: "no mercado", icon: "cart", color: "e8632c", limit: 160_000, used: 120_982 },
-      { id: "transport", name: "Transporte", phrase: "com transporte", icon: "car", color: "2488bd", limit: 70_000, used: 47_245 },
-      { id: "health", name: "Saúde", phrase: "com saúde", icon: "health", color: "c2417f", limit: 50_000, used: 31_778 },
-      { id: "leisure", name: "Lazer", phrase: "com lazer", icon: "events", color: "b97d0c", limit: 80_000, used: 43_612 },
-    ],
-  },
+  title: "Suas finanças em ordem, do salário à fatura.",
+  lead: "Contas, cartões, orçamento, reserva e investimentos no mesmo app. O código é aberto: use no nosso servidor ou instale no seu.",
+  demo: "Ver demo ao vivo",
+  /** The pieces floating beside the headline: the app's own cards, with invented data. */
+  pieces: { transactions: "Lançamentos", budget: "Orçamento do mês", bill: "Fatura do cartão", donut: "Resta no orçamento" },
 } as const;
-
-export type Chapter = {
-  id: "budget" | "reserve" | "bill" | "investments";
-  title: string;
-  text: string;
-  alt: string;
-  /** Where the camera arrives and where it moves next, in the pixels of the app's window (1440 by 900, see tour-camera.ts). */
-  shots: readonly [Shot, Shot];
-  /** Where the phone picture (390 wide) starts, in its pixels: past the top bar of the app. */
-  phoneTop: number;
-};
-
-/** The tour inside the real screens. */
-export const TOUR: { title: string; lead: string; chapters: readonly Chapter[] } = {
-  title: "O mês inteiro, parte por parte.",
-  lead: "Tudo o que você vê aqui é o próprio app, com uma conta de exemplo.",
-  chapters: [
-    {
-      id: "budget",
-      title: "Quanto ainda dá para gastar",
-      text: "Divida a renda em partes, como moradia, mercado e lazer. Cada compra desconta da parte certa, e o que passou aparece na hora.",
-      alt: "Tela de orçamento: cada parte do mês com o quanto foi usado e o quanto está livre.",
-      shots: [
-        { x: 272, y: 360, w: 772 },
-        { x: 652, y: 360, w: 772 },
-      ],
-      phoneTop: 76,
-    },
-    {
-      id: "reserve",
-      title: "A reserva, etapa por etapa",
-      text: "Escolha a meta e quanto guardar por mês. O Plannu mostra as etapas, o rendimento e quando você chega lá.",
-      alt: "Tela da reserva de emergência: valor guardado, etapas até a meta e a evolução mês a mês.",
-      shots: [
-        { x: 524, y: 92, w: 896 },
-        { x: 716, y: 456, w: 710 },
-      ],
-      phoneTop: 318,
-    },
-    {
-      id: "bill",
-      title: "A fatura antes de ela fechar",
-      text: "Compras, parcelas e assinaturas já na fatura certa, com o dia em que ela fecha e o dia em que vence.",
-      alt: "Tela da fatura de um cartão: total, fechamento, vencimento e a lista de compras com parcelas.",
-      shots: [
-        { x: 290, y: 36, w: 1130 },
-        { x: 290, y: 110, w: 1130 },
-      ],
-      phoneTop: 76,
-    },
-    {
-      id: "investments",
-      title: "A carteira inteira à vista",
-      text: "Renda fixa, fundos, ações e cripto no mesmo lugar. Veja quanto aplicou, quanto vale hoje e como evoluiu.",
-      alt: "Tela de investimentos: total investido, rendimento desde a compra e o gráfico de evolução.",
-      shots: [
-        { x: 272, y: 160, w: 800 },
-        { x: 272, y: 366, w: 676 },
-      ],
-      phoneTop: 218,
-    },
-  ],
-};
 
 const INCLUDED = [
   "Contas, cartões e faturas",
@@ -156,11 +74,16 @@ export const MONTH = {
 } as const;
 
 export const DEMO = {
-  title: "Entre e mexa.",
-  lead: "A demo é o app de verdade, com uma conta de exemplo. Não pede cadastro e nada do que você faz fica salvo.",
-  soon: "A demo é o app de verdade, com uma conta de exemplo e sem cadastro. Ela entra no ar em breve.",
-  cta: "Abrir a demo",
-  alt: "Tela de lançamentos do Plannu com dados de exemplo: cada compra e cada conta com sua categoria.",
+  eyebrow: "Demo ao vivo",
+  title: "Explore uma conta de verdade",
+  lead: "A demo abre uma conta completa, com dados de exemplo. Sem cadastro.",
+  soon: "A demo é uma conta completa, com dados de exemplo e sem cadastro. Ela entra no ar em breve.",
+  cta: "Abrir demo ao vivo",
+  opening: "Abrindo a demo…",
+  pill: "Sem cadastro · dados de exemplo",
+  soonPill: "Entra no ar em breve",
+  address: "Visão geral · conta de exemplo",
+  about: "Tela de visão geral do Plannu, aberta numa conta de exemplo. Abre a demo ao vivo.",
 } as const;
 
 export const HOST = {
@@ -187,17 +110,11 @@ export function hostSteps(cloneUrl: string | null): HostStep[] {
 }
 
 export const COMMUNITY = {
-  title: "Código aberto, de verdade.",
   licence: [
     "O Plannu usa a licença AGPL-3.0: qualquer pessoa pode usar, estudar, mudar e hospedar, de graça.",
     "Quem oferece uma versão modificada a outras pessoas, inclusive como serviço na internet, publica o código dessa versão. Para uso próprio, não há nada a publicar.",
   ],
-  made: "Criado por Victor Rocha, da Yelvo. A API é em Java com Spring, o site em Next.js e os dados ficam em um Postgres.",
-  ways: [
-    { title: "Achou um erro?", text: "Conte o que aconteceu, com o passo a passo para repetir." },
-    { title: "Tem uma ideia?", text: "Explique o problema que ela resolve. A conversa começa por aí." },
-    { title: "Sabe programar?", text: "Escolha um problema aberto e envie a sua correção." },
-  ],
+  made: "Criado por Victor Rocha, da Yelvo, e aberto a quem quiser ajudar.",
 } as const;
 
 export const FAQ = {
@@ -209,7 +126,7 @@ export const FAQ = {
     { q: "Funciona no lugar de uma planilha?", a: "Funciona. Lançamentos, parcelas, faturas de cartão e relatórios já vêm prontos, e dá para importar o extrato do banco em OFX ou CSV em vez de digitar linha por linha." },
     { q: "Funciona no celular?", a: "Funciona, direto no navegador. Você também pode adicionar o Plannu à tela inicial do celular e abrir como um app." },
     { q: "O Plannu conecta com o meu banco?", a: "Não sozinho. Você pode importar extratos OFX ou CSV e as notas da B3. O Open Finance funciona por um assistente de IA: você conecta a ele o Belvo, somente leitura, e o Plannu, e pede para trazer os lançamentos." },
-    { q: "Dá para conhecer antes de assinar?", a: "A demo mostra o app com uma conta de exemplo, sem cadastro, e ainda não está no ar: ela entra em breve. Enquanto isso, hospedar no seu servidor é grátis e deixa você testar com os seus próprios dados." },
+    { q: "Dá para conhecer antes de assinar?", a: "Dá. Na seção Demo desta página, o Plannu abre com uma conta de exemplo, sem cadastro. Se o botão ainda disser \"Demo em breve\", ela não está no ar: nesse caso, hospedar no seu servidor é grátis e deixa você testar com os seus próprios dados." },
     { q: "Quem vê os meus dados?", a: "No seu servidor, só quem tem acesso a ele. No Plannu Cloud eles ficam no nosso servidor, e a Política de privacidade explica o que guardamos e por quê." },
     { q: "Posso cancelar quando quiser?", a: "Sim, a qualquer momento e sem multa. Você continua usando até o fim do período já pago e não há nova cobrança." },
     { q: "O que acontece com os meus dados se eu parar de pagar?", a: "Eles continuam guardados. A conta fica em modo somente leitura: você vê e exporta tudo, mas não edita. Para voltar a editar, é só assinar de novo." },

@@ -1,0 +1,219 @@
+/* The flow of "Do extrato bagunçado ao mês em ordem": three columns, the open one wide and lit, the other two narrow and dim. */
+@layer components {
+  .lp-flow {
+    --lp-flow-h: 420px;
+    display: grid;
+    /* Rows on a phone: the open column takes what is left, the others keep their caption. */
+    grid-template-rows: var(--r1) var(--r2) var(--r3);
+    height: 690px;
+    row-gap: 10px;
+    transition: grid-template-rows 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .lp-flow[data-phase="1"] {
+    --r1: minmax(0, 1fr);
+    --r2: 50px;
+    --r3: 50px;
+  }
+  .lp-flow[data-phase="2"] {
+    --r1: 50px;
+    --r2: minmax(0, 1fr);
+    --r3: 50px;
+  }
+  .lp-flow[data-phase="3"] {
+    --r1: 50px;
+    --r2: 50px;
+    --r3: minmax(0, 1fr);
+  }
+  /* Finished and still: every column open. */
+  .lp-flow[data-still="true"] {
+    height: auto;
+    grid-template-rows: none;
+  }
+  /* On a phone nothing needs a link, and a column that is shut shows only its caption. */
+  .lp-link {
+    display: none;
+  }
+
+  .lp-col {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lp-card {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    border-radius: 20px;
+    border: 1px solid var(--yv-border);
+    background: var(--yv-surface);
+    padding: 20px;
+    overflow: hidden;
+    transition:
+      opacity 0.6s ease,
+      border-color 0.6s ease,
+      box-shadow 0.6s ease;
+  }
+  .lp-col[data-open="true"] .lp-card {
+    border-color: var(--yv-border-strong);
+    box-shadow: var(--yv-shadow-popover);
+  }
+  .lp-col[data-open="false"] .lp-card {
+    opacity: 0;
+  }
+  /* The file cards are the cards themselves. */
+  .lp-card[data-bare],
+  .lp-col[data-open="true"] .lp-card[data-bare] {
+    border: 0;
+    background: none;
+    box-shadow: none;
+    padding: 0;
+  }
+  .lp-cap {
+    order: -1;
+    height: 50px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--yv-text-subtle);
+    transition: color 0.5s ease;
+  }
+  .lp-col[data-open="true"] .lp-cap {
+    color: var(--yv-text);
+  }
+
+  @media (min-width: 1024px) {
+    .lp-flow {
+      height: calc(var(--lp-flow-h) + 52px);
+      grid-template-rows: none;
+      grid-template-columns: var(--c1) 56px var(--c2) 56px var(--c3);
+      transition: grid-template-columns 0.7s cubic-bezier(0.3, 0, 0.2, 1);
+    }
+    .lp-flow[data-phase="1"] {
+      --c1: minmax(0, 1.4fr);
+      --c2: minmax(0, 0.85fr);
+      --c3: minmax(0, 0.8fr);
+    }
+    .lp-flow[data-phase="2"] {
+      --c1: minmax(0, 0.8fr);
+      --c2: minmax(0, 1.5fr);
+      --c3: minmax(0, 0.7fr);
+    }
+    .lp-flow[data-phase="3"] {
+      --c1: minmax(0, 0.8fr);
+      --c2: minmax(0, 0.85fr);
+      --c3: minmax(0, 1.4fr);
+    }
+    .lp-flow[data-still="true"] {
+      height: calc(var(--lp-flow-h) + 52px);
+      --c1: minmax(0, 1fr);
+      --c2: minmax(0, 1fr);
+      --c3: minmax(0, 1.35fr);
+    }
+    /* Every column is as tall as the card; the caption sits under it. */
+    .lp-cap {
+      order: 1;
+      height: 52px;
+      align-items: flex-end;
+    }
+    .lp-col {
+      overflow: visible;
+    }
+    .lp-col[data-open="false"] .lp-card {
+      opacity: 0.7;
+    }
+    .lp-link {
+      position: relative;
+      display: block;
+      height: var(--lp-flow-h);
+    }
+  }
+
+  /* The dotted ways and the dots that travel along them. */
+  .lp-way {
+    fill: none;
+    stroke: var(--yv-text-subtle);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 0.1 6;
+  }
+  .lp-dot {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7px;
+    height: 7px;
+    margin: -3.5px 0 0 -3.5px;
+    border-radius: 9999px;
+    background: var(--yv-accent);
+    offset-rotate: 0deg;
+    opacity: 0;
+    animation: lp-travel 1.4s cubic-bezier(0.4, 0, 0.6, 1) both;
+  }
+  .lp-flow[data-paused="true"] .lp-dot,
+  .lp-flow[data-paused="true"] .lp-spin {
+    animation-play-state: paused;
+  }
+  .lp-spin {
+    animation: lp-spin 0.9s linear infinite;
+  }
+
+  /* One step of the checklist. */
+  .lp-tick {
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+  .lp-bar {
+    transform-origin: left;
+    transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lp-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 1.4s cubic-bezier(0.3, 0.6, 0.2, 1);
+  }
+  .lp-draw[data-on="true"] {
+    stroke-dashoffset: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lp-flow,
+    .lp-card,
+    .lp-bar,
+    .lp-draw,
+    .lp-tick {
+      transition: none;
+    }
+    .lp-dot,
+    .lp-spin {
+      animation: none;
+    }
+  }
+}
+
+@keyframes lp-travel {
+  0% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+@keyframes lp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

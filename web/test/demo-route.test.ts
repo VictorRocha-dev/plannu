@@ -70,9 +70,12 @@ describe("GET /demo", () => {
   it("limits how often one address can ask for a visit", async () => {
     const same = { "x-forwarded-for": "10.77.0.1" };
     const answers = [];
-    for (let i = 0; i < 21; i++) answers.push((await open(same)).status);
-    expect(answers.slice(0, 20).every((status) => status === 307)).toBe(true);
-    expect(answers[20]).toBe(429);
+    for (let i = 0; i < 21; i++) answers.push(await open(same));
+    expect(answers.slice(0, 20).every((response) => response.headers.get("location") === "http://localhost:5175/")).toBe(true);
+    // Past the limit the visitor lands on the login page with a message, never on a bare error page.
+    expect(answers[20].status).toBe(307);
+    expect(answers[20].headers.get("location")).toBe("http://localhost:5175/login?error=TooMany");
+    expect(answers[20].headers.get("set-cookie")).toBeNull();
   });
 
   it("goes to the login page with an error when Keycloak does not give the token", async () => {

@@ -22,7 +22,7 @@ export async function GET(request: NextRequest) {
   const session = await auth();
   if (session?.user?.id && !session.error) return NextResponse.redirect(home);
 
-  if (!allow("demo", [clientAddress(request.headers)])) return new NextResponse("Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.", { status: 429, headers: { "Retry-After": "60" } });
+  if (!allow("demo", [clientAddress(request.headers)])) return NextResponse.redirect(new URL("/login?error=TooMany", origin(request)));
 
   try {
     const token = await requestDemoToken();

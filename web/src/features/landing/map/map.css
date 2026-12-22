@@ -1,0 +1,240 @@
+/* The map of the landing page: materials, lines and motion of its drawing. Colors come from the tokens, so light and dark agree. */
+@layer components {
+  .map-svg {
+    --edge: rgb(16 30 76 / 0.3);
+    --route: color-mix(in srgb, var(--yv-text-subtle) 55%, transparent);
+    --floor-line: rgb(16 30 76 / 0.09);
+    --drawing-ink: #101e4c;
+    --drawing-soft: #aab3cf;
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    user-select: none;
+  }
+  .dark .map-svg {
+    --edge: rgb(178 196 255 / 0.34);
+    --floor-line: rgb(178 196 255 / 0.1);
+    --drawing-ink: #dfe6fb;
+    --drawing-soft: #5a6894;
+  }
+
+  /* Materials: the light and the dark end of each, mixed by the tone of every face (solids.tsx). */
+  .iso-paper {
+    --lit: #ffffff;
+    --shade: #c2c9de;
+  }
+  .iso-slate {
+    --lit: #e4e8f4;
+    --shade: #8d99bd;
+  }
+  .iso-navy {
+    --lit: #4a5ca6;
+    --shade: #0e1a47;
+  }
+  .iso-orange {
+    --lit: #ff9157;
+    --shade: #c2440c;
+  }
+  .dark .iso-paper {
+    --lit: #2e3a66;
+    --shade: #0f1630;
+  }
+  .dark .iso-slate {
+    --lit: #55648f;
+    --shade: #1b2547;
+  }
+  .dark .iso-navy {
+    --lit: #6e82d4;
+    --shade: #1a2a6b;
+  }
+  .iso-line {
+    stroke: var(--edge);
+    stroke-width: 0.9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .iso-wall {
+    stroke-width: 0.6;
+  }
+
+  .floor-tint {
+    fill: var(--yv-surface-muted);
+  }
+  .floor {
+    fill: none;
+    stroke: var(--floor-line);
+    stroke-width: 1;
+  }
+  .shadow {
+    fill: rgb(16 30 76 / 0.09);
+  }
+  .dark .shadow {
+    fill: rgb(0 0 0 / 0.28);
+  }
+  .inset {
+    fill: none;
+    stroke: var(--edge);
+    stroke-opacity: 0.45;
+    stroke-width: 0.8;
+  }
+
+  /* Things drawn flat on a face. */
+  .d-navy {
+    fill: var(--drawing-ink);
+  }
+  .d-orange {
+    fill: var(--yv-accent);
+  }
+  .d-soft {
+    fill: var(--drawing-soft);
+    fill-opacity: 0.55;
+  }
+  .d-door {
+    fill: rgb(255 255 255 / 0.08);
+    stroke: rgb(255 255 255 / 0.45);
+    stroke-width: 0.03;
+  }
+  .d-dial {
+    fill: #e9edf8;
+    stroke: rgb(255 255 255 / 0.6);
+    stroke-width: 0.03;
+  }
+  .d-dial-inner {
+    fill: none;
+    stroke: #8d99bd;
+    stroke-width: 0.035;
+  }
+  .d-hand {
+    fill: none;
+    stroke: var(--yv-accent);
+    stroke-width: 0.06;
+    stroke-linecap: round;
+  }
+  .d-coin {
+    fill: none;
+    stroke: var(--yv-accent);
+    stroke-width: 0.09;
+  }
+  .d-label {
+    fill: var(--yv-text-muted);
+    font-weight: 500;
+  }
+  .d-value {
+    fill: var(--yv-text);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .d-area {
+    fill: var(--yv-accent);
+    fill-opacity: 0.14;
+  }
+  .d-curve {
+    fill: none;
+    stroke: var(--yv-accent);
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .d-arc-navy,
+  .d-arc-orange,
+  .d-arc-soft {
+    fill: none;
+  }
+  .d-arc-navy {
+    stroke: var(--drawing-ink);
+  }
+  .d-arc-orange {
+    stroke: var(--yv-accent);
+  }
+  .d-arc-soft {
+    stroke: var(--drawing-soft);
+    stroke-opacity: 0.7;
+  }
+  .plate-name {
+    fill: var(--yv-text);
+    font-weight: 700;
+    letter-spacing: 0.005em;
+    transition: fill 0.3s;
+  }
+  .isle[data-active] .plate-name {
+    fill: var(--yv-accent-text);
+  }
+
+  /* Routes: dotted on the floor, and the one of the chosen island lit. */
+  .route,
+  .route-hot {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.6;
+    stroke-dasharray: 5 6;
+  }
+  .route {
+    stroke: var(--route);
+  }
+  .route-hot {
+    stroke: var(--yv-accent);
+    stroke-width: 2;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .route-hot[data-on="true"] {
+    opacity: 1;
+  }
+  .dot {
+    fill: var(--route);
+    transition: fill 0.3s;
+  }
+  .dot[data-on="true"] {
+    fill: var(--yv-accent);
+  }
+
+  /* Islands: they rise a little when chosen and take the orange edge. */
+  .isle {
+    cursor: pointer;
+  }
+  .isle-lift {
+    transition: transform 0.45s cubic-bezier(0.3, 0.8, 0.3, 1);
+  }
+  .isle[data-active] .isle-lift {
+    transform: translateY(var(--lift));
+  }
+  .plate .iso-line {
+    transition: stroke 0.3s;
+  }
+  .isle[data-active] .plate .iso-line {
+    stroke: var(--yv-accent);
+    stroke-width: 1.8;
+  }
+  .isle:not([data-active]):hover .plate .iso-line {
+    stroke: var(--yv-border-strong);
+    stroke-width: 1.4;
+  }
+
+  .map-yel {
+    transition: opacity 0.4s;
+  }
+  .map-yel[data-shown="false"] {
+    opacity: 0;
+  }
+
+  .map-card {
+    animation: map-card-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .isle-lift,
+    .route-hot,
+    .map-yel,
+    .map-card {
+      transition: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes map-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
