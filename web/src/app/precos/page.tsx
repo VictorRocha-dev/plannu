@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
-import { sourceUrl } from "@/config/public-links";
-import { formatBRL } from "@/domain/money";
-import { PricingView } from "@/features/billing/PricingView";
-import { PLANS, PRODUCT_NAME, TRIAL_DAYS } from "@/features/billing/pricing";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { LandingPage } from "@/features/landing/LandingPage";
+import { requireUser } from "@/server/session";
 
-export const metadata: Metadata = {
-  title: "Preços",
-  description: `${PRODUCT_NAME}: código aberto. No nosso servidor, ${TRIAL_DAYS} dias grátis e depois ${formatBRL(PLANS.monthly.chargeCents)} por mês. No seu servidor, grátis.`,
-};
+export const metadata: Metadata = { title: "Preços" };
 
-/** Public page (the proxy must let it through without a session). */
-export default function PricingPage() {
-  return <PricingView sourceUrl={sourceUrl()} />;
+/**
+ * The prices live on the landing page. A visitor goes there (not a permanent
+ * redirect: the browser would remember it after signing in, when the answer is another); someone signed in, whose "/" is the app, sees the same
+ * page here, so "Hospedar por conta própria" in the subscription screens still has where to go.
+ */
+export default async function PricingPage() {
+  const signedIn = await requireUser().then(
+    () => true,
+    () => false,
+  );
+  if (!signedIn) redirect("/#precos");
+  return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} />;
 }

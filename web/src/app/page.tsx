@@ -9,25 +9,36 @@ import { listCategories } from "@/server/api/catalog";
 import { readOnboarding } from "@/server/api/preferences";
 import { guideOffer } from "@/domain/onboarding";
 import { readReserve } from "@/server/api/reserve";
+import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { withApi } from "@/server/api/page";
-import { WelcomeView } from "@/features/welcome/WelcomeView";
+import { LandingPage } from "@/features/landing/LandingPage";
+import { landingMetadata } from "@/features/landing/metadata";
 import { currentAccount, requireUser, UnauthorizedError } from "@/server/session";
 
-/** Visitors get the welcome page (the proxy lets "/" through); an account still at "Criar conta" goes back to that step. */
-async function visitor(): Promise<boolean> {
+type Who = "visitor" | "terms" | "user";
+
+/** Who is asking: nobody (the proxy lets "/" through), an account still at "Criar conta", or someone signed in. */
+async function whoIsAsking(): Promise<Who> {
   try {
     await requireUser();
-    return false;
+    return "user";
   } catch (err) {
     if (!(err instanceof UnauthorizedError)) throw err;
-    if (err.reason === "terms") redirect("/criar-conta");
-    return true;
+    return err.reason === "terms" ? "terms" : "visitor";
   }
 }
 
-export default withApi(async function OverviewPage() {
-  if (await visitor()) return <WelcomeView />;
+/** Visitors get the landing page, which search engines may index; the home of the signed-in has no such tags. */
+export async function generateMetadata(): Promise<Metadata> {
+  return (await whoIsAsking()) === "visitor" ? landingMetadata() : {};
+}
+
+export default withApi(async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const who = await whoIsAsking();
+  if (who === "terms") redirect("/criar-conta");
+  if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} hero={(await searchParams).hero} />;
   const today = todayIso();
   const month = monthOf(today);
   const [account, totals, accounts, cards, toPay, toReceive, top, reserve, budget, portfolio, guide, categories] = await Promise.all([
@@ -48,7 +59,7 @@ export default withApi(async function OverviewPage() {
   ]);
   // Someone who has just created the account goes to the guide; whoever left it for later gets a line to come back.
   const offer = guideOffer(guide, { accounts: accounts.length, cards: cards.length, categories: categories.filter((c) => !c.system_key).length });
-  if (offer === "start") redirect("/comecar");
+  if (offer === "start") redirect("/onboarding");
   const firstName = (account.name ?? "").split(" ")[0];
   return <OverviewView firstName={firstName} resumeGuide={offer === "resume"} month={month} today={today} totals={totals} accounts={accounts} cards={cards} toPay={toPay} toReceive={toReceive} top={top} reserve={reserve} budget={budget} portfolio={portfolio} />;
 });

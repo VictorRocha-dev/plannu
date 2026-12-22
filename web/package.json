@@ -16,10 +16,12 @@
     "test:coverage": "vitest run --coverage",
     "brand": "node scripts/build-brand.mjs",
     "icons": "node scripts/build-icons.mjs",
+    "og": "node scripts/build-og.mjs",
     "tenancy:adopt": "tsx --env-file-if-exists=.env.local scripts/tenancy-adopt.mts",
     "api:types": "openapi-typescript ../contracts/openapi.yaml -o src/server/api/schema.d.ts",
     "e2e": "playwright test",
-    "e2e:update": "playwright test --update-snapshots"
+    "e2e:update": "playwright test --update-snapshots",
+    "e2e:landing": "playwright test -c playwright.landing.config.ts"
   },
   "dependencies": {
     "@ark-ui/react": "^5.40.0",
@@ -29,6 +31,7 @@
     "motion": "^15.0.3",
     "next": "16.4.6",
     "next-auth": "5.0.0-beta.32",
+    "nextjs-toploader": "^3.9.17",
     "nodemailer": "^8.0.11",
     "react": "19.2.8",
     "react-dom": "19.2.8",

@@ -7,6 +7,9 @@ const ORANGE = "#F06424", NAVY = "#101E4C", WHITE = "#FFFFFF";
 // Colors of the monitor on the navy background.
 const DARK = { frame: "#8EA4F0", stand: "#5C74D6", screen: WHITE, bar: "#AEBDF3" };
 
+// And on white: the same drawing with a navy monitor.
+const LIGHT = { frame: NAVY, stand: NAVY, screen: WHITE, bar: "#AEBDF3" };
+
 const round = (n) => +n.toFixed(2);
 const path = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
 const rect = (x, y, w, h, r, fill) => `<rect x="${round(x)}" y="${round(y)}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`;
@@ -54,8 +57,9 @@ const horizontal = (theme, color) => {
 // ---------------------------------------------------------------- files
 
 mkdirSync("public/brand", { recursive: true });
-// What the app loads, always on navy. The native apps will get their own formats from here when they exist.
+// What the app loads on navy; the landing page has the header on white and uses the light one there. The native apps will get their own formats from here when they exist.
 writeFileSync("public/brand/plannu-logo.svg", horizontal(DARK, WHITE));
+writeFileSync("public/brand/plannu-logo-light.svg", horizontal(LIGHT, NAVY));
 writeFileSync("public/brand/plannu-symbol.svg", symbol(DARK));
 const appleIcon = svg([-34, -17, 202, 202], rect(-34, -17, 202, 202, 0, NAVY) + yel);
 await sharp(Buffer.from(appleIcon), { density: 300 }).resize(180, 180).png().toFile("src/app/apple-icon.png");
