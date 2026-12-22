@@ -61,7 +61,13 @@ export default function Template(props: PlannuTemplateProps) {
           {tone ? null : <PeekYel />}
           <div className="scn-card relative z-[1] rounded-3xl border border-line bg-surface p-7 shadow-popover sm:p-10">
             <div className="flex justify-center">
-              <Wordmark height={30} />
+              <a
+                href={properties.PLANNU_WEB_URL}
+                aria-label={`${brand.name}, voltar para a página inicial`}
+                className="cursor-pointer rounded-xl px-2 py-1 outline-none transition-opacity hover:opacity-80 focus-visible:ring-4 focus-visible:ring-focus/30"
+              >
+                <Wordmark height={44} />
+              </a>
             </div>
             {tone ? <div className="mt-5"><ResultYel tone={tone} /></div> : null}
             {showAttempted ? (
