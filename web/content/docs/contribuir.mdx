@@ -1,0 +1,50 @@
+---
+title: Contribuir
+description: Como relatar um erro, sugerir uma ideia ou enviar uma correção para o Plannu.
+---
+
+Você não precisa programar para ajudar: relatar um erro, sugerir uma ideia ou apontar um texto confuso já ajuda.
+
+## Antes de começar
+
+- Procure nas issues abertas se alguém já falou do assunto.
+- Para uma mudança grande (uma tela nova, uma dependência, mexer na estrutura), abra uma issue antes e conte o problema que ela resolve. Assim ninguém perde tempo com um caminho que não será aceito.
+- Falha de segurança não vai em issue pública: veja [Segurança e privacidade](/docs/seguranca-e-privacidade).
+- Todos seguem o Código de Conduta do repositório.
+
+## Como o projeto é organizado
+
+| Pasta | O quê |
+|---|---|
+| `web/` | O site: Next.js 16, React 19, Tailwind 4 e Ark UI. Entrada com Auth.js e Keycloak. |
+| `api/` | A API em Java 25 e Spring Boot 4, monolito modular, com Postgres e Flyway. |
+| `auth-theme/` | As telas de login do Keycloak. |
+| `infra/` | O Docker Compose do ambiente local. |
+| `contracts/` | O contrato OpenAPI da API. |
+| `docs/` | Notas sobre cobrança, administração, MCP, contas e próximos passos. |
+
+Para rodar tudo na sua máquina, veja [Hospedar por conta própria](/docs/hospedar-por-conta-propria).
+
+## Antes de abrir o pull request
+
+Rode o que mudou. A integração contínua roda tudo isso e só aceita com tudo verde.
+
+```bash
+cd web && npm run lint && npm run typecheck && npm test   # site
+cd api && ./mvnw verify                                    # API (precisa do Docker ligado)
+```
+
+- Se mexeu numa tela, confira também no navegador, no claro e no escuro, no celular e no computador.
+- Se mudou um endpoint ou um DTO, o teste reescreve `contracts/openapi.yaml`: inclua o arquivo no commit e rode `npm run api:types` em `web/`.
+- Escreva ou ajuste testes para o que mudou. Os limites de cobertura não podem baixar.
+
+## Convenções
+
+- Código, nomes, testes, comentários e commits em inglês. Textos que a pessoa usuária lê, em português do Brasil, em frases curtas.
+- Commits no padrão Conventional Commits, por exemplo `feat(web): ...` ou `fix(api): ...`.
+- Um pull request resolve uma coisa. Evite misturar uma funcionalidade com uma reorganização grande.
+- Reaproveite os componentes de `web/src/components` antes de criar outro, e não adicione dependências sem combinar na issue.
+- Dinheiro é sempre inteiro em centavos, nunca decimal.
+- Nunca inclua senhas, chaves, arquivos `.env` nem dados reais de pessoas em código, testes ou capturas de tela.
+
+Ao enviar uma contribuição, você concorda que ela seja distribuída sob a licença do projeto ([AGPL-3.0](/docs/licenca)). Não há CLA.

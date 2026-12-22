@@ -1,0 +1,57 @@
+---
+title: API
+description: A API REST do Plannu e o contrato OpenAPI que a descreve.
+---
+
+O site do Plannu não guarda dados: tudo passa pela API, escrita em Java com Spring Boot. É a mesma API que o assistente de IA usa por baixo (veja [Assistente de IA](/docs/assistente-de-ia)), com as mesmas regras.
+
+## O contrato
+
+O contrato fica no arquivo `contracts/openapi.yaml` do repositório, no formato OpenAPI 3.1. Ele é gerado por um teste da API a partir do código, então não se desencontra do que roda. Quem muda um endpoint ou um DTO commita o arquivo novo e roda, no site:
+
+```bash
+cd web
+npm run api:types
+```
+
+Esse comando gera os tipos TypeScript do site a partir do contrato. Com a API rodando em desenvolvimento, o Swagger fica em `http://localhost:8080/swagger-ui.html`.
+
+## Autenticação
+
+Toda rota pede um token Bearer (JWT) emitido pelo Keycloak, com a audiência `plannu-api`. O token do assistente de IA tem outra audiência (`plannu-mcp`) e só vale no `/mcp`.
+
+```http
+GET /me
+Authorization: Bearer <token>
+```
+
+## Áreas
+
+| Área | Exemplos de rotas |
+|---|---|
+| Conta | `/me`, `/me/terms`, `/me/restore` |
+| Contas e cartões | `/accounts`, `/cards`, `/cards/{id}/invoices` |
+| Lançamentos | `/transactions`, `/transactions/bulk`, `/transactions/{id}/attachments` |
+| Catálogo | `/categories`, `/tags` |
+| Orçamento | `/budget`, `/budget/months/{month}` |
+| Reserva | `/reserve`, `/reserve/moves`, `/reserve/yield` |
+| Agenda | `/appointments` |
+| Investimentos | `/investments`, `/investments/imports/b3` |
+| Extratos | `/imports/statements`, `/imports/statements/preview` |
+| Relatórios | `/reports/overview/month-totals`, `/reports/cash-flow`, `/reports/comparison` |
+| Exportação | `/export/data`, `/export/transactions` |
+| Assinatura | `/billing`, `/billing/plan`, `/billing/cancel` |
+
+## Convenções
+
+- Dinheiro é inteiro, em centavos, com sinal: despesa é negativa. Nunca decimal.
+- Uma transferência é uma linha só.
+- Os erros seguem o formato `application/problem+json`, com um campo `code` para o programa e uma mensagem em português.
+
+| Status | Quando |
+|---|---|
+| `401` | Sem token, ou token inválido |
+| `402` com `subscription_required` | A conta está sem assinatura em dia: só leitura |
+| `403` com `account_deletion_scheduled` | A conta espera a exclusão. Só `GET /me`, a exportação e `POST /me/restore` funcionam. |
+
+Cada pessoa só enxerga o que é dela: o próprio banco entrega a uma conta apenas as linhas dela.

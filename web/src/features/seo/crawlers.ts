@@ -1,11 +1,15 @@
 // Who may read the public pages, in one place: robots.txt is built from it and the tests read it.
 
+/** The pages of the documentation (content/docs/<slug>.mdx, besides the index), in the order of the menu. A test keeps this list equal to the files. */
+export const DOCS_PAGES = ["comecar-no-plannu-cloud", "hospedar-por-conta-propria", "publicar-num-servidor", "importar-extratos", "assistente-de-ia", "emails-da-conta", "api", "seguranca-e-privacidade", "contribuir", "licenca"] as const;
+
 /** Pages anyone may read. Everything else needs a sign-in (the proxy sends visitors to /login), so it is kept out of search. */
-export const PUBLIC_PATHS = ["/", "/termos", "/privacidade"] as const;
+export const PUBLIC_PATHS = ["/", "/docs", ...DOCS_PAGES.map((slug) => `/docs/${slug}` as const), "/termos", "/privacidade"] as const;
 
 /** Roots of the app and of the API. Search engines gain nothing here and the API is not for crawlers. */
 export const PRIVATE_PATHS = [
   "/api/",
+  "/docs/api/",
   "/admin",
   "/agenda",
   "/assinatura",

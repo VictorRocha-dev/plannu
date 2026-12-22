@@ -1,0 +1,84 @@
+---
+title: Hospedar por conta própria
+description: Rodar o Plannu no seu computador, com Docker, Node e Java, de graça.
+---
+
+Hospedar é rodar as quatro peças do Plannu por conta própria. Os dados ficam com você, e o Plannu Cloud não tem acesso a eles.
+
+| Peça | O que é |
+|---|---|
+| Banco | Postgres 18 |
+| Login | Keycloak (Google ou link de acesso por e-mail) |
+| API | Java 25 e Spring Boot 4 |
+| Site | Next.js 16 |
+
+<Callout type="warn" title="Este é o ambiente de desenvolvimento">
+Os passos desta página são para rodar na sua máquina e testar. Para abrir na internet, use o pacote de produção em [Publicar num servidor](/docs/publicar-num-servidor). Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor.
+</Callout>
+
+## O que você precisa
+
+- Docker, ligado.
+- Node 24.
+- Um JDK 25, registrado em `~/.m2/toolchains.xml`.
+
+## Passo a passo
+
+<Steps>
+<Step>
+
+### Suba o banco e o login
+
+O Postgres roda na porta 5439 e o Keycloak na 8180.
+
+```bash
+cd infra
+cp .env.example .env   # preencha as senhas
+docker compose up -d
+```
+
+</Step>
+<Step>
+
+### Rode a API
+
+Ela atende na porta 8080. O Swagger fica em `http://localhost:8080/swagger-ui.html`.
+
+```bash
+cd ../api
+./mvnw spring-boot:run
+```
+
+</Step>
+<Step>
+
+### Rode o site
+
+```bash
+cd ../web
+npm install
+cp .env.example .env.local   # preencha AUTH_SECRET, AUTH_URL e AUTH_KEYCLOAK_ID, _SECRET e _ISSUER
+npm run dev
+```
+
+</Step>
+</Steps>
+
+Abra `http://localhost:5175`. As variáveis de cada parte estão comentadas em `infra/.env.example` e `web/.env.example`.
+
+## Quem é o dono da instalação
+
+O dono, que nunca paga, é definido na API pela variável `PLANNU_BILLING_COMP_EMAILS`: os e-mails dessa lista usam o Plannu com acesso total e sem cobrança.
+
+## Variáveis que mais importam no site
+
+| Variável | Para quê |
+|---|---|
+| `AUTH_SECRET` | Segredo da sessão |
+| `AUTH_URL` | Endereço do site |
+| `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET` | O cliente do site no Keycloak |
+| `AUTH_KEYCLOAK_ISSUER` | O realm do Keycloak, por exemplo `http://localhost:8180/realms/plannu` |
+| `API_URL` | Onde a API atende, por exemplo `http://localhost:8080` |
+| `NEXT_PUBLIC_SITE_URL` | O endereço público, usado no sitemap e nos links de compartilhamento |
+
+Quando for publicar num servidor de verdade, siga [Publicar num servidor](/docs/publicar-num-servidor).

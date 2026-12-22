@@ -9,7 +9,7 @@ import { publicSiteUrl } from "@/config/public-links";
 import * as content from "@/features/landing/content";
 import { landingMetadata, LANDING_DESCRIPTION, LANDING_TITLE } from "@/features/landing/metadata";
 import { breadcrumbs, landingGraph } from "@/features/landing/structured-data";
-import { AI_CRAWLERS, PRIVATE_PATHS, PUBLIC_PATHS } from "@/features/seo/crawlers";
+import { AI_CRAWLERS, DOCS_PAGES, PRIVATE_PATHS, PUBLIC_PATHS } from "@/features/seo/crawlers";
 import { llmsTxt } from "@/features/seo/llms";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -58,12 +58,22 @@ describe("robots.txt", () => {
 describe("sitemap.xml", () => {
   it("lists the public pages with the site address, once", () => {
     withSite();
-    expect(sitemap().map((e) => e.url)).toEqual([SITE, `${SITE}/termos`, `${SITE}/privacidade`]);
+    expect(sitemap().map((e) => e.url)).toEqual([SITE, `${SITE}/docs`, ...DOCS_PAGES.map((slug) => `${SITE}/docs/${slug}`), `${SITE}/termos`, `${SITE}/privacidade`]);
   });
 
   it("is empty while the site address is not set", () => {
     withoutSite();
     expect(sitemap()).toEqual([]);
+  });
+});
+
+describe("documentation pages", () => {
+  it("are all in DOCS_PAGES (sitemap) and listed in the menu order of meta.json", () => {
+    const dir = join(process.cwd(), "content/docs");
+    const files = readdirSync(dir).filter((f) => f.endsWith(".mdx")).map((f) => f.replace(/\.mdx$/, "")).filter((f) => f !== "index");
+    expect([...DOCS_PAGES].sort()).toEqual(files.sort());
+    const menu = (JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")).pages as string[]).filter((p) => !p.startsWith("---") && p !== "index");
+    expect(menu).toEqual([...DOCS_PAGES]);
   });
 });
 
@@ -186,6 +196,7 @@ describe("llms.txt", () => {
     expect(text.startsWith("# Plannu\n\n> ")).toBe(true);
     expect(text).toContain("## Preços");
     expect(text).toContain(`[Termos de uso](${SITE}/termos)`);
+    expect(text).toContain(`[Documentação](${SITE}/docs)`);
     expect(text.endsWith("\n")).toBe(true);
   });
 

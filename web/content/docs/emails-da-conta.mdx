@@ -1,0 +1,39 @@
+---
+title: E-mails da conta
+description: Quais e-mails o Plannu manda, quando saem e como configurar o envio na sua instalação.
+---
+
+O Plannu manda poucos e-mails, todos em português e sem publicidade. Nenhum traz valor, plano, número de cobrança, rastreador ou imagem remota. O assunto nunca traz nome nem e-mail.
+
+## O que chega
+
+| E-mail | Quando sai |
+|---|---|
+| Link de acesso | Quando você pede para entrar por e-mail. Vale uma vez. |
+| Exclusão agendada | Quando você pede para excluir a conta: traz o dia em que os dados saem, como voltar atrás e como baixar os dados. |
+| Conta restaurada | Quando você volta atrás e a conta é restaurada. |
+| Conta excluída | No fim da exclusão, para o endereço que a conta tinha. É o último e-mail. |
+
+O botão dos e-mails leva para o endereço do app.
+
+## Se o e-mail não chegar
+
+O erro de um servidor de e-mail nunca derruba o Plannu: o envio tenta de novo a cada 5 minutos e desiste depois de 3 dias, apagando o endereço do registro. Confira a caixa de spam, e peça outro link de acesso se for o caso.
+
+## Para quem hospeda
+
+Configure o SMTP na API pelas variáveis abaixo. O Keycloak usa o mesmo servidor para o link de acesso.
+
+| Variável | Padrão | Para quê |
+|---|---|---|
+| `SMTP_HOST` | vazio (desligado) | Servidor SMTP. Sem ele, nada sai e nada falha. |
+| `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_STARTTLS` | `1025`, vazio, vazio, `false` | Porta e credenciais |
+| `SMTP_FROM` | `Plannu <no-reply@plannu.local>` | Remetente |
+| `PLANNU_APP_URL` | `http://localhost:5175` | Para onde vai o botão |
+| `PLANNU_MAIL_LOGO_URL` | vazio | Logo do cabeçalho. Vazio: o nome em texto. |
+
+Em desenvolvimento, use `SMTP_HOST=localhost` e `SMTP_PORT=1025`: a caixa de entrada de teste é o Mailpit, em `http://localhost:8025`.
+
+<Callout type="warn" title="Em produção, configure SPF, DKIM e DMARC">
+Sem eles no domínio do remetente, os e-mails tendem a cair no spam.
+</Callout>

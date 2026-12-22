@@ -8,7 +8,7 @@ import { authBypassed } from "@/server/auth-mode";
  * Every page and /api route needs a session: pages go to /login (and come back through callbackUrl), /api answers 401 JSON.
  * The data itself, and the terms and the deletion of the account, are checked where they are read (requireUser, with GET /me). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page. Pages also get a Content-Security-Policy with a fresh nonce.
  */
-const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/demo\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
+const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/demo\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/docs(\/|$)/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
 
 const isApi = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
 

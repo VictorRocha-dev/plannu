@@ -1,0 +1,53 @@
+---
+title: Importar extratos
+description: Trazer o extrato do banco (OFX ou CSV) e as movimentações da B3 para o Plannu.
+---
+
+Em vez de lançar item por item, você pode importar o extrato da conta ou a fatura do cartão. O Plannu mostra tudo para você conferir antes de gravar.
+
+## Extrato de conta ou de cartão
+
+<Steps>
+<Step>
+
+### Baixe o arquivo no banco
+
+No app ou no site do banco, procure Extrato, depois Exportar, e escolha OFX. Se o banco só der planilha, salve como CSV.
+
+O Plannu aceita `.ofx`, `.qfx`, `.csv` e `.txt`, de até 5 MB.
+
+</Step>
+<Step>
+
+### Abra a importação
+
+Na página de uma conta ou de um cartão, clique em "Importar extrato". A conta ou o cartão já vem escolhido. Depois, escolha o arquivo.
+
+</Step>
+<Step>
+
+### Diga onde está cada coluna (só no CSV)
+
+O OFX vai direto para a conferência. No CSV, você aponta qual coluna é a data, a descrição e o valor, escolhe o formato da data e do valor e diz quantas linhas ignorar no início. Na próxima vez, as colunas dessa conta ou desse cartão já vêm prontas.
+
+</Step>
+<Step>
+
+### Confira e importe
+
+Cada linha aparece com uma categoria que você pode trocar. As que já existem no Plannu vêm marcadas como "Já existe" e desmarcadas, para não duplicar. Linhas de saldo e totais do arquivo ficam de fora. Marque o que vale e importe.
+
+</Step>
+</Steps>
+
+## Mudou de ideia
+
+Logo depois de importar, "Desfazer importação" remove o lote inteiro, sem mexer no que você já tinha lançado.
+
+## Movimentações da B3
+
+Em Investimentos, "Importar da B3" lê os arquivos Excel (`.xlsx`) da B3 ou CSV, de até 5 MB cada. Dá para enviar a Movimentação, a Negociação e a Posição juntas, escolher o que entra na prévia e importar tudo como um lote que também pode ser desfeito.
+
+<Callout type="info" title="Pelo assistente de IA">
+Se você usa o Plannu com um assistente, ele também importa extratos: [veja como conectar](/docs/assistente-de-ia).
+</Callout>

@@ -1,0 +1,38 @@
+/*
+ * The documentation (Fumadocs) wears the app's own tokens: every --color-fd-* is an alias of a --yv-* token, so light and dark
+ * follow the `.dark` class on <html> like the rest of the app, and nothing here has a color of its own.
+ */
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+:root,
+.dark {
+  --color-fd-background: var(--yv-bg);
+  --color-fd-foreground: var(--yv-text);
+  --color-fd-muted: var(--yv-surface-muted);
+  --color-fd-muted-foreground: var(--yv-text-muted);
+  --color-fd-popover: var(--yv-surface-raised);
+  --color-fd-popover-foreground: var(--yv-text);
+  --color-fd-card: var(--yv-surface);
+  --color-fd-card-foreground: var(--yv-text);
+  --color-fd-border: var(--yv-border);
+  --color-fd-primary: var(--yv-accent-text);
+  --color-fd-primary-foreground: var(--yv-bg);
+  --color-fd-secondary: var(--yv-surface-muted);
+  --color-fd-secondary-foreground: var(--yv-text);
+  --color-fd-accent: var(--yv-accent-soft);
+  --color-fd-accent-foreground: var(--yv-accent-text);
+  --color-fd-ring: var(--yv-focus);
+  --color-fd-overlay: var(--yv-overlay);
+  --color-fd-info: var(--yv-info);
+  --color-fd-warning: var(--yv-signal);
+  --color-fd-error: var(--yv-danger);
+  --color-fd-success: var(--yv-gain);
+  --color-fd-idea: var(--yv-accent);
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: var(--yv-surface-muted);
+  --color-fd-secondary: var(--yv-surface-muted);
+  --color-fd-muted-foreground: var(--yv-text-muted);
+}

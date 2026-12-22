@@ -1,0 +1,41 @@
+---
+title: Segurança e privacidade
+description: Como o Plannu protege os dados, o que guarda, por quanto tempo e como relatar uma falha.
+---
+
+O Plannu guarda dados financeiros de pessoas, e por isso trata segurança e privacidade como parte do produto. Esta página resume. O texto que vale é a Política de privacidade, em [/privacidade](/privacidade).
+
+## Como os dados ficam protegidos
+
+- **Separação por conta.** Os dados ficam num Postgres. O próprio banco só entrega a uma conta as linhas que são dela (isolamento por linha), além dos controles da aplicação.
+- **Login sem senha.** Você entra com a conta Google ou com um link de acesso de uso único. Não há senha para vazar.
+- **HTTPS** em todo o acesso e cabeçalhos de segurança no site, com uma política de conteúdo (CSP) que só deixa rodar o que o próprio site carrega.
+- **Limites de uso** no login, nos anexos, nas importações e na exportação.
+- **Assinatura vencida não enfraquece nada.** Os dados de quem deixou de assinar têm a mesma proteção dos dados de quem assina.
+
+## O que o Plannu Cloud guarda
+
+- Cadastro: nome, e-mail e, se você entra com Google, a foto do perfil.
+- Os dados financeiros que você registra ou importa, e os anexos.
+- A situação da assinatura e os identificadores do pagamento no Asaas. O CPF da cobrança vai para o Asaas e não fica com a gente. O número do cartão nunca passa por aqui.
+- Registros técnicos de acesso e os cookies essenciais de sessão.
+
+Não vendemos os seus dados e não os usamos para publicidade.
+
+## Assistentes de IA
+
+O Plannu não envia dados a assistentes por conta própria. Só se você conectar o Plannu ao seu assistente, ele passa a acessar a conta, com a sua autorização. Veja [Assistente de IA](/docs/assistente-de-ia).
+
+## Levar os dados e excluir a conta
+
+Em Minha conta, "Exportar meus dados" baixa um ZIP com tudo. "Excluir minha conta" fecha o acesso na hora e apaga os dados 7 dias depois, e dentro desse prazo dá para voltar atrás. Cópias de segurança podem conter os dados até a mais antiga ser descartada. O que a lei manda guardar sobre as cobranças fica, sem nome nem e-mail.
+
+## Se você hospeda o Plannu
+
+A Política de privacidade não vale para quem hospeda sozinho: quem hospeda é o controlador dos dados que guarda, e o Plannu Cloud não tem acesso a esse servidor. Cuide de atualizações, senhas fortes, HTTPS, cópias de segurança e acesso ao banco. Nunca publique os arquivos `.env` e troque todas as senhas de exemplo.
+
+## Relatar uma falha de segurança
+
+**Não abra uma issue pública.** Use o relato privado de vulnerabilidades do GitHub: na página do repositório, abra a aba Security e escolha "Report a vulnerability". Conte o que acontece e qual o impacto, o passo a passo para repetir, a versão e se foi no Plannu Cloud ou numa instalação própria.
+
+Respondemos em até 7 dias corridos, dizendo se o relato foi aceito, e damos o crédito depois da correção, se você quiser. Não use dados reais de outras pessoas nos testes e não faça ataques que derrubem o serviço.

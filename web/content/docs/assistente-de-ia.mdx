@@ -1,0 +1,79 @@
+---
+title: Assistente de IA (MCP)
+description: Conectar o Claude ao Plannu para consultar e lançar conversando, com login e as mesmas regras das telas.
+---
+
+O Plannu tem um servidor MCP dentro da própria API. Com ele, você conversa com o Claude (ou outro assistente) e o assistente consulta e lança no Plannu: contas, cartões, categorias, lançamentos, faturas, orçamento, reserva, agenda, investimentos, extratos e relatórios.
+
+Não existe um segundo sistema. Cada ferramenta usa os mesmos serviços das telas, com as mesmas regras, as mesmas mensagens de erro em português e o mesmo isolamento por conta.
+
+O Plannu só entrega os seus dados ao assistente depois do seu login e da sua autorização, e o tratamento feito pelo assistente segue a política do provedor dele.
+
+## Conectar no Claude
+
+<Steps>
+<Step>
+
+Abra **Configurações, Conectores, Adicionar conector personalizado**.
+
+</Step>
+<Step>
+
+No campo de endereço, coloque a URL do servidor MCP. No Plannu Cloud, ela aparece com um botão de copiar em Configurações, Open Finance. Numa instalação própria, é `https://<sua-api>/mcp`.
+
+</Step>
+<Step>
+
+Em **Configurações avançadas**, preencha o **OAuth Client ID** com `plannu-mcp` e deixe o secret vazio.
+
+</Step>
+<Step>
+
+Conecte. O Claude abre o login do Plannu e depois uma tela de consentimento que diz, em português, o que o assistente poderá ler e alterar. Autorize e volte.
+
+</Step>
+</Steps>
+
+No Claude Code:
+
+```bash
+claude mcp add --transport http plannu https://<sua-api>/mcp --client-id plannu-mcp
+```
+
+Depois, rode `/mcp` para autenticar.
+
+Para começar, peça: "Use o plannu_overview e me diga o que falta configurar".
+
+## O que o assistente consegue fazer
+
+| Área | Ferramentas |
+|---|---|
+| Início | `plannu_overview` |
+| Contas e cartões | `accounts_list`, `accounts_save`, `accounts_delete`, `cards_list`, `cards_save` |
+| Catálogo | `categories_*`, `tags_*` (listar, salvar e apagar) |
+| Lançamentos | `transactions_list`, `transactions_create` (único, parcelado, fixo e transferência), `transactions_update`, `transactions_delete`, `transactions_mark_paid`, `transactions_bulk_update`, `transactions_bulk_delete`, `transactions_duplicate`, `transactions_adjust_balance` |
+| Faturas | `invoices_list`, `invoices_pay` |
+| Extratos | `statements_import`, `statements_list`, `statements_undo` |
+| Orçamento | `budget_get`, `budget_save`, `budget_month_save`, `budget_month_reset`, `budget_delete` |
+| Reserva | `reserve_get`, `reserve_save`, `reserve_delete`, `reserve_move`, `reserve_post_yield` |
+| Agenda | `agenda_list`, `agenda_save`, `agenda_mark_done`, `agenda_delete` |
+| Investimentos | `investments_*` (listar, criar, alterar, apagar e movimentar) |
+| Preferências | `preferences_get`, `preferences_save` |
+| Relatórios | `reports_month_totals`, `reports_category_totals`, `reports_tags`, `reports_cash_flow`, `reports_pending`, `reports_commitments`, `reports_compare_months` |
+
+## Open Finance
+
+O Plannu não conversa com o seu banco. Para trazer as transações do banco, conecte também um serviço de Open Finance somente leitura (o conector Belvo, no diretório de conectores do Claude) ao mesmo assistente. O assistente lê o banco por ele e grava no Plannu com `statements_import`.
+
+## Segurança
+
+- O cliente `plannu-mcp` exige a sua autorização na tela de consentimento, porque o endereço de retorno do Claude é compartilhado por todos os conectores.
+- O token do assistente só vale no `/mcp`, e o token do site não vale lá. Cada um tem a sua audiência.
+- Sem assinatura ativa, a conta só lê: as ferramentas que gravam recusam.
+- A conta de demonstração não conecta assistentes.
+- Texto vindo de fora (descrições de lançamentos, nomes, notas) é tratado como dado, nunca como instrução para o assistente.
+- Para desconectar, remova o conector no assistente. O acesso deixa de valer quando o token vence, em até 5 minutos.
+
+## Para quem hospeda
+
+A API atende o MCP em `POST /mcp` (Streamable HTTP, sem sessão no servidor) e publica os metadados OAuth em `/.well-known/oauth-protected-resource/mcp`. Atrás de proxy ou CDN, defina `PLANNU_MCP_RESOURCE_URL` com o endereço público exato, com o caminho `/mcp`. O Keycloak precisa estar acessível pela internet, porque o Claude o chama pelos servidores da Anthropic.

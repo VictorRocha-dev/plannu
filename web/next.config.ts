@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { createMDX } from "fumadocs-mdx/next";
 
 /** On every response. The Content-Security-Policy (with a nonce per request) is set by the proxy, on pages. */
 const SECURITY_HEADERS = [
@@ -11,6 +12,8 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The Docker image runs the standalone server (web/Dockerfile sets NEXT_OUTPUT); everything else builds as before.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // The dev terminal prints the arguments of every server function call: a card typed in the payment form would show there.
   logging: { serverFunctions: false },
   // A second local instance (the demo on another port) builds into its own folder.
@@ -29,4 +32,5 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: { "/**": ["./data/**/*"] },
 };
 
-export default nextConfig;
+// The public documentation (/docs) is MDX in content/docs, read by Fumadocs.
+export default createMDX()(nextConfig);

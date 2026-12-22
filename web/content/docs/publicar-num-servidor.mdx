@@ -1,0 +1,34 @@
+---
+title: Publicar num servidor
+description: O que um servidor precisa para rodar o Plannu na internet, com HTTPS e domínio próprios.
+---
+
+Publicar é rodar as mesmas quatro peças ([banco, login, API e site](/docs/hospedar-por-conta-propria)) num servidor seu, com domínio e HTTPS.
+
+## O que o servidor precisa ter
+
+- Um domínio, e um endereço para cada parte que a internet vê (por exemplo o site e o login).
+- HTTPS válido na frente de tudo. Os cookies e o login exigem.
+- Ubuntu 24.04 ou 26.04, com Docker. Um servidor de 4 GB de memória, 2 vCPU e 40 GB de disco serve.
+- Um servidor de e-mail (SMTP): o link de acesso e os e-mails da conta saem por ele. Veja [E-mails da conta](/docs/emails-da-conta).
+- Cópias de segurança do banco, guardadas fora do servidor, e um teste de restauração de verdade.
+
+## O passo a passo
+
+O repositório traz um pacote pronto em `infra/production/`: site, API, login, banco, HTTPS automático e backup diário. Em resumo:
+
+1. Prepare o servidor: Docker, firewall e um usuário próprio.
+2. Aponte três endereços do seu domínio para ele: o site, o login (`auth`) e a API (`api`). Não mexa nos registros de e-mail que já existem.
+3. Rode `infra/production/scripts/init-env.sh`, que cria o `.env` e sorteia os segredos internos, e preencha o que falta: endereços, e-mail e quem responde pelo serviço.
+4. Num servidor de 4 GB, construa as imagens no seu computador com `ship-images.sh` e suba com `deploy.sh --no-build`. Com 8 GB ou mais, basta o `deploy.sh`.
+5. Entre com o seu e-mail e libere o painel para você com `grant-admin.sh`.
+
+O guia completo, com cada comando, a cobrança, a restauração do backup e a mudança de servidor, fica em `docs/deploy.md` no repositório.
+
+<Callout type="warn" title="O backup fica no mesmo servidor">
+O pacote salva tudo todo dia, mas não manda para fora. Leve uma cópia para outro lugar toda semana com `export-backup.sh`.
+</Callout>
+
+<Callout type="warn" title="A segurança do servidor é sua">
+Atualizações, senhas fortes, HTTPS, cópias de segurança e acesso ao banco ficam por conta de quem hospeda. Nunca publique os arquivos `.env` e troque todas as senhas de exemplo.
+</Callout>

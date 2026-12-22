@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../features/docs/docs.css";
 
 /* Light is the default theme; the `.dark` class on <html> switches to dark (see lib/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
