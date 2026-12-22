@@ -1,0 +1,4 @@
+data;ticker;tipo;quantidade;preco;total
+10/03/2026;VALE3;compra;10;"60,00";600,00
+15/03/2026;VALE3;compra;5;"62,00";310,00
+20/04/2026;VALE3;JCP;;;12,34

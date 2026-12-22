@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 /** Amount fields are masked: digits are cents, so 1234.5 types "123450" and shows "1.234,50". */
@@ -93,3 +94,6 @@ export async function openCurrentInvoice(page: Page, cardName: string) {
   await page.getByRole("link", { name: "Ver fatura" }).click();
   await expect(page).toHaveURL(/fatura=/);
 }
+
+/** Absolute path of a file of e2e/fixtures, to hand to an upload field. */
+export const fixture = (name: string) => resolve(__dirname, "fixtures", name);

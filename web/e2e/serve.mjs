@@ -25,6 +25,8 @@ const child = spawn(process.execPath, [resolve(root, "node_modules/next/dist/bin
     OWNER_EMAIL: "",
     NEXT_DIST_DIR: ".e2e/next",
     NEXT_TELEMETRY_DISABLED: "1",
+    // The quote providers (brapi, Yahoo, Banco Central) are answered with fixed data: see e2e/stub-market.cjs.
+    NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require=${resolve(root, "e2e/stub-market.cjs").replaceAll("\\", "/")}`.trim(),
   },
 });
 child.on("exit", (code) => process.exit(code ?? 0));
