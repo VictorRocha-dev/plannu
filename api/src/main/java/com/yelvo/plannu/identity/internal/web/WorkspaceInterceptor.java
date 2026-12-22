@@ -2,6 +2,8 @@ package com.yelvo.plannu.identity.internal.web;
 
 import com.yelvo.plannu.identity.internal.services.IdentityService;
 import com.yelvo.plannu.identity.internal.services.RequestIdentityContext;
+import com.yelvo.plannu.shared.demo.DemoCaller;
+import com.yelvo.plannu.shared.demo.DemoIdentity;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
@@ -26,10 +28,12 @@ class WorkspaceInterceptor implements HandlerInterceptor {
 
 	private final IdentityService identityService;
 	private final RequestIdentityContext context;
+	private final DemoCaller demo;
 
-	WorkspaceInterceptor(IdentityService identityService, RequestIdentityContext context) {
+	WorkspaceInterceptor(IdentityService identityService, RequestIdentityContext context, DemoCaller demo) {
 		this.identityService = identityService;
 		this.context = context;
+		this.demo = demo;
 	}
 
 	@Override
@@ -40,6 +44,14 @@ class WorkspaceInterceptor implements HandlerInterceptor {
 			return true;
 		}
 		Jwt jwt = authentication.getToken();
+		if (demo.issuedToDemo(jwt)) {
+			// The demo is one fixed identity whatever the token says about its subject; with the demo off its token opens nothing.
+			if (!demo.enabled()) {
+				throw invalidToken();
+			}
+			context.bind(identityService.resolve(DemoIdentity.SUBJECT, DemoIdentity.EMAIL, DemoIdentity.NAME, requestedWorkspace(request)));
+			return true;
+		}
 		String subject = jwt.getSubject();
 		// Keycloak puts e-mail and name in the token with the default scopes; fall back so a bare token still works.
 		String email = firstNonBlank(jwt.getClaimAsString("email"), jwt.getClaimAsString("preferred_username"), subject);

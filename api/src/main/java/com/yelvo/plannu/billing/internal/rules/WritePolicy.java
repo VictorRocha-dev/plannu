@@ -43,6 +43,24 @@ public final class WritePolicy {
 	}
 
 	/**
+	 * What the public demo may not do: everything {@link #needsFullAccess} stops, with no allow list at all (not even
+	 * subscribing, the import previews or preferences), and also the downloads of the data, which a read only account keeps, and the admin panel (the demo is never an administrator).
+	 * The demo is a fixed example account shared by every visitor: it never writes, and never takes its data out.
+	 *
+	 * @param pattern the mapping pattern of the handler, or null when no mapped handler took the request
+	 */
+	public static boolean refusedToDemo(String method, String pattern) {
+		if (!SAFE_METHODS.contains(method.toUpperCase(java.util.Locale.ROOT))) {
+			return true;
+		}
+		return pattern != null && (isUnder(pattern, "/export") || isUnder(pattern, "/admin"));
+	}
+
+	private static boolean isUnder(String pattern, String folder) {
+		return pattern.equals(folder) || pattern.startsWith(folder + "/");
+	}
+
+	/**
 	 * @param pattern the mapping pattern of the handler, or null when no mapped handler took the request
 	 */
 	public static boolean needsFullAccess(String method, String pattern) {

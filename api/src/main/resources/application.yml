@@ -110,7 +110,7 @@ plannu:
     terms:
       # The Termos de uso and Política de privacidade in force. Start it with the date: a person who accepted an older version
       # (as text) has to accept again. The web shows the same version on /termos.
-      version: ${PLANNU_TERMS_VERSION:2026-12-23-preliminar}
+      version: ${PLANNU_TERMS_VERSION:2026-12-23}
     deletion:
       # How long the data stays after "Excluir minha conta" (the person can restore until then).
       waiting-period: ${PLANNU_ACCOUNT_DELETION_WAIT:7d}
@@ -137,6 +137,17 @@ plannu:
       client-secret: ${PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET:}
       # Empty: taken from the issuer of the tokens (AUTH_ISSUER_URI).
       base-url: ${PLANNU_KEYCLOAK_BASE_URL:}
+
+  demo:
+    # true: the public demo of the product (an example account that every visitor reads and nobody changes). Off by default:
+    # a server you host yourself has no demo. It needs the Keycloak client plannu-demo (infra/keycloak/README.md).
+    enabled: ${PLANNU_DEMO_ENABLED:false}
+    # Tokens issued to this client are the demo identity; the web server asks them with client credentials.
+    client-id: ${PLANNU_DEMO_CLIENT_ID:plannu-demo}
+    # The e-mail of that identity (fixed in the code, never taken from a token). The MCP endpoint refuses it by default.
+    email: demo@plannu.invalid
+    # When the example account is rewritten for the new day (Brasilia time).
+    refresh-cron: ${PLANNU_DEMO_REFRESH_CRON:0 30 3 * * *}
 
 server:
   port: ${PORT:8080}

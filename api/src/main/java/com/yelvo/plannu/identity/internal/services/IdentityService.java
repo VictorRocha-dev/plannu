@@ -1,5 +1,7 @@
 package com.yelvo.plannu.identity.internal.services;
 
+import com.yelvo.plannu.identity.UserProvisioning;
+import com.yelvo.plannu.identity.UserRef;
 import com.yelvo.plannu.identity.WorkspaceRef;
 import com.yelvo.plannu.identity.internal.entities.UserAccount;
 import com.yelvo.plannu.identity.internal.repositories.UserAccountRepository;
@@ -14,7 +16,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Turns a validated token into the user and workspace a request works for.
  */
 @Service
-public class IdentityService {
+public class IdentityService implements UserProvisioning {
 
 	private final IdentityRepository repository;
 	private final UserAccountRepository accounts;
@@ -30,6 +32,11 @@ public class IdentityService {
 		this.accounts = accounts;
 		this.context = context;
 		this.transactions = new TransactionTemplate(txManager);
+	}
+
+	@Override
+	public UserRef provision(String subject, String email, String name) {
+		return transactions.execute(status -> repository.provisionUser(subject, email, name)).user();
 	}
 
 	/**

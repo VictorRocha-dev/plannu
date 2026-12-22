@@ -18,6 +18,7 @@ import com.yelvo.plannu.market.internal.providers.MarketDataProvider;
 import com.yelvo.plannu.market.internal.repositories.MarketCacheRepository;
 import com.yelvo.plannu.market.internal.rules.Coins;
 import com.yelvo.plannu.market.internal.rules.Texts;
+import com.yelvo.plannu.shared.demo.DemoCaller;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -44,6 +45,8 @@ import tools.jackson.databind.ObjectMapper;
  * Deliberately not transactional: a provider call can take seconds, and inside a transaction it would hold a pooled
  * connection (plus a second one for the cache write, which runs in a transaction of its own) while it waits. Each
  * cache statement is short and stands alone; a caller's transaction, when there is one, is joined by the plain reads.
+ * The public demo never makes a provider call: it reads what is stored, as fresh, and the daily refresh of the demo keeps
+ * that up to date, so a visitor can neither cost a call nor ask the provider for anything at will.
  */
 @Service
 public class MarketService implements MarketData {
@@ -80,6 +83,7 @@ public class MarketService implements MarketData {
 	private final MarketCacheRepository cache;
 	private final ObjectMapper json;
 	private final Clock clock;
+	private final DemoCaller demo;
 	private final Map<String, Long> failures = bounded();
 	private final Map<String, Searched> searches = bounded();
 
@@ -96,11 +100,12 @@ public class MarketService implements MarketData {
 		});
 	}
 
-	MarketService(MarketDataProvider provider, MarketCacheRepository cache, ObjectMapper json, Clock clock) {
+	MarketService(MarketDataProvider provider, MarketCacheRepository cache, ObjectMapper json, Clock clock, DemoCaller demo) {
 		this.provider = provider;
 		this.cache = cache;
 		this.json = json;
 		this.clock = clock;
+		this.demo = demo;
 	}
 
 	// ---- the store
@@ -108,7 +113,7 @@ public class MarketService implements MarketData {
 	private <T> Optional<Stored<T>> read(String key, long ttl, long now, TypeReference<T> type) {
 		return cache.find(key).flatMap(entry -> {
 			try {
-				return Optional.of(new Stored<>(json.readValue(entry.payload(), type), now - entry.fetchedAt() > ttl));
+				return Optional.of(new Stored<>(json.readValue(entry.payload(), type), now - entry.fetchedAt() > ttl && !demo.isDemo()));
 			}
 			catch (RuntimeException e) {
 				log.warn("Market data of {} could not be read", key);
@@ -121,7 +126,7 @@ public class MarketService implements MarketData {
 	private <T> Optional<Stored<T>> stored(String key, long ttl, TypeReference<T> type, Supplier<T> load) {
 		long now = clock.millis();
 		Optional<Stored<T>> before = read(key, ttl, now, type);
-		if (before.isPresent() && !before.get().stale()) {
+		if (demo.isDemo() || before.isPresent() && !before.get().stale()) {
 			return before;
 		}
 		if (now - failures.getOrDefault(key, Long.MIN_VALUE / 2) < RETRY_AFTER) {
@@ -253,6 +258,9 @@ public class MarketService implements MarketData {
 		String key = "crypto-search:" + wanted;
 		long now = clock.millis();
 		Searched before = searches.get(key);
+		if (demo.isDemo()) {
+			return Optional.ofNullable(before).map(Searched::assets);
+		}
 		if (before != null && now - before.at() <= LIST_TTL) {
 			return Optional.of(before.assets());
 		}

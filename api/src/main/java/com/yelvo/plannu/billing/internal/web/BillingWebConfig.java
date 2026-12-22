@@ -2,6 +2,7 @@ package com.yelvo.plannu.billing.internal.web;
 
 import com.yelvo.plannu.billing.internal.services.SubscriptionService;
 import com.yelvo.plannu.identity.CurrentUser;
+import com.yelvo.plannu.shared.demo.DemoCaller;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -16,15 +17,17 @@ class BillingWebConfig implements WebMvcConfigurer {
 
 	private final SubscriptionService subscriptions;
 	private final CurrentUser currentUser;
+	private final DemoCaller demo;
 
-	BillingWebConfig(SubscriptionService subscriptions, CurrentUser currentUser) {
+	BillingWebConfig(SubscriptionService subscriptions, CurrentUser currentUser, DemoCaller demo) {
 		this.subscriptions = subscriptions;
 		this.currentUser = currentUser;
+		this.demo = demo;
 	}
 
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(new WriteAccessInterceptor(subscriptions, currentUser)).order(AFTER_IDENTITY);
+		registry.addInterceptor(new WriteAccessInterceptor(subscriptions, currentUser, demo)).order(AFTER_IDENTITY);
 	}
 
 }

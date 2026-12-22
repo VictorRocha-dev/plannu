@@ -294,16 +294,17 @@ class UserAccountEndpointTests extends AccountTestBase {
 
 	@Test
 	void aProtectedClientCannotRenameOrDeleteWhateverItsE_mailOrItsCase() throws Exception {
-		for (String client : List.of("plannu-demo", "Plannu-Demo")) {
+		for (String client : List.of("Plannu-Demo", "PLANNU-DEMO")) {
 			mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/me").with(clientToken(client)))
 				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_protected"));
 			mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/me").with(clientToken(client))
 				.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Outro nome\"}"))
 				.andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("account_protected"));
 		}
-		// Reading itself stays open, and a token of another client with the same shape is an ordinary account.
-		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/me").with(clientToken("plannu-demo")))
-			.andExpect(status().isOk()).andExpect(jsonPath("$.account.state").value("ACTIVE"));
+		// The demo is off in these tests, so the token of its real client opens nothing at all (DemoReadOnlyTests has it on).
+		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/me").with(clientToken("plannu-demo")))
+			.andExpect(status().isUnauthorized());
+		// A token of another client with the same shape is an ordinary account.
 		mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch("/me").with(clientToken("plannu-mobile"))
 			.contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Maria\"}")).andExpect(status().isOk());
 	}

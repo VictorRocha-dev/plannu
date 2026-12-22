@@ -2,6 +2,7 @@ package com.yelvo.plannu.identity.internal.web;
 
 import com.yelvo.plannu.identity.internal.services.IdentityService;
 import com.yelvo.plannu.identity.internal.services.RequestIdentityContext;
+import com.yelvo.plannu.shared.demo.DemoCaller;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -18,15 +19,17 @@ class WebConfig implements WebMvcConfigurer {
 
 	private final IdentityService identityService;
 	private final RequestIdentityContext context;
+	private final DemoCaller demo;
 
-	WebConfig(IdentityService identityService, RequestIdentityContext context) {
+	WebConfig(IdentityService identityService, RequestIdentityContext context, DemoCaller demo) {
 		this.identityService = identityService;
 		this.context = context;
+		this.demo = demo;
 	}
 
 	@Override
 	public void addInterceptors(InterceptorRegistry registry) {
-		registry.addInterceptor(new WorkspaceInterceptor(identityService, context));
+		registry.addInterceptor(new WorkspaceInterceptor(identityService, context, demo));
 		registry.addInterceptor(new AccountGateInterceptor(context)).order(ACCOUNT_GATE);
 	}
 
