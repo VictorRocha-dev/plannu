@@ -85,6 +85,15 @@ A reserva já existe no Plannu: a pessoa escolhe o valor, acompanha as etapas, o
 3. Ela sugere a reserva ideal e quanto guardar por mês, a partir da renda e dos gastos.
 4. A pessoa ajusta os valores e começa.
 
+## Segurança reforçada
+
+Pedido em 22/12/2026, para depois do lançamento.
+
+- Verificação contra robôs (Turnstile) no login, no cadastro e no pagamento.
+- Iscas para robôs e agentes de IA: endereços e campos que uma pessoa não vê, para reconhecer e bloquear quem os usa.
+- Proteção contra ataques de negação de serviço (DDoS) na frente do servidor.
+- Limite de pedidos compartilhado, quando houver mais de uma instância do site ou da API.
+
 ## Assistente de IA (bem mais para frente)
 
 Uma IA para conversar sobre as próprias finanças.
