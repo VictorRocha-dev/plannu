@@ -130,8 +130,8 @@ export function hostSteps(cloneUrl: string | null): HostStep[] {
 
 export const COMMUNITY = {
   licence: [
-    "O Plannu usa a licença AGPL-3.0: qualquer pessoa pode usar, estudar, mudar e hospedar, de graça.",
-    "Quem oferece uma versão modificada a outras pessoas, inclusive como serviço na internet, publica o código dessa versão. Para uso próprio, não há nada a publicar.",
+    "O Plannu usa a licença MIT: qualquer pessoa pode usar, estudar, mudar e hospedar, de graça.",
+    "Quem distribui uma cópia só precisa manter o aviso de direitos autorais e o texto da licença.",
   ],
   made: "Criado por Victor Rocha, da Yelvo, e aberto a quem quiser ajudar.",
 } as const;
@@ -140,7 +140,7 @@ export const FAQ = {
   title: "Perguntas frequentes",
   lead: "O que costumam querer saber antes de começar.",
   items: [
-    { q: "O Plannu é gratuito e de código aberto?", a: `Sim. O código usa a licença AGPL-3.0, e hospedar o Plannu no seu próprio servidor é grátis. Quem prefere não cuidar de servidor assina o Plannu Cloud por ${CLOUD_PRICE} por mês ou ${CLOUD_YEAR} por ano.` },
+    { q: "O Plannu é gratuito e de código aberto?", a: `Sim. O código usa a licença MIT, e hospedar o Plannu no seu próprio servidor é grátis. Quem prefere não cuidar de servidor assina o Plannu Cloud por ${CLOUD_PRICE} por mês ou ${CLOUD_YEAR} por ano.` },
     { q: "Preciso saber programar?", a: "Para usar o Plannu Cloud, não. Para hospedar por conta própria, ajuda ter familiaridade com Docker e com o terminal." },
     { q: "Funciona no lugar de uma planilha?", a: "Funciona. Lançamentos, parcelas, faturas de cartão e relatórios já vêm prontos, e dá para importar o extrato do banco em OFX ou CSV em vez de digitar linha por linha." },
     { q: "Funciona no celular?", a: "Funciona, direto no navegador. Você também pode adicionar o Plannu à tela inicial do celular e abrir como um app." },

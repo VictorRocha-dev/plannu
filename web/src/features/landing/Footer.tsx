@@ -12,7 +12,7 @@ import { YelvoNameWhite } from "./YelvoLogo";
 const link = "rounded text-nav-text underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 /** `brand.maker` without the name, which the logo says. */
 const MADE_BY = brand.maker.replace(/ Yelvo$/, "");
-const LICENCE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
+const LICENCE_URL = "https://opensource.org/license/mit";
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -66,7 +66,7 @@ export function Footer({ source }: { source: string | null }) {
             </li>
             <li>
               <a href={LICENCE_URL} target="_blank" rel="noopener noreferrer" className={link}>
-                Licença AGPL-3.0<span className="sr-only"> (abre em outra aba)</span>
+                Licença MIT<span className="sr-only"> (abre em outra aba)</span>
               </a>
             </li>
           </Column>

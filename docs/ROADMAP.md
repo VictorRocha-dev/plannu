@@ -21,7 +21,7 @@ Anotado em 15/12/2026. A base já existe e roda só no computador do Victor: con
   - no aviso do teste, em Assinatura e em Preços, "Hospedar por conta própria" aparece ao lado de "Assinar";
   - uma configuração de instalação própria desliga teste, cobrança e bloqueio;
   - o bloqueio de edição precisa valer também na API, e não só no site;
-  - antes de abrir: aplicar a licença AGPL-3.0, limpar o histórico do git e escrever o guia de instalação.
+  - antes de abrir: aplicar a licença MIT (decidido em 22/12/2026), limpar o histórico do git e escrever o guia de instalação.
 - **Assinatura:** refazer o visual.
 - **Pagamento dentro do Plannu (próximo passo, já aprovado):** hoje o Asaas abre a fatura numa tela separada, e o Victor prefere pagar sem sair do app. A API do Asaas permite:
   - Pix: mostrar o QR Code e o "copia e cola" na própria tela;

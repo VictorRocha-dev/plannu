@@ -15,7 +15,7 @@ export function llmsTxt({ siteUrl, sourceUrl, demoUrl }: Links): string {
   const lines = [
     "# Plannu",
     "",
-    `> Plannu é um app web de finanças pessoais de código aberto (licença AGPL-3.0), em português do Brasil. Organiza contas, cartões e faturas, lançamentos, orçamento, reserva de emergência e investimentos. Dá para usar no servidor do Plannu por ${price} por mês ou instalar no próprio servidor, de graça. In English: Plannu is a free and open source (AGPL-3.0) personal finance web app in Brazilian Portuguese that you can self-host or use as a paid hosted service.`,
+    `> Plannu é um app web de finanças pessoais de código aberto (licença MIT), em português do Brasil. Organiza contas, cartões e faturas, lançamentos, orçamento, reserva de emergência e investimentos. Dá para usar no servidor do Plannu por ${price} por mês ou instalar no próprio servidor, de graça. In English: Plannu is a free and open source (MIT) personal finance web app in Brazilian Portuguese that you can self-host or use as a paid hosted service.`,
     "",
     "## O que é",
     "",
@@ -36,7 +36,7 @@ export function llmsTxt({ siteUrl, sourceUrl, demoUrl }: Links): string {
     "",
     "## Licença e código",
     "",
-    "- Licença: GNU AGPL-3.0. Qualquer pessoa pode usar, estudar, modificar e hospedar. Quem oferece uma versão modificada a outras pessoas, inclusive como serviço na internet, publica o código dessa versão.",
+    "- Licença: MIT. Qualquer pessoa pode usar, estudar, modificar, hospedar e distribuir, inclusive comercialmente, mantendo o aviso de direitos autorais.",
     sourceUrl ? `- [Código-fonte](${sourceUrl}): repositório público.` : "- O repositório ainda é privado e será aberto em breve. Esta linha passa a ter o endereço quando isso acontecer.",
     "",
     "## Como hospedar por conta própria",

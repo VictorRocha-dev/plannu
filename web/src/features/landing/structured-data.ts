@@ -6,7 +6,7 @@ import { FAQ, PRICES } from "./content";
 // only with ratings or reviews, which Plannu does not have, and FAQ rich results ended in May 2026. So this is not for stars
 // in the results: it states, in a form machines read without guessing, what Plannu is, what it costs and under which licence.
 
-const LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
+const LICENSE_URL = "https://opensource.org/license/mit";
 
 type Source = { siteUrl: string | null; sourceUrl: string | null };
 

@@ -3,7 +3,7 @@ import { brand } from "@/config/brand";
 import { publicSiteUrl } from "@/config/public-links";
 
 export const LANDING_TITLE = "Plannu: controle financeiro pessoal de código aberto";
-export const LANDING_DESCRIPTION = "Contas, cartões, orçamento, reserva e investimentos num app de código aberto (AGPL-3.0). Use no nosso servidor ou hospede no seu, de graça.";
+export const LANDING_DESCRIPTION = "Contas, cartões, orçamento, reserva e investimentos num app de código aberto (MIT). Use no nosso servidor ou hospede no seu, de graça.";
 export const OG_IMAGE = "/brand/plannu-og.png";
 export const OG_ALT = "Plannu, finanças pessoais de código aberto, com a tela do app e o mascote Yel";
 

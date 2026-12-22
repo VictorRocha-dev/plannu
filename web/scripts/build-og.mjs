@@ -36,7 +36,7 @@ async function wide() {
     h("div", { position: "absolute", left: 72, top: 200, flexDirection: "column", width: 480 }, [
       h("div", { fontSize: 54, fontWeight: 700, lineHeight: 1.06, letterSpacing: -1.5, flexDirection: "column" }, [h("div", {}, "O dinheiro é seu."), h("div", {}, "O código também.")]),
       h("div", { marginTop: 26, fontSize: 26, color: SOFT, lineHeight: 1.3 }, "Contas, cartões, orçamento e investimentos."),
-      h("div", { marginTop: 34 }, [pill("Open source · AGPL-3.0")]),
+      h("div", { marginTop: 34 }, [pill("Open source · MIT")]),
     ]),
     windowOf(await screen(1400), 680, { left: 600, top: 150, transform: "rotate(-0.001deg)" }),
   ]);
@@ -49,7 +49,7 @@ async function square() {
     h("div", { position: "absolute", left: 80, top: 214, flexDirection: "column", width: 1040 }, [
       h("div", { fontSize: 92, fontWeight: 700, lineHeight: 1.03, letterSpacing: -3, flexDirection: "column" }, [h("div", {}, "O dinheiro é seu."), h("div", {}, "O código também.")]),
       h("div", { marginTop: 28, fontSize: 34, color: SOFT }, "Finanças pessoais de código aberto."),
-      h("div", { marginTop: 36 }, [pill("Open source · AGPL-3.0")]),
+      h("div", { marginTop: 36 }, [pill("Open source · MIT")]),
     ]),
     windowOf(await screen(2000), 1000, { left: 100, top: 700 }),
   ]);

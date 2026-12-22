@@ -2,7 +2,7 @@
 
 Obrigado por querer ajudar. Você não precisa programar: relatar um erro, sugerir uma ideia ou apontar um texto confuso já ajuda.
 
-*English: bug reports, ideas and pull requests are welcome. Code, commits and comments are in English; text shown to users is in Brazilian Portuguese. By contributing you agree your work is released under AGPL-3.0.*
+*English: bug reports, ideas and pull requests are welcome. Code, commits and comments are in English; text shown to users is in Brazilian Portuguese. By contributing you agree your work is released under MIT.*
 
 ## Antes de começar
 
@@ -35,4 +35,4 @@ Rode o que mudou. A integração contínua roda tudo isso e só aceita com tudo 
 
 ## Licença
 
-O Plannu usa a licença [AGPL-3.0](LICENSE). Ao enviar uma contribuição, você concorda que ela seja distribuída sob a mesma licença. Não há CLA.
+O Plannu usa a licença [MIT](LICENSE). Ao enviar uma contribuição, você concorda que ela seja distribuída sob a mesma licença. Não há CLA.

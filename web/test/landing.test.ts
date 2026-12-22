@@ -72,8 +72,8 @@ describe("what the page says", () => {
 
   it("explains the licence without promising what it does not say", () => {
     const text = content.COMMUNITY.licence.join(" ");
-    expect(text).toMatch(/publica o c[óo]digo dessa vers[ãa]o/);
-    expect(text).toMatch(/uso pr[óo]prio, n[ãa]o h[áa] nada a publicar/);
+    expect(text).toContain("licença MIT");
+    expect(text).toContain("manter o aviso de direitos autorais");
   });
 
   it("gives the clone address once the repository is public, and a placeholder before", () => {

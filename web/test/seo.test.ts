@@ -155,7 +155,7 @@ describe("structured data", () => {
     expect(graph()["@graph"].map((n) => n["@type"])).toEqual(["Organization", "WebSite", "SoftwareApplication", "FAQPage"]);
     expect(typed("Organization")["@id"]).toBe(`${SITE}/#organization`);
     expect(typed("WebSite").publisher).toEqual({ "@id": `${SITE}/#organization` });
-    expect(typed("SoftwareApplication")).toMatchObject({ url: SITE, license: "https://www.gnu.org/licenses/agpl-3.0.html", isAccessibleForFree: true, codeRepository: "https://github.com/x/plannu" });
+    expect(typed("SoftwareApplication")).toMatchObject({ url: SITE, license: "https://opensource.org/license/mit", isAccessibleForFree: true, codeRepository: "https://github.com/x/plannu" });
   });
 
   it("offers the free way and the paid one, with the price the app charges", () => {
@@ -174,7 +174,7 @@ describe("structured data", () => {
   it("states no address before the site has one, and no repository before it is public", () => {
     const bare = landingGraph({ siteUrl: null, sourceUrl: null, description: "d" });
     const text = JSON.stringify(bare);
-    expect(text).not.toMatch(/https?:\/\/(?!schema\.org|www\.gnu\.org)/);
+    expect(text).not.toMatch(/https?:\/\/(?!schema\.org|opensource\.org\/license\/mit)/);
     expect(text).not.toContain("codeRepository");
     expect(breadcrumbs(null, "Termos de uso", "/termos")).toBeNull();
   });
@@ -202,7 +202,7 @@ describe("llms.txt", () => {
 
   it("states the licence and both prices as the app charges them, and every FAQ question", () => {
     const text = llmsTxt(links);
-    expect(text).toContain("AGPL-3.0");
+    expect(text).toContain("licença MIT");
     expect(text).toContain("R$ 19,90 por mês");
     expect(text).toMatch(/grátis/);
     for (const { q } of content.FAQ.items) expect(text).toContain(q);

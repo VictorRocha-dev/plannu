@@ -76,7 +76,7 @@ test("the footer hides what is not set", async ({ page }) => {
   const footer = page.getByRole("contentinfo");
   await expect(footer.getByRole("link", { name: "Termos de uso" })).toHaveAttribute("href", "/termos");
   await expect(footer.getByRole("link", { name: "Política de privacidade" })).toHaveAttribute("href", "/privacidade");
-  await expect(footer.getByRole("link", { name: /Licença AGPL-3.0/ })).toBeVisible();
+  await expect(footer.getByRole("link", { name: /Licença MIT/ })).toBeVisible();
   await expect(footer.getByText("{{")).toHaveCount(0);
   await expect(footer.getByText("CNPJ")).toHaveCount(0);
   // Who makes it, small: the name alone.

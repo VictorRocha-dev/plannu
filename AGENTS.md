@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Plannu is an open source (AGPL-3.0) personal finance app in Brazilian Portuguese. This file is for coding agents; people should start at `README.md` and `CONTRIBUTING.md`.
+Plannu is an open source (MIT) personal finance app in Brazilian Portuguese. This file is for coding agents; people should start at `README.md` and `CONTRIBUTING.md`.
 
 ## Structure
 

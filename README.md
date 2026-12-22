@@ -11,13 +11,27 @@
 </p>
 
 <p align="center">
+  <a href="https://plannu.com.br"><strong>plannu.com.br</strong></a> ·
+  <a href="https://plannu.com.br/demo">Demonstração</a> ·
+  <a href="https://plannu.com.br/docs">Documentação</a> ·
+  <a href="docs/deploy.md">Hospedar no seu servidor</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-101E4C" alt="Licença MIT"></a>
+  <img src="https://img.shields.io/badge/Next.js-16-101E4C" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/Spring%20Boot-4-101E4C" alt="Spring Boot 4">
+  <img src="https://img.shields.io/badge/Postgres-18-101E4C" alt="Postgres 18">
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="web/src/features/landing/screens/overview-dark.webp">
     <img src="web/src/features/landing/screens/overview-light.webp" alt="Visão geral do Plannu com dados de exemplo: receitas e despesas do mês, saldo das contas e faturas dos cartões" width="900">
   </picture>
 </p>
 
-> **English summary.** Plannu is a free and open source (AGPL-3.0) personal finance web app in Brazilian Portuguese: accounts, credit cards and bills, budget, emergency reserve, investments, reports, statement import (OFX, CSV, B3). Self-host it for free, or use the hosted version for R$ 19.90 a month, which pays for the server. Stack: Next.js 16, Spring Boot 4 (Java 25), Postgres, Keycloak.
+> **English summary.** Plannu is a free and open source (MIT) personal finance web app in Brazilian Portuguese: accounts, credit cards and bills, budget, emergency reserve, investments, reports, statement import (OFX, CSV, B3). Self-host it for free, or use the hosted version for R$ 19.90 a month, which pays for the server. Stack: Next.js 16, Spring Boot 4 (Java 25), Postgres, Keycloak.
 
 ## O que é
 
@@ -46,7 +60,7 @@ O Plannu não se conecta sozinho ao banco. O Open Finance entra pelo seu assiste
 | Dados | Ficam com você | Ficam no nosso servidor ([política de privacidade](web/src/app/privacidade/page.tsx)) |
 | Código e recursos | Os mesmos | Os mesmos |
 
-Não há período de teste gratuito: há uma demonstração com dados de exemplo (o link aparece na página inicial quando ela estiver no ar).
+Não há período de teste gratuito: há uma [demonstração](https://plannu.com.br/demo) com dados de exemplo, sem cadastro.
 
 ## Rodar na sua máquina
 
@@ -87,12 +101,25 @@ cd web && npm run e2e                                         # ponta a ponta (v
 
 ## Como o projeto é organizado
 
+```mermaid
+flowchart LR
+    P[Navegador] --> W["web: telas e BFF<br/>Next.js"]
+    IA[Assistente de IA] -->|MCP| A
+    W -->|HTTP com o token do login| A["api: regras, contas e cobrança<br/>Spring Boot"]
+    P --> K["Login<br/>Keycloak"]
+    W --> K
+    A --> D[(Postgres)]
+    A --> S[Asaas]
+```
+
+O navegador não chama a API direto. O site tem uma camada fina em `web/src/server`, que guarda o login num cookie, chama a API e devolve os dados para as telas. As regras de negócio e o banco ficam só em `api/`.
+
 | Pasta | O quê |
 |---|---|
 | `web/` | Site e BFF: Next.js 16 (App Router), React 19, Tailwind 4, Ark UI. Entrada com Auth.js e Keycloak, ações de servidor que chamam a API |
 | `api/` | API em Java 25 e Spring Boot 4.2, monolito modular (Spring Modulith), JPA e Flyway, Postgres 18 |
 | `auth-theme/` | Telas de login do Keycloak (Keycloakify) |
-| `infra/` | `docker-compose.yml` para Postgres e Keycloak no ambiente local |
+| `infra/` | Postgres e Keycloak no ambiente local (`docker-compose.yml`) e o pacote de produção (`production/`) |
 | `contracts/` | `openapi.yaml`, o contrato da API, gerado por um teste |
 | `docs/` | Notas sobre cobrança, administração, MCP, multi-contas, exclusão de conta e próximos passos |
 
@@ -104,6 +131,6 @@ Erros, ideias e correções são bem-vindos: leia o [CONTRIBUTING.md](CONTRIBUTI
 
 ## Licença
 
-[GNU AGPL-3.0](LICENSE). Qualquer pessoa pode usar, estudar, modificar e hospedar o Plannu, de graça. Quem oferece uma versão modificada a outras pessoas, inclusive como serviço na internet, publica o código dessa versão. Para uso próprio, não há nada a publicar.
+[MIT](LICENSE). Qualquer pessoa pode usar, estudar, modificar, hospedar e distribuir o Plannu, inclusive comercialmente. Basta manter o aviso de direitos autorais e o texto da licença.
 
 Criado por Victor Rocha, da Yelvo. Os ícones são do conjunto Solar, de 480 Design (CC BY 4.0), e a fonte é a Figtree (SIL OFL).
