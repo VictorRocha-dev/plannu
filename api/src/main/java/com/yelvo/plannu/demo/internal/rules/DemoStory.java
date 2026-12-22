@@ -29,7 +29,7 @@ public final class DemoStory {
 	private static final double FALLBACK_BITCOIN = 350_000;
 	/** What the Bitcoin of the story cost, against today: a modest gain. */
 	private static final double BITCOIN_COST_VS_TODAY = 0.93;
-	private static final double BITCOIN_QUANTITY = 0.003;
+	private static final double BITCOIN_QUANTITY = 0.002;
 	private static final double YIELD_PER_MONTH = 0.0092;
 	private static final String[] COLORS = {"5468dc", "e8632c", "2488bd", "c2417f", "b97d0c", "8457d1", "d0445c", "2e9e6b"};
 	private static final AtomicLong LAST_ID = new AtomicLong();
@@ -169,12 +169,12 @@ public final class DemoStory {
 		reserve = account("Reserva de emergência", "nubank", "OTHER", COLORS[5], false);
 		invest = account("Investimentos", "btgpactual", "INVESTMENT", COLORS[2], false);
 		story.investmentAccounts.add(invest.id());
-		main = card("Cartão principal", "nubank", COLORS[5], 1_200_000, 3, 10);
-		travel = card("Cartão viagens", "itau", COLORS[1], 800_000, 20, 27);
+		main = card("Cartão principal", "nubank", COLORS[5], 840_000, 3, 10);
+		travel = card("Cartão viagens", "itau", COLORS[1], 560_000, 20, 27);
 
-		opening(checking, 100_000);
-		opening(savings, 180_000);
-		opening(wallet, 120_000);
+		opening(checking, 70_000);
+		opening(savings, 126_000);
+		opening(wallet, 84_000);
 	}
 
 	private Story.Account account(String name, String institution, String kind, String color, boolean inTotal) {
@@ -204,13 +204,13 @@ public final class DemoStory {
 	// ---- the budget
 
 	private void budget() {
-		story.budget = new Story.Budget(900_000, YearMonth.from(today).minusMonths(6).toString());
-		part("housing", "Moradia", "home", COLORS[0], "SPENDING", 330_000);
-		part("food", "Mercado e comida", "cart", COLORS[1], "SPENDING", 160_000);
-		part("transport", "Transporte", "car", COLORS[2], "SPENDING", 70_000);
-		part("health", "Saúde e bem-estar", "health", COLORS[3], "SPENDING", 50_000);
-		part("leisure", "Lazer", "events", COLORS[4], "SPENDING", 80_000);
-		part("saving", "Reserva", "piggy", COLORS[5], "SAVING", 70_000);
+		story.budget = new Story.Budget(630_000, YearMonth.from(today).minusMonths(6).toString());
+		part("housing", "Moradia", "home", COLORS[0], "SPENDING", 231_000);
+		part("food", "Mercado e comida", "cart", COLORS[1], "SPENDING", 112_000);
+		part("transport", "Transporte", "car", COLORS[2], "SPENDING", 49_000);
+		part("health", "Saúde e bem-estar", "health", COLORS[3], "SPENDING", 35_000);
+		part("leisure", "Lazer", "events", COLORS[4], "SPENDING", 56_000);
+		part("saving", "Reserva", "piggy", COLORS[5], "SAVING", 49_000);
 		for (String key : List.of("rent", "condo", "energy", "internet")) {
 			partOfCategory.put(key, "housing");
 		}
@@ -330,15 +330,15 @@ public final class DemoStory {
 	}
 
 	private void fixedSeries() {
-		series("Salário", 900_000, 5, "salary", Pay.ACCOUNT, true, null);
-		series("Aluguel", 220_000, 10, "rent", Pay.ACCOUNT, false, null);
-		series("Condomínio", 48_000, 10, "condo", Pay.ACCOUNT, false, null);
-		series("Internet", 11_990, 15, "internet", Pay.ACCOUNT, false, null);
-		series("Plano do celular", 6_990, 18, "internet", Pay.CARD_MAIN, false, null);
-		series("Academia", 12_990, 7, "gym", Pay.CARD_MAIN, false, "saúde");
-		series("Assinatura de vídeo", 3_990, 12, "streaming", Pay.CARD_MAIN, false, null);
-		series("Seguro do carro", 18_740, 22, "carinsurance", Pay.CARD_TRAVEL, false, null);
-		series("Curso de inglês", 28_900, 8, "education", Pay.ACCOUNT, false, null);
+		series("Salário", 630_000, 5, "salary", Pay.ACCOUNT, true, null);
+		series("Aluguel", 154_000, 10, "rent", Pay.ACCOUNT, false, null);
+		series("Condomínio", 33_600, 10, "condo", Pay.ACCOUNT, false, null);
+		series("Internet", 8_490, 15, "internet", Pay.ACCOUNT, false, null);
+		series("Plano do celular", 4_990, 18, "internet", Pay.CARD_MAIN, false, null);
+		series("Academia", 8_990, 7, "gym", Pay.CARD_MAIN, false, "saúde");
+		series("Assinatura de vídeo", 2_790, 12, "streaming", Pay.CARD_MAIN, false, null);
+		series("Seguro do carro", 13_120, 22, "carinsurance", Pay.CARD_TRAVEL, false, null);
+		series("Curso de inglês", 19_900, 8, "education", Pay.ACCOUNT, false, null);
 	}
 
 	// ---- the rest of the month
@@ -349,21 +349,21 @@ public final class DemoStory {
 
 	private void variableLife() {
 		List<Template> templates = List.of(
-			new Template("market", List.of("Supermercado", "Hortifruti", "Padaria", "Mercadinho do bairro"), 70, 270, 5, 7, Pay.MIX, null),
-			new Template("restaurants", List.of("Almoço", "Jantar com amigos", "Restaurante japonês", "Pizzaria", "Café da tarde"), 30, 130, 3, 5, Pay.CARD_MAIN, null),
-			new Template("delivery", List.of("Pedido de comida", "Lanche"), 24, 60, 2, 4, Pay.CARD_MAIN, null),
-			new Template("rides", List.of("Corrida de aplicativo"), 12, 38, 4, 6, Pay.CARD_MAIN, null),
-			new Template("fuel", List.of("Posto de combustível"), 120, 180, 2, 2, Pay.CARD_TRAVEL, null),
-			new Template("pharmacy", List.of("Farmácia"), 22, 100, 1, 2, Pay.ACCOUNT, "saúde"),
-			new Template("doctor", List.of("Consulta médica", "Exames de rotina"), 140, 300, 0, 1, Pay.ACCOUNT, "saúde"),
-			new Template("outings", List.of("Cinema", "Show", "Bar com amigos", "Passeio no parque"), 40, 180, 1, 3, Pay.CARD_MAIN, null),
-			new Template("clothing", List.of("Loja de roupas", "Calçados"), 90, 300, 0, 1, Pay.CARD_MAIN, null),
-			new Template("pets", List.of("Ração", "Banho e tosa", "Veterinário"), 50, 200, 1, 1, Pay.MIX, null),
-			new Template("gifts", List.of("Presente de aniversário", "Flores"), 60, 200, 0, 1, Pay.CARD_MAIN, "presente"),
-			new Template("selfcare", List.of("Salão de beleza", "Manicure"), 70, 160, 0, 1, Pay.CARD_MAIN, null),
-			new Template("homeitems", List.of("Produtos de limpeza", "Utensílios de cozinha"), 35, 140, 0, 1, Pay.CARD_MAIN, "casa"),
-			new Template("carcare", List.of("Troca de óleo", "Revisão", "Lavagem completa"), 100, 300, 0, 1, Pay.CARD_TRAVEL, null),
-			new Template("market", List.of("Feira"), 38, 80, 1, 1, Pay.WALLET, null));
+			new Template("market", List.of("Supermercado", "Hortifruti", "Padaria", "Mercadinho do bairro"), 49, 189, 5, 7, Pay.MIX, null),
+			new Template("restaurants", List.of("Almoço", "Jantar com amigos", "Restaurante japonês", "Pizzaria", "Café da tarde"), 21, 91, 3, 5, Pay.CARD_MAIN, null),
+			new Template("delivery", List.of("Pedido de comida", "Lanche"), 17, 42, 2, 4, Pay.CARD_MAIN, null),
+			new Template("rides", List.of("Corrida de aplicativo"), 8, 27, 4, 6, Pay.CARD_MAIN, null),
+			new Template("fuel", List.of("Posto de combustível"), 84, 126, 2, 2, Pay.CARD_TRAVEL, null),
+			new Template("pharmacy", List.of("Farmácia"), 15, 70, 1, 2, Pay.ACCOUNT, "saúde"),
+			new Template("doctor", List.of("Consulta médica", "Exames de rotina"), 98, 210, 0, 1, Pay.ACCOUNT, "saúde"),
+			new Template("outings", List.of("Cinema", "Show", "Bar com amigos", "Passeio no parque"), 28, 126, 1, 3, Pay.CARD_MAIN, null),
+			new Template("clothing", List.of("Loja de roupas", "Calçados"), 63, 210, 0, 1, Pay.CARD_MAIN, null),
+			new Template("pets", List.of("Ração", "Banho e tosa", "Veterinário"), 35, 140, 1, 1, Pay.MIX, null),
+			new Template("gifts", List.of("Presente de aniversário", "Flores"), 42, 140, 0, 1, Pay.CARD_MAIN, "presente"),
+			new Template("selfcare", List.of("Salão de beleza", "Manicure"), 49, 112, 0, 1, Pay.CARD_MAIN, null),
+			new Template("homeitems", List.of("Produtos de limpeza", "Utensílios de cozinha"), 24, 98, 0, 1, Pay.CARD_MAIN, "casa"),
+			new Template("carcare", List.of("Troca de óleo", "Revisão", "Lavagem completa"), 70, 210, 0, 1, Pay.CARD_TRAVEL, null),
+			new Template("market", List.of("Feira"), 27, 56, 1, 1, Pay.WALLET, null));
 		for (YearMonth month = YearMonth.from(first); !month.isAfter(YearMonth.from(today)); month = month.plusMonths(1)) {
 			for (Template template : templates) {
 				int count = template.min() + random.nextInt(template.max() - template.min() + 1);
@@ -381,7 +381,7 @@ public final class DemoStory {
 			energyBill(month);
 			if (random.nextInt(12) < 7) {
 				LocalDate date = day(month, 18 + random.nextInt(8));
-				long cents = money(500, 1_100);
+				long cents = money(350, 770);
 				if (!date.isAfter(today)) {
 					Story.Tx t = tx("INCOME", "Projeto freelance", cents, date);
 					t.categoryId = categories.get("freelance").id();
@@ -394,18 +394,18 @@ public final class DemoStory {
 
 	private void energyBill(YearMonth month) {
 		LocalDate date = day(month, 12);
-		long cents = money(140, 220);
+		long cents = money(98, 154);
 		if (!date.isAfter(today.plusDays(10))) {
 			expense("Conta de luz", cents, date, "energy", Pay.ACCOUNT);
 		}
 	}
 
 	private void installments() {
-		installment("Geladeira", 18_000, 12, 9, 6, main, "homeitems", "casa");
-		installment("Notebook", 29_000, 10, 5, 14, main, "gadgets", null);
-		installment("Sofá", 25_000, 6, 3, 9, main, "homeitems", "casa");
-		installment("Passagens aéreas", 26_000, 4, 1, 14, travel, "trips", "viagem");
-		Story.Tx hotel = expense("Hospedagem", 60_000, YearMonth.from(today).minusMonths(1).atDay(16), "trips", Pay.CARD_TRAVEL);
+		installment("Geladeira", 12_600, 12, 9, 6, main, "homeitems", "casa");
+		installment("Notebook", 20_300, 10, 5, 14, main, "gadgets", null);
+		installment("Sofá", 17_500, 6, 3, 9, main, "homeitems", "casa");
+		installment("Passagens aéreas", 18_200, 4, 1, 14, travel, "trips", "viagem");
+		Story.Tx hotel = expense("Hospedagem", 42_000, YearMonth.from(today).minusMonths(1).atDay(16), "trips", Pay.CARD_TRAVEL);
 		tag(hotel, "viagem");
 	}
 
@@ -439,7 +439,7 @@ public final class DemoStory {
 	}
 
 	private void reserve() {
-		long balance = 620_000;
+		long balance = 434_000;
 		opening(reserve, balance);
 		for (YearMonth month = YearMonth.from(first); !month.isAfter(YearMonth.from(today)); month = month.plusMonths(1)) {
 			if (month.isAfter(YearMonth.from(first))) {
@@ -452,13 +452,13 @@ public final class DemoStory {
 			}
 			LocalDate deposit = day(month, 6);
 			if (!deposit.isAfter(today)) {
-				transfer("Guardado na reserva", 70_000, deposit, checking, reserve).reserveKind = "DEPOSIT";
-				balance += 70_000;
+				transfer("Guardado na reserva", 49_000, deposit, checking, reserve).reserveKind = "DEPOSIT";
+				balance += 49_000;
 			}
 		}
 		// Half way: the target is twice what is saved, to the nearest R$ 500.
 		long target = Math.max(100_000, Math.round(balance * 2 / 50_000.0) * 50_000);
-		story.reserve = new Story.Reserve(target, 0.1465, 70_000, balance, today.minusDays(1), reserve.id());
+		story.reserve = new Story.Reserve(target, 0.1465, 49_000, balance, today.minusDays(1), reserve.id());
 	}
 
 	// ---- the portfolio
@@ -489,19 +489,19 @@ public final class DemoStory {
 
 	private void investments() {
 		Story.Investment treasury = investment("FIXED", "Tesouro Selic " + (today.getYear() + 3), null, "TREASURY", "SELIC", 1.0, LocalDate.of(today.getYear() + 3, 3, 1));
-		buy(treasury, 0, 1, 200_000, null, true);
+		buy(treasury, 0, 1, 140_000, null, true);
 		// A monthly habit: a little into the Treasury on the 8th, after the reserve.
 		for (int monthsAgo = 10; monthsAgo >= 1; monthsAgo--) {
-			buy(treasury, monthsAgo, 8, 60_000, null, false);
+			buy(treasury, monthsAgo, 8, 42_000, null, false);
 		}
 		Story.Investment cdb = investment("FIXED", "CDB 110% do CDI", null, "CDB", "CDI", 1.10, day(YearMonth.from(today).plusMonths(15), 1));
-		buy(cdb, 8, 10, 150_000, null, false);
-		buy(cdb, 3, 10, 70_000, null, false);
+		buy(cdb, 8, 10, 105_000, null, false);
+		buy(cdb, 3, 10, 49_000, null, false);
 		Story.Investment lci = investment("FIXED", "LCI 94% do CDI", null, "LCI", "CDI", 0.94, day(YearMonth.from(today).plusMonths(11), 1));
-		buy(lci, 6, 8, 120_000, null, false);
+		buy(lci, 6, 8, 84_000, null, false);
 		Story.Investment fund = investment("FUND", "Fundo de renda fixa", null, null, null, null, null);
-		buy(fund, 9, 15, 80_000, null, false);
-		long worth = 80_000;
+		buy(fund, 9, 15, 56_000, null, false);
+		long worth = 56_000;
 		for (int monthsAgo = 7; monthsAgo >= 1; monthsAgo--) {
 			worth = Math.round(worth * (1.0 + 0.006 + random.nextInt(6) / 1000.0));
 			story.moves.add(new Story.Move(nextId(), fund.id(), "VALUE", day(YearMonth.from(today).minusMonths(monthsAgo), 28), null, worth));

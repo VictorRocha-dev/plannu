@@ -223,13 +223,13 @@ class DemoStoryTests {
 		for (YearMonth month = YearMonth.from(TODAY).minusMonths(10); month.isBefore(YearMonth.from(TODAY)); month = month.plusMonths(1)) {
 			long[] profile = monthProfile(story, month);
 			double share = (double) profile[1] / profile[0];
-			assertThat(profile[0]).as("income of " + month).isBetween(900_000L, 1_100_000L);
+			assertThat(profile[0]).as("income of " + month).isBetween(630_000L, 770_000L);
 			assertThat(share).as("spending share of " + month + " (" + profile[0] + " in, " + profile[1] + " out)").isBetween(0.62, 0.90);
 			incomes.add(profile[0]);
 			distinctSpending.add(profile[1]);
 		}
 		assertThat(distinctSpending).hasSizeGreaterThan(6);
-		assertThat(incomes.stream().mapToLong(Long::longValue).average().orElse(0)).isBetween(920_000.0, 990_000.0);
+		assertThat(incomes.stream().mapToLong(Long::longValue).average().orElse(0)).isBetween(644_000.0, 693_000.0);
 	}
 
 	@Test
@@ -237,8 +237,8 @@ class DemoStoryTests {
 		Story story = DemoStory.of(TODAY);
 		YearMonth month = YearMonth.from(TODAY);
 		long[] profile = monthProfile(story, month);
-		assertThat(profile[0]).as("income so far").isBetween(850_000L, 1_050_000L);
-		assertThat((double) profile[1] / 930_000).as("spending against R$ 9.300 (" + profile[1] + ")").isBetween(0.7, 0.92);
+		assertThat(profile[0]).as("income so far").isBetween(595_000L, 735_000L);
+		assertThat((double) profile[1] / 651_000).as("spending against R$ 6.510 (" + profile[1] + ")").isBetween(0.7, 0.92);
 
 		Map<UUID, Long> spent = new HashMap<>();
 		for (Story.Tx t : story.transactions) {
