@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { COOKIE_NOTICE, COOKIE_NOTICE_SEEN } from "./cookie-notice";
 
+// Pages made of a form that the notice would cover on a phone: there it sits at the very end of the page instead of floating.
+const FORM_PAGES = /^\/(assinatura|criar-conta|login|onboarding)(\/|$)/;
 const YEAR = 60 * 60 * 24 * 365;
 
 /**
@@ -13,6 +16,7 @@ const YEAR = 60 * 60 * 24 * 365;
  */
 export function CookieNotice() {
   const [open, setOpen] = useState(true);
+  const inFlow = FORM_PAGES.test(usePathname());
   if (!open) return null;
 
   const close = () => {
@@ -23,7 +27,7 @@ export function CookieNotice() {
   return (
     <section
       aria-label="Aviso de cookies"
-      className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-[14px] leading-relaxed text-ink-muted shadow-popover sm:right-6 sm:bottom-6 sm:left-auto sm:max-w-[440px]"
+      className={`z-40 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-line bg-surface p-4 text-[14px] leading-relaxed text-ink-muted shadow-popover sm:fixed sm:right-6 sm:bottom-6 sm:left-auto sm:max-w-[440px] ${inFlow ? "relative mx-4 mt-2 mb-4" : "fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))]"}`}
     >
       <p className="min-w-[220px] flex-1">
         Usamos só cookies necessários, para o login e o tema.{" "}

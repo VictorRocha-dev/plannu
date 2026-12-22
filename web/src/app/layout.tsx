@@ -13,7 +13,6 @@ import { brand } from "@/config/brand";
 import { themeInitScript } from "@/lib/theme";
 import { openWithoutSubscription } from "@/features/billing/gate";
 import { PlanInactiveGate } from "@/features/billing/PlanInactiveGate";
-import { SubscriptionBanner } from "@/features/billing/SubscriptionBanner";
 import { DemoBar } from "@/features/demo/DemoBar";
 import { sourceUrl } from "@/config/public-links";
 import { isDemoSession } from "@/server/demo-session";
@@ -84,7 +83,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <PlanInactiveGate readOnly={Boolean(features.inactive)}>
         <RefsProvider value={refs}>
           <ComposerProvider>
-            <AppShell user={user} signedIn={signedIn} features={features} banner={features.demo ? <DemoBar sourceHref={sourceUrl()} /> : <SubscriptionBanner />}>
+            <AppShell user={user} signedIn={signedIn} features={features} banner={features.demo ? <DemoBar sourceHref={sourceUrl()} /> : undefined}>
               {children}
             </AppShell>
           </ComposerProvider>

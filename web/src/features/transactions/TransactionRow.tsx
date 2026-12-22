@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { ArrowRightIcon, DislikeIcon, LikeIcon } from "@/components/icons";
 import { useTransition } from "react";
 import { Amount } from "@/components/finance/Amount";
@@ -41,11 +42,14 @@ export function TransactionRow({ transaction: t, today, detailed, selecting, sel
   const status = t.paid ? (incoming ? "Recebido" : "Pago") : t.date < today ? "Atrasado" : incoming ? "Não recebido" : "Não pago";
   const subtitle = t.type === "transfer" ? "Transferência" : t.type === "invoice_payment" ? `Fatura ${refs.card(t.card_id)?.name.trim() ?? ""}` : (refs.category(t.category_id)?.name ?? "Sem categoria");
 
-  const togglePaid = () =>
+  const blocked = useWriteGuard();
+  const togglePaid = () => {
+    if (blocked()) return;
     start(async () => {
       const r = await setPaidAction(t.id, !t.paid);
       if (!r.ok) notify.error(r.error);
     });
+  };
 
   return (
     <li className={cx("relative flex items-center rounded-xl transition-colors hover:bg-accent-soft", selected && "bg-accent-soft")}>

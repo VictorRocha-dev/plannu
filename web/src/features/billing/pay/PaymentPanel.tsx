@@ -4,23 +4,26 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CreditCardIcon, ReceiptTextIcon } from "@/components/icons";
 import { formatBRL } from "@/domain/money";
 import { changeMethodAction, refreshBillingAction, subscribeAction } from "@/server/api/billing-actions";
 import type { BillingOverview, PayMethod, PlanOffer } from "@/server/api/billing";
 import { cardReady, digitsOf, parseExpiry, type CardFields } from "../card";
 import { formatCpf, isValidCpf } from "../cpf";
+import { formatCep, formatPhone, isValidCep, isValidPhone } from "../payer";
 import { PLANS, type PlanId } from "../pricing";
 import { CardForm } from "./CardForm";
+import { ChoiceCards } from "./ChoiceCards";
+import { PixIcon } from "./icons";
 import { Pending } from "./Pending";
 
 const EMPTY_CARD: CardFields = { holder: "", number: "", expiry: "", cvv: "" };
 const POLL_MS = 4000;
 const METHODS = [
-  { value: "pix", label: "Pix" },
-  { value: "credit_card", label: "Cartão" },
-  { value: "boleto", label: "Boleto" },
-] as const;
+  { value: "pix" as const, title: "Pix", detail: "Na hora", icon: PixIcon },
+  { value: "credit_card" as const, title: "Cartão", detail: "Na hora", icon: CreditCardIcon },
+  { value: "boleto" as const, title: "Boleto", detail: "Até 3 dias úteis", icon: ReceiptTextIcon },
+];
 
 /** The plans the API offers, or the known ones while it does not list them. */
 function offersOf(overview: BillingOverview): PlanOffer[] {
@@ -36,7 +39,7 @@ function offersOf(overview: BillingOverview): PlanOffer[] {
  * charged at once. `mode` "change" is the same for an existing subscription (new card or new method). Reloading keeps a pending
  * Pix or boleto because it comes from GET /billing. When the payment is seen, the person moves on by themselves.
  */
-export function PaymentPanel({ overview: initial, holderName, mode = "subscribe", onDone }: { overview: BillingOverview; holderName: string; mode?: "subscribe" | "change"; onDone?: () => void }) {
+export function PaymentPanel({ overview: initial, holderName, mode = "subscribe", onDone, onState }: { overview: BillingOverview; holderName: string; mode?: "subscribe" | "change"; onDone?: () => void; /** The page around the panel follows the plan chosen and whether a payment is being waited for. */ onState?: (state: { plan: PlanId; waiting: boolean }) => void }) {
   const router = useRouter();
   const [overview, setOverview] = useState(initial);
   const offers = offersOf(overview);
@@ -46,11 +49,17 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
   const [cpf, setCpf] = useState("");
   const [cpfError, setCpfError] = useState<string | null>(null);
   const [card, setCard] = useState<CardFields>(EMPTY_CARD);
+  // A card also asks for the payer's phone, postal code and address number: Asaas needs them to approve it.
+  const [phone, setPhone] = useState("");
+  const [cep, setCep] = useState("");
+  const [addressNumber, setAddressNumber] = useState("");
   const [refusal, setRefusal] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [pendingCall, start] = useTransition();
   const pending = overview.pending && !choosing ? overview.pending : null;
   const offer = offers.find((o) => o.id === plan) ?? offers[0];
+  const waiting = pending !== null;
+  useEffect(() => onState?.({ plan, waiting }), [plan, waiting, onState]);
 
   const finish = () => {
     if (mode === "subscribe") router.push("/assinatura/sucesso");
@@ -83,7 +92,11 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
       if (!name.trim()) setRefusal("Informe o nome de quem paga.");
       return;
     }
-    const holder = { name: name.trim(), cpf };
+    if (method === "credit_card" && !(isValidPhone(phone) && isValidCep(cep) && addressNumber.trim())) {
+      setRefusal("Confira o telefone com DDD, o CEP e o número do endereço.");
+      return;
+    }
+    const holder = { name: name.trim(), cpf, ...(method === "credit_card" ? { phone: digitsOf(phone), postalCode: digitsOf(cep), addressNumber: addressNumber.trim() } : {}) };
     let cardInput: { holderName: string; number: string; expiryMonth: string; expiryYear: string; cvv: string } | undefined;
     if (method === "credit_card") {
       if (!cardReady(card)) {
@@ -117,17 +130,28 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
       {mode === "subscribe" ? (
         <fieldset className="grid gap-2.5">
           <legend className="mb-2 text-[14px] font-semibold">Plano</legend>
-          <SegmentedControl<PlanId> label="Plano" fullWidth value={plan} onChange={setPlan} options={offers.map((o) => ({ value: o.id, label: o.label }))} />
-          <p className="text-[14px] text-ink-muted" aria-live="polite">
-            <span className="num text-[22px] font-semibold text-ink">{formatBRL(offer.chargeCents)}</span> {offer.months === 1 ? "por mês" : `por ano, ${formatBRL(offer.monthlyCents)} por mês`}
-            {offer.savingsPercent > 0 ? <span className="ml-2 rounded-full bg-success-soft px-2 py-0.5 text-[12.5px] font-semibold text-success">economize {offer.savingsPercent}%</span> : null}
-          </p>
+          <ChoiceCards<PlanId>
+            label="Plano"
+            columns={2}
+            value={plan}
+            onChange={setPlan}
+            choices={offers.map((o) => ({
+              value: o.id,
+              title: o.label,
+              badge: o.savingsPercent > 0 ? `economize ${o.savingsPercent}%` : undefined,
+              detail: (
+                <>
+                  <span className="num font-semibold text-ink">{formatBRL(o.monthlyCents)}</span> por mês{o.months > 1 ? `, cobrado ${formatBRL(o.chargeCents)} por ano` : ""}
+                </>
+              ),
+            }))}
+          />
         </fieldset>
       ) : null}
 
       <fieldset className="grid gap-2.5">
         <legend className="mb-2 text-[14px] font-semibold">Forma de pagamento</legend>
-        <SegmentedControl<PayMethod> label="Forma de pagamento" fullWidth value={method} onChange={setMethod} options={[...METHODS]} />
+        <ChoiceCards<PayMethod> label="Forma de pagamento" columns={3} value={method} onChange={setMethod} choices={METHODS} />
       </fieldset>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -136,7 +160,16 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
           onChange={(e) => { setCpf(formatCpf(e.target.value)); setCpfError(null); }} error={cpfError} />
       </div>
 
-      {method === "credit_card" ? <CardForm value={card} onChange={setCard} disabled={pendingCall} /> : null}
+      {method === "credit_card" ? (
+        <>
+          <CardForm value={card} onChange={setCard} disabled={pendingCall} />
+          <div className="grid gap-3 sm:grid-cols-[1.3fr_1fr_.7fr]">
+            <TextField label="Telefone com DDD" name="tel" autoComplete="tel-national" inputMode="tel" placeholder="(11) 91234-5678" value={phone} disabled={pendingCall} onChange={(e) => setPhone(formatPhone(e.target.value))} />
+            <TextField label="CEP" name="postal-code" autoComplete="postal-code" inputMode="numeric" placeholder="00000-000" value={cep} disabled={pendingCall} onChange={(e) => setCep(formatCep(e.target.value))} />
+            <TextField label="Número" name="address-number" autoComplete="off" value={addressNumber} disabled={pendingCall} onChange={(e) => setAddressNumber(e.target.value.slice(0, 10))} />
+          </div>
+        </>
+      ) : null}
       {method === "pix" ? <p className="text-[14px] text-ink-muted">Você recebe um QR Code e um código para copiar. O acesso é liberado assim que o Pix é pago.</p> : null}
       {method === "boleto" ? <p className="text-[14px] text-ink-muted">O banco pode levar até 3 dias úteis para avisar o pagamento. Para entrar na hora, prefira Pix ou cartão.</p> : null}
 

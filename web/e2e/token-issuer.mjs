@@ -2,7 +2,7 @@
 // RS256 key generated at start, and signs the tokens of one test user with the claims the API checks (iss, aud plannu-api, exp,
 // sub; e-mail and name for the account that is provisioned on the first request). Nothing in the API is relaxed: the API is
 // pointed here through AUTH_ISSUER_URI and validates signature, issuer, audience and expiry as it does against Keycloak.
-import { createPrivateKey, createSign, generateKeyPairSync, randomUUID } from "node:crypto";
+import { createHash, createPrivateKey, createSign, generateKeyPairSync, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
 
@@ -27,12 +27,14 @@ export const TEST_UNPAID = {
   name: "Sem Assinatura E2E",
 };
 
-/** Users whose plan the fake of the payment endpoints controls (e2e/fake-billing.mjs). */
-export const TEST_PAYER = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c1", email: "payer@plannu.test", name: "Pessoa Pagante" };
+/** A person whose plan the tests turn into an ended one with SQL (see e2e/17-payments.spec.ts). */
 export const TEST_EXPIRED = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c2", email: "expired@plannu.test", name: "Plano Vencido" };
-export const TEST_GRANTED = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c3", email: "granted@plannu.test", name: "Acesso Liberado" };
 
-const USERS = { admin: TEST_ADMIN, unpaid: TEST_UNPAID, payer: TEST_PAYER, expired: TEST_EXPIRED, granted: TEST_GRANTED };
+const USERS = { admin: TEST_ADMIN, unpaid: TEST_UNPAID, expired: TEST_EXPIRED };
+
+/** A person made up for one test: `pay-abc` (never paid), `gr-abc` (to be released by the owner). Same e-mail and subject every time. */
+const MADE_UP = /^(?:pay|gr|acc)-[a-z0-9]{1,16}$/;
+const madeUp = (who) => ({ sub: `3f0c1d2e-0000-4000-8000-${createHash("sha1").update(who).digest("hex").slice(0, 12)}`, email: `${who}@plannu.test`, name: "Pessoa Teste" });
 
 /** The client of the live demo (realm client `plannu-demo`): a service account, so its token has no e-mail and no name. */
 export const DEMO_CLIENT = { id: "plannu-demo", secret: "e2e-demo-secret" };
@@ -112,7 +114,7 @@ export async function startTokenIssuer({ port = 0, path = "/realms/plannu-e2e", 
       const aud = url.searchParams.get("aud") ?? undefined;
       const expiresIn = url.searchParams.has("expires_in") ? Number(url.searchParams.get("expires_in")) : undefined;
       const wanted = url.searchParams.get("user") ?? "";
-      const user = Object.hasOwn(USERS, wanted) ? USERS[wanted] : undefined;
+      const user = Object.hasOwn(USERS, wanted) ? USERS[wanted] : MADE_UP.test(wanted) ? madeUp(wanted) : undefined;
       return send({ access_token: sign({ aud, expiresIn, user }), token_type: "Bearer", expires_in: expiresIn ?? 3600 });
     }
     res.writeHead(404).end();

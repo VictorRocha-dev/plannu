@@ -109,8 +109,9 @@ describe("the other routes", () => {
     mocks.exportTransactionsCsv.mockResolvedValue(new Response("csv"));
     mocks.exportDataArchive.mockResolvedValue(new Response("zip"));
     expect(await (await getCsv(new Request("http://localhost/api/export"))).text()).toBe("csv");
+    expect(mocks.authorize).toHaveBeenNthCalledWith(1, expect.any(Request), undefined, { allowDeleting: true });
     expect(await (await getArchive(new Request("http://localhost/api/conta/exportar"))).text()).toBe("zip");
-    expect(mocks.authorize).toHaveBeenLastCalledWith(expect.any(Request), "import");
+    expect(mocks.authorize).toHaveBeenLastCalledWith(expect.any(Request), "import", { allowDeleting: true });
     mocks.authorize.mockResolvedValueOnce({ denied: denied() });
     expect((await getCsv(new Request("http://localhost/api/export"))).status).toBe(401);
   });

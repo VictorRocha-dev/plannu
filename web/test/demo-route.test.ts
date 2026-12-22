@@ -6,8 +6,6 @@ vi.mock("@/auth", () => ({ auth: async () => mocks.session }));
 vi.mock("@/server/demo", async (original) => ({ ...(await original<typeof import("@/server/demo")>()), requestDemoToken: mocks.token }));
 
 const { GET } = await import("@/app/demo/route");
-const { getControl } = await import("@/server/control/db");
-const { sql } = await import("@/server/sql");
 
 let address = 0;
 const open = (headers: Record<string, string> = {}) => GET(new NextRequest("http://localhost:5175/demo", { headers: { "x-forwarded-for": `10.9.0.${++address}`, ...headers } }));
@@ -21,7 +19,7 @@ beforeEach(() => {
 });
 
 describe("GET /demo", () => {
-  it("opens the demo: a session cookie, the demo user and the home page", async () => {
+  it("opens the demo: a session cookie and the home page", async () => {
     const response = await open();
 
     expect(response.status).toBe(307);
@@ -30,7 +28,6 @@ describe("GET /demo", () => {
     expect(cookie?.value).toBeTruthy();
     expect(response.headers.get("set-cookie")).toMatch(/HttpOnly/i);
     expect(response.headers.get("set-cookie")).toMatch(/SameSite=lax/i);
-    expect(await sql(await getControl()).get("SELECT id FROM users WHERE id = 'plannu-demo-visitor'")).toBeTruthy();
   });
 
   it("marks the cookie secure on https", async () => {

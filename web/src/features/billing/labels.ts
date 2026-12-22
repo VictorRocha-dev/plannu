@@ -73,12 +73,3 @@ export const PAYMENT_METHOD: Record<string, string> = {
   TRANSFER: "Transferência",
   DEPOSIT: "Depósito",
 };
-
-/** Cookie that hides the banner for the rest of the day (read on the server, so it never flashes). */
-export const BANNER_COOKIE = "plannu-billing-banner";
-
-/** The slim banner above the app: the read-only mode of a subscription that ended. Null when there is nothing to say (and for an account that never paid, which has its own page). */
-export function bannerOf(o: Pick<BillingOverview, "status" | "access">): { kind: "read_only"; text: string } | null {
-  if (o.status === "none") return null;
-  return o.access === "read_only" ? { kind: "read_only", text: "Assinatura vencida: modo somente leitura" } : null;
-}

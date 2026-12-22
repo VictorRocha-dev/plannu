@@ -51,11 +51,19 @@ export function softwareApplication({ siteUrl, sourceUrl, description }: Source 
       { "@type": "Offer", name: PRICES.self.name, description: "Código aberto: você instala e cuida do servidor.", price: "0", priceCurrency: "BRL" },
       {
         "@type": "Offer",
-        name: PRICES.cloud.name,
+        name: `${PRICES.cloud.name} mensal`,
         description: "No servidor do Plannu, por assinatura mensal sem fidelidade.",
         price: (PLANS.monthly.chargeCents / 100).toFixed(2),
         priceCurrency: "BRL",
         priceSpecification: { "@type": "UnitPriceSpecification", price: (PLANS.monthly.chargeCents / 100).toFixed(2), priceCurrency: "BRL", billingDuration: "P1M" },
+      },
+      {
+        "@type": "Offer",
+        name: `${PRICES.cloud.name} anual`,
+        description: "No servidor do Plannu, por assinatura anual, que sai mais barata que doze meses do plano mensal.",
+        price: (PLANS.yearly.chargeCents / 100).toFixed(2),
+        priceCurrency: "BRL",
+        priceSpecification: { "@type": "UnitPriceSpecification", price: (PLANS.yearly.chargeCents / 100).toFixed(2), priceCurrency: "BRL", billingDuration: "P1Y" },
       },
     ],
   };

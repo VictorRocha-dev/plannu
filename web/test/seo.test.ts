@@ -150,7 +150,7 @@ describe("structured data", () => {
 
   it("offers the free way and the paid one, with the price the app charges", () => {
     const offers = typed("SoftwareApplication").offers as { price: string; priceCurrency: string; priceSpecification?: { billingDuration: string } }[];
-    expect(offers.map((o) => o.price)).toEqual(["0", "19.90"]);
+    expect(offers.map((o) => o.price)).toEqual(["0", "19.90", "199.00"]);
     expect(offers.every((o) => o.priceCurrency === "BRL")).toBe(true);
     expect(offers[1].priceSpecification?.billingDuration).toBe("P1M");
   });

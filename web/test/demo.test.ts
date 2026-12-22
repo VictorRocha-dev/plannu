@@ -1,8 +1,6 @@
 import { decode } from "next-auth/jwt";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getControl } from "@/server/control/db";
-import { DEMO_EMAIL, DEMO_USER_ID, demoEnabled, demoSessionCookie, ensureDemoUser, requestDemoToken, sessionCookieName } from "@/server/demo";
-import { sql } from "@/server/sql";
+import { DEMO_EMAIL, DEMO_USER_ID, demoEnabled, demoSessionCookie, requestDemoToken, sessionCookieName } from "@/server/demo";
 
 const SECRET = "test-secret-for-the-demo-cookie";
 
@@ -49,30 +47,6 @@ describe("requestDemoToken", () => {
   });
 });
 
-describe("ensureDemoUser", () => {
-  it("creates one active user with the terms accepted and no subscription, and is safe to repeat", async () => {
-    const control = await getControl();
-    await ensureDemoUser(control);
-    await ensureDemoUser(control, new Date("2030-01-01T00:00:00Z"));
-
-    const q = sql(control);
-    const users = await q.all<{ id: string; email: string; status: string; terms_accepted_at: string | null; created_at: string }>("SELECT * FROM users WHERE id = ?", [DEMO_USER_ID]);
-    expect(users).toHaveLength(1);
-    expect(users[0]).toMatchObject({ email: DEMO_EMAIL, status: "active" });
-    expect(users[0].terms_accepted_at).not.toBeNull();
-    expect(users[0].created_at).not.toContain("2030");
-    expect(await q.all("SELECT * FROM subscriptions WHERE user_id = ?", [DEMO_USER_ID])).toHaveLength(0);
-  });
-
-  it("brings the user back if it was ever marked deleted", async () => {
-    const control = await getControl();
-    await ensureDemoUser(control);
-    await sql(control).run("UPDATE users SET status = 'deleted' WHERE id = ?", [DEMO_USER_ID]);
-    await ensureDemoUser(control);
-    expect((await sql(control).get<{ status: string }>("SELECT status FROM users WHERE id = ?", [DEMO_USER_ID]))?.status).toBe("active");
-  });
-});
-
 describe("demoSessionCookie", () => {
   const inAnHour = () => Math.floor(Date.now() / 1000) + 3600;
 
@@ -82,7 +56,7 @@ describe("demoSessionCookie", () => {
     expect(cookie.name).toBe("authjs.session-token");
     expect(cookie.maxAge).toBe(30 * 60);
     const token = await decode({ token: cookie.value, secret: SECRET, salt: cookie.name });
-    expect(token).toMatchObject({ sub: DEMO_USER_ID, email: DEMO_EMAIL, terms: true, demo: true, accessToken: "tok" });
+    expect(token).toMatchObject({ sub: DEMO_USER_ID, email: DEMO_EMAIL, demo: true, accessToken: "tok" });
     expect(token).not.toHaveProperty("refreshToken");
   });
 

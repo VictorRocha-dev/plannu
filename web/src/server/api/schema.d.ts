@@ -805,10 +805,50 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Subscribe to a plan
-         * @description Answers the Asaas invoice URL, where the person picks Pix, boleto or card. The CPF is needed only the first time and is never stored. Works even when the access is read only.
+         * Subscribe and pay without leaving Plannu
+         * @description Pix, boleto or card, with the data Asaas asks for. Answers the same body as GET /billing: for Pix or boleto `pendingPayment` carries the QR code or the digitable line; a card is approved (status ACTIVE) or in analysis at once. Repeating the request while a charge of the same plan and method is open returns that charge, never a new one. The CPF and the card are never stored.
          */
         post: operations["subscribeBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the plan from the next period on
+         * @description The charge already generated keeps its price. `nextPlan` says what starts next.
+         */
+        post: operations["planBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/payment-method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change how the account pays, or swap the card
+         * @description From the next charge on. For CREDIT_CARD, holder and card are required. Same errors as subscribe.
+         */
+        post: operations["paymentMethodBilling"];
         delete?: never;
         options?: never;
         head?: never;
@@ -850,6 +890,30 @@ export interface paths {
         put?: never;
         /** Create an appointment */
         post: operations["createAppointment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The e-mails with free access
+         * @description Newest first, with whether an account already uses each e-mail and whether that account pays.
+         */
+        get: operations["listAdminCourtesy"];
+        put?: never;
+        /**
+         * Give free access to an e-mail
+         * @description Idempotent: the same e-mail again updates the note and the end date. Takes effect at once, also for an account that already exists. If the person pays (payingToo), the subscription is not canceled: warn on the screen.
+         */
+        post: operations["grantAdminCourtesy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1749,6 +1813,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/grants/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take the free access back
+         * @description Idempotent (204 even when it is already gone). The person goes back to what they have of their own: no subscription, or the paid one they kept. Takes effect at once.
+         */
+        delete: operations["revokeAdminCourtesy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2471,14 +2555,57 @@ export interface components {
             /** Format: int32 */
             position: number;
         };
+        /** @description The card as typed. Only passes through to Asaas: it is never stored nor logged. */
+        CardInput: {
+            holderName?: string;
+            number?: string;
+            expiryMonth?: string;
+            expiryYear?: string;
+            cvv?: string;
+        };
+        /** @description The person who pays. The CPF goes to Asaas and is never stored. A card also needs phone, postalCode and addressNumber (Asaas asks for them). */
+        PayerInput: {
+            /** @description Full name */
+            name?: string;
+            /** @description CPF, with or without punctuation */
+            cpf?: string;
+            /** @description Digits with the area code; required for a card */
+            phone?: string | null;
+            /** @description CEP; required for a card */
+            postalCode?: string | null;
+            /** @description Number of the address; required for a card */
+            addressNumber?: string | null;
+        };
         SubscribeRequest: {
             /**
              * @description A plan listed in GET /billing; one that is not offered answers 400
              * @enum {string}
              */
             plan: "MONTHLY" | "YEARLY";
-            /** @description Needed only the first time (to create the customer in Asaas). Sent to Asaas, never stored. */
-            cpf?: string | null;
+            /**
+             * @description PIX, BOLETO or CREDIT_CARD
+             * @enum {string}
+             */
+            method: "PIX" | "BOLETO" | "CREDIT_CARD";
+            /** @description Who pays */
+            holder: components["schemas"]["PayerInput"];
+            /** @description Only for CREDIT_CARD */
+            card?: components["schemas"]["CardInput"];
+        };
+        PlanRequest: {
+            /**
+             * @description A plan listed in GET /billing; valid from the next period on
+             * @enum {string}
+             */
+            plan: "MONTHLY" | "YEARLY";
+        };
+        PaymentMethodRequest: {
+            /** @enum {string} */
+            method: "PIX" | "BOLETO" | "CREDIT_CARD";
+            /** @description Required for CREDIT_CARD */
+            holder?: components["schemas"]["PayerInput"];
+            /** @description Required for CREDIT_CARD */
+            card?: components["schemas"]["CardInput"];
         };
         /** @description An appointment: one row per series, its occurrences are worked out when listed. */
         AppointmentResponse: {
@@ -2495,6 +2622,51 @@ export interface components {
             time: string;
             /** @enum {string} */
             repeat: "NONE" | "WEEKLY" | "MONTHLY" | "YEARLY";
+        };
+        /** @description Free access for an e-mail address, with or without an account yet. */
+        CourtesyGrantRequest: {
+            /** @description Matched against the verified e-mail of the person, trimmed and lower case; Gmail dots and plus tags are different addresses */
+            email: string;
+            /** @description Free text for the owner (who is this, why) */
+            note?: string | null;
+            /**
+             * Format: date
+             * @description Last day of the free access; empty: no end
+             */
+            endsOn?: string | null;
+        };
+        /** @description Free access given to an e-mail address. It works from the next check of that person, account or not. */
+        CourtesyGrant: {
+            /** Format: uuid */
+            id: string;
+            /** @description Normalised: trimmed, lower case */
+            email: string;
+            note: string | null;
+            /**
+             * Format: date
+             * @description Last day of the free access; empty: no end
+             */
+            endsOn: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Who granted it */
+            createdBy: string;
+            /** @description A person with this e-mail already has an account */
+            inUse: boolean;
+            /** @description That account has its own paid subscription: the grant does not touch or cancel it; warn on the screen */
+            payingToo: boolean;
+            /** @description false once the end date has passed */
+            active: boolean;
+            /**
+             * @description Status of that paid subscription
+             * @enum {string|null}
+             */
+            paidStatus: "NONE" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
+            /**
+             * Format: date
+             * @description Last day of that paid subscription's period
+             */
+            paidUntil: string | null;
         };
         AccountResponse: {
             /** Format: uuid */
@@ -2628,15 +2800,37 @@ export interface components {
             status: "NONE" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
             /** @enum {string} */
             access: "FULL" | "READ_ONLY";
+            /**
+             * @description Why the access is free (status COMP): OWNER (admin role), GRANTED (by e-mail in the panel), CONFIGURATION. Hide everything about subscribing when it is set.
+             * @enum {string|null}
+             */
+            courtesy: "OWNER" | "GRANTED" | "CONFIGURATION" | null;
+            /**
+             * Format: date
+             * @description Last day of a granted courtesy; empty: no end
+             */
+            courtesyEndsOn: string | null;
             /** @enum {string|null} */
             plan: "MONTHLY" | "YEARLY" | null;
+            /**
+             * @description How the account pays
+             * @enum {string|null}
+             */
+            method: "PIX" | "BOLETO" | "CREDIT_CARD" | null;
+            /** @description The card on file: brand and last four digits only */
+            card: components["schemas"]["CardOnFile"];
             /**
              * Format: date
              * @description Last day of the paid period
              */
             periodEndsOn: string | null;
-            /** @description The next charge Asaas will make, when the subscription is on */
+            /** @description The next charge, when the subscription is on */
             nextCharge: components["schemas"]["NextCharge"];
+            /**
+             * @description A plan change that starts with the next period
+             * @enum {string|null}
+             */
+            nextPlan: "MONTHLY" | "YEARLY" | null;
             /** @description The CPF was already given (an Asaas customer exists) */
             hasCustomer: boolean;
             canCancel: boolean;
@@ -2644,12 +2838,48 @@ export interface components {
             awaitingPayment: boolean;
             /** @description The plans that can be subscribed to, with their prices */
             plans: components["schemas"]["PlanOption"][];
+            pendingPayment: components["schemas"]["PendingPaymentResponse"];
+        };
+        Boleto: {
+            /** @description The digitable line */
+            digitableLine: string;
+            /** @description The PDF of the boleto */
+            pdfUrl: string | null;
+        };
+        /** @description Brand and last four digits only */
+        CardOnFile: {
+            brand: string;
+            last4: string;
         };
         NextCharge: {
             /** Format: date */
             date: string;
             /** Format: int64 */
             cents: number;
+        };
+        /** @description The charge the person has to pay now (or is being analysed). Reloading the page returns the same one, so the Pix code or the boleto is never created twice. */
+        PendingPaymentResponse: {
+            id: string;
+            /** @enum {string} */
+            method: "PIX" | "BOLETO" | "CREDIT_CARD";
+            /** @enum {string} */
+            plan: "MONTHLY" | "YEARLY";
+            /** Format: int64 */
+            cents: number;
+            /** Format: date */
+            dueDate: string;
+            /** @enum {string} */
+            status: "WAITING" | "IN_ANALYSIS" | "OVERDUE";
+            pix: components["schemas"]["Pix"];
+            boleto: components["schemas"]["Boleto"];
+        };
+        Pix: {
+            /** @description The QR code as a base64 PNG (no data: prefix) */
+            qrCodePng: string;
+            /** @description The copy and paste text */
+            copyPaste: string;
+            /** Format: date-time */
+            expiresAt: string | null;
         };
         /** @description A plan and its price, in cents */
         PlanOption: {
@@ -2662,6 +2892,11 @@ export interface components {
             chargeCents: number;
             /** Format: int64 */
             monthlyCents: number;
+            /**
+             * Format: int32
+             * @description How much cheaper than paying the shortest plan for the same months, in percent
+             */
+            savingsPercent: number;
         };
         Entry: {
             id: string;
@@ -3582,6 +3817,11 @@ export interface components {
              * @description Size of the attachments in the personal workspace
              */
             attachmentBytes: number;
+            /**
+             * @description Where free access comes from: OWNER (admin role seen on the account), GRANTED (panel), CONFIGURATION (comp-emails); empty: none
+             * @enum {string|null}
+             */
+            courtesy: "OWNER" | "GRANTED" | "CONFIGURATION" | null;
         };
         TagReportResponse: {
             expenses: components["schemas"]["ReportSectionResponse"];
@@ -3753,10 +3993,6 @@ export interface components {
             periods: components["schemas"]["PeriodResponse"][];
             expenses: components["schemas"]["SeriesSectionResponse"];
             incomes: components["schemas"]["SeriesSectionResponse"];
-        };
-        /** @description Where to send the person to pay: the Asaas invoice, where they pick Pix, boleto or card */
-        CheckoutResponse: {
-            url: string;
         };
         /** @description What a statement file says, row by row: what is new, what the app already has and the category it would give. Nothing is saved. */
         StatementPreviewResponse: {
@@ -6533,10 +6769,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CheckoutResponse"];
+                    "application/json": components["schemas"]["BillingResponse"];
                 };
             };
-            /** @description Invalid CPF or a plan that is not offered; field errors under "errors" */
+            /** @description Invalid data; field errors under "errors" */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -6545,8 +6781,26 @@ export interface operations {
                     "application/problem+json": unknown;
                 };
             };
-            /** @description Already active, or billing is off on this server */
+            /** @description code already_subscribed (already paying), or billing is off on this server */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description code card_refused, with the reason in Portuguese */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description code too_many_attempts: too many card attempts for this account */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6556,6 +6810,96 @@ export interface operations {
             };
             /** @description Payments unavailable (no Asaas key) or Asaas did not answer */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    planBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResponse"];
+                };
+            };
+            /** @description Not paying yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    paymentMethodBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentMethodRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResponse"];
+                };
+            };
+            /** @description No subscription yet */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description code card_refused */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description code too_many_attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6668,6 +7012,92 @@ export interface operations {
             };
             /** @description Invalid body or business rule; field errors under "errors" */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    listAdminCourtesy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourtesyGrant"][];
+                };
+            };
+            /** @description The token does not carry the plannu-admin role, or was not issued to plannu-web */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    grantAdminCourtesy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CourtesyGrantRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CourtesyGrant"];
+                };
+            };
+            /** @description Not an e-mail address; field errors under "errors" */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description The token does not carry the plannu-admin role, or was not issued to plannu-web */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description 500 grants already */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8675,6 +9105,38 @@ export interface operations {
             };
             /** @description A transaction was linked to an investment */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    revokeAdminCourtesy: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The token does not carry the plannu-admin role, or was not issued to plannu-web */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

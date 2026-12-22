@@ -89,7 +89,7 @@ describe("structured data", () => {
   it("describes the application with both offers and the repository only when it exists", () => {
     const data = softwareApplication({ siteUrl: "https://plannu.app", sourceUrl: null, description: "d" });
     expect(data["@type"]).toBe("SoftwareApplication");
-    expect(data.offers.map((o) => o.price)).toEqual(["0", "19.90"]);
+    expect(data.offers.map((o) => o.price)).toEqual(["0", "19.90", "199.00"]);
     expect("codeRepository" in data).toBe(false);
     expect(softwareApplication({ siteUrl: "https://plannu.app", sourceUrl: "https://github.com/x/y", description: "d" })).toMatchObject({ codeRepository: "https://github.com/x/y" });
   });

@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { TrashIcon } from "@/components/icons";
-import { Button } from "@/components/ui/Button";
+import { DownloadIcon, TrashIcon } from "@/components/icons";
+import { Button, buttonClasses } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import { DELETE_CONFIRMATION } from "@/domain/account";
 import { deleteAccountAction, renameAccountAction, type FormState } from "@/server/account-actions";
@@ -21,24 +21,35 @@ export function NameForm({ name }: { name: string }) {
   );
 }
 
-/** "Excluir minha conta": the button only opens the confirmation, which asks to type the word. */
-export function DeleteAccountForm() {
+/** "Excluir minha conta": the button only opens the explanation, which offers the download first and asks to type the word. */
+export function DeleteAccountForm({ date }: { date: string }) {
   const [state, action] = useActionState<FormState, FormData>(deleteAccountAction, {});
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   if (!open) {
     return (
-      <Button variant="dangerOutline" icon={TrashIcon} onClick={() => setOpen(true)}>
-        Excluir minha conta
-      </Button>
+      <div className="flex flex-col items-start gap-3">
+        <p className="text-[14px] leading-relaxed text-ink-muted">A exclusão só acontece depois de 7 dias. Até lá, você pode voltar atrás quando quiser.</p>
+        <Button variant="dangerOutline" icon={TrashIcon} onClick={() => setOpen(true)}>
+          Excluir minha conta
+        </Button>
+      </div>
     );
   }
   const confirmed = typed.trim().toUpperCase() === DELETE_CONFIRMATION;
   return (
     <form action={action} className="flex flex-col gap-4 rounded-2xl border border-danger/30 bg-danger-soft/40 p-4 sm:p-5">
-      <p className="text-[14.5px] leading-relaxed text-ink">
-        Isso apaga <strong className="font-semibold">todos os seus lançamentos, contas, cartões, anexos e configurações</strong>, e não pode ser desfeito. Exporte seus dados antes, se quiser guardá-los.
-      </p>
+      <div className="space-y-2 text-[14.5px] leading-relaxed text-ink">
+        <p>
+          Seus lançamentos, contas, cartões, anexos e configurações serão apagados em <strong className="font-semibold">{date}</strong>. Até lá o acesso fica fechado e a assinatura é cancelada, mas você pode voltar atrás
+          pela tela de espera.
+        </p>
+        <p>Depois dessa data não há como recuperar. Baixe uma cópia dos seus dados antes, se quiser guardá-los.</p>
+      </div>
+      <a href="/api/conta/exportar" download className={buttonClasses("soft", "md", "self-start")}>
+        <DownloadIcon aria-hidden="true" className="size-5" />
+        Baixar meus dados
+      </a>
       <TextField
         label={`Digite ${DELETE_CONFIRMATION} para confirmar`}
         name="confirm"
@@ -51,7 +62,7 @@ export function DeleteAccountForm() {
       <div className="flex flex-wrap gap-2">
         <SubmitButton variant="danger" className={confirmed ? undefined : "pointer-events-none opacity-50"}>
           <TrashIcon aria-hidden="true" className="size-5" />
-          Excluir definitivamente
+          Excluir minha conta
         </SubmitButton>
         <Button
           variant="ghost"

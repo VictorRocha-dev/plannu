@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { Popover } from "@ark-ui/react/popover";
 import { Portal } from "@ark-ui/react/portal";
 import { TrashIcon, XIcon } from "@/components/icons";
@@ -89,12 +90,15 @@ export function ItemDetails({ item, title, onLeave }: { item: CalendarItem; titl
   const [pending, start] = useTransition();
   const late = item.kind === "money" && item.date < actions.today;
 
-  const toggle = () =>
+  const blocked = useWriteGuard();
+  const toggle = () => {
+    if (blocked()) return;
     start(async () => {
       const r = item.kind === "appointment" ? await setAppointmentDoneAction(item.source.id, item.date, !item.done) : await setPaidAction(item.source.transaction!.id, true);
       if (!r.ok) return void notify.error(r.error);
       onLeave();
     });
+  };
   const leaveTo = (open: () => void) => () => {
     onLeave();
     open();

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { notify } from "@/components/ui/Toaster";
 import type { IsoDate } from "@/domain/dates";
 import { parseQuickAdd } from "@/domain/quick-add";
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { saveAppointmentAction } from "@/server/api/agenda-actions";
 import { longDayLabel } from "./calendar";
 
@@ -16,8 +17,10 @@ export function QuickAddBar({ today, onAdded }: { today: IsoDate; onAdded: () =>
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  const blocked = useWriteGuard();
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    if (blocked()) return;
     const parsed = parseQuickAdd(text, today);
     if (!parsed.ok) return setError(parsed.error);
     const { value } = parsed;

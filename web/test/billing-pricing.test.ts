@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatCpf, isValidCpf } from "@/features/billing/cpf";
-import { bannerOf, statusSummary } from "@/features/billing/labels";
+import { statusSummary } from "@/features/billing/labels";
 import { PLANS, planOfCharge } from "@/features/billing/pricing";
 import type { BillingOverview } from "@/server/api/billing";
 
@@ -63,15 +63,5 @@ describe("texts", () => {
       const { badge, title, detail } = statusSummary({ ...base, status });
       expect(`${badge} ${title} ${detail}`, status).not.toMatch(/teste|grátis/i);
     }
-  });
-
-  it("builds the banner only for a subscription that ended", () => {
-    expect(bannerOf({ ...base, access: "read_only", status: "expired" })).toEqual({ kind: "read_only", text: "Assinatura vencida: modo somente leitura" });
-    expect(bannerOf(base)).toBeNull();
-    expect(bannerOf({ ...base, status: "past_due" })).toBeNull();
-  });
-
-  it("gives an account that never paid no banner: it has a page of its own", () => {
-    expect(bannerOf({ ...base, status: "none", access: "read_only" })).toBeNull();
   });
 });

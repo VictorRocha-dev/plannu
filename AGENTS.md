@@ -6,7 +6,7 @@ Plannu is an open source (AGPL-3.0) personal finance app in Brazilian Portuguese
 
 | Folder | What | Stack |
 |---|---|---|
-| `web/` | The site and the BFF: screens, Auth.js sign-in, server actions that call the API, billing, a small control database | Next.js 16 (App Router), React 19, Tailwind 4, Ark UI, TypeScript |
+| `web/` | The site and the BFF: screens, Auth.js sign-in, server actions that call the API, billing screens | Next.js 16 (App Router), React 19, Tailwind 4, Ark UI, TypeScript |
 | `api/` | The API that owns all financial data | Java 25, Spring Boot 4.2, Spring Modulith, JPA, Flyway, Postgres |
 | `auth-theme/` | Login screens for Keycloak | Keycloakify |
 | `infra/` | `docker-compose.yml` with Postgres and Keycloak for local use | Docker |

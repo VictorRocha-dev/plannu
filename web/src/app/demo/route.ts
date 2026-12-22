@@ -2,8 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/auth";
 import { safeCallbackUrl } from "@/server/auth-mode";
 import { allow, clientAddress } from "@/server/rate-limit";
-import { getControl } from "@/server/control/db";
-import { demoEnabled, demoSessionCookie, ensureDemoUser, requestDemoToken } from "@/server/demo";
+import { demoEnabled, demoSessionCookie, requestDemoToken } from "@/server/demo";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +26,6 @@ export async function GET(request: NextRequest) {
 
   try {
     const token = await requestDemoToken();
-    await ensureDemoUser(await getControl());
     const secure = origin(request).startsWith("https://");
     const cookie = await demoSessionCookie(token, secure);
     const response = NextResponse.redirect(home);

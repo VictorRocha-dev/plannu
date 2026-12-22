@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Yel } from "@/components/brand/Yel";
+import { YelActor } from "@/components/brand/YelActor";
 import { CopyIcon, DownloadIcon } from "@/components/icons";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { notify } from "@/components/ui/Toaster";
@@ -57,7 +57,7 @@ function PixView({ payment, onChoose }: { payment: PendingPayment; onChoose: () 
             Copiar código do Pix
           </Button>
           <p className="flex items-center gap-2 text-[13.5px] text-ink-muted" role="status">
-            <Yel pose="attentive" size={36} />
+            <YelActor scene="sit" size={64} className="h-14 w-[4.5rem] shrink-0" />
             Esperando o pagamento. Esta tela avança sozinha.
           </p>
         </>
@@ -77,17 +77,26 @@ function BoletoView({ payment, boleto, onChoose }: { payment: PendingPayment; bo
       <p className="text-[15px] text-ink-muted">Seu boleto de <span className="num font-semibold text-ink">{formatBRL(payment.cents)}</span> vence em {date(payment.dueDate)}.</p>
       <div className="rounded-2xl bg-surface-muted p-4">
         <p className="text-[12.5px] font-semibold text-ink-muted">Linha digitável</p>
-        <p className="num mt-1 text-[15px] break-all">{boleto.digitableLine}</p>
+        <p className="num mt-1.5 flex flex-wrap gap-x-2 gap-y-1 text-[15px]">
+          {boleto.digitableLine.split(" ").map((group, i) => (
+            // Each group stays whole: a long number never breaks a digit onto the next line.
+            <span key={i} className="whitespace-nowrap">
+              {group}
+            </span>
+          ))}
+        </p>
       </div>
       <div className="flex flex-col gap-2 sm:flex-row">
         <Button variant="secondary" icon={CopyIcon} onClick={() => copy(boleto.digitableLine, "Linha digitável")} className="flex-1">
           Copiar linha digitável
         </Button>
-        <a href={boleto.pdfUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "md", "flex-1")}>
-          <DownloadIcon aria-hidden="true" className="size-5" />
-          Baixar o boleto em PDF
-          <span className="sr-only"> (abre em nova aba)</span>
-        </a>
+        {boleto.pdfUrl ? (
+          <a href={boleto.pdfUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses("secondary", "md", "flex-1")}>
+            <DownloadIcon aria-hidden="true" className="size-5" />
+            Baixar o boleto em PDF
+            <span className="sr-only"> (abre em nova aba)</span>
+          </a>
+        ) : null}
       </div>
       <p className="text-[13.5px] leading-relaxed text-ink-muted" role="status">
         O banco leva até 3 dias úteis para avisar que o boleto foi pago. Assim que o aviso chegar, esta tela avança sozinha e o seu acesso é liberado. Se quiser entrar já, Pix e cartão confirmam na hora.

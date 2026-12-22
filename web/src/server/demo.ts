@@ -1,14 +1,12 @@
 import "server-only";
 import { encode } from "next-auth/jwt";
 import { keycloakIssuer, tokenEndpoint } from "./auth-keycloak";
-import { TERMS_VERSION } from "@/config/legal";
-import { sql, type DB } from "./sql";
 
 // The live demo: one shared example account that anybody can open and nobody can change. The server signs the visitor in
 // with a Keycloak client that has no user (client credentials), so there is no password, no e-mail and no account to take
 // over. The API treats the token of that client as the demo (read only, fixed identity); see api module `demo`.
 
-/** The one demo user of the control database. Its id is what the session carries as `sub`. */
+/** The one demo user: what the session carries as `sub`. */
 export const DEMO_USER_ID = "plannu-demo-visitor";
 export const DEMO_EMAIL = "demo@plannu.invalid";
 export const DEMO_NAME = "Marina Teixeira";
@@ -39,20 +37,6 @@ export async function requestDemoToken(fetchImpl: typeof fetch = fetch, nowSecon
   return { accessToken: body.access_token, expiresAt: nowSeconds + (body.expires_in ?? DEMO_SESSION_SECONDS) };
 }
 
-/**
- * The demo user in the control database: active, terms accepted, and no subscription row (it must never look like a paying
- * or trial account here). Safe to repeat.
- */
-export async function ensureDemoUser(control: DB, now = new Date()): Promise<void> {
-  const at = now.toISOString();
-  await sql(control).run(
-    `INSERT INTO users (id, email, name, created_at, status, db_ref, terms_accepted_at, terms_version)
-     VALUES (?, ?, ?, ?, 'active', '', ?, ?)
-     ON CONFLICT (id) DO UPDATE SET status = 'active', name = excluded.name, terms_accepted_at = coalesce(users.terms_accepted_at, excluded.terms_accepted_at), terms_version = coalesce(users.terms_version, excluded.terms_version)`,
-    [DEMO_USER_ID, DEMO_EMAIL, DEMO_NAME, at, at, TERMS_VERSION],
-  );
-}
-
 /** The cookie name Auth.js reads (it is also the salt of the encrypted token). */
 export const sessionCookieName = (secure: boolean) => `${secure ? "__Secure-" : ""}authjs.session-token`;
 
@@ -64,7 +48,7 @@ export async function demoSessionCookie(token: DemoToken, secure: boolean, secre
   const name = sessionCookieName(secure);
   const maxAge = Math.max(60, Math.min(DEMO_SESSION_SECONDS, token.expiresAt - Math.floor(Date.now() / 1000)));
   const value = await encode({
-    token: { sub: DEMO_USER_ID, name: DEMO_NAME, email: DEMO_EMAIL, terms: true, demo: true, accessToken: token.accessToken, expiresAt: token.expiresAt },
+    token: { sub: DEMO_USER_ID, name: DEMO_NAME, email: DEMO_EMAIL, demo: true, accessToken: token.accessToken, expiresAt: token.expiresAt },
     secret,
     salt: name,
     maxAge,

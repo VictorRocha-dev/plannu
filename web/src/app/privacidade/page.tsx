@@ -26,6 +26,7 @@ export default function PrivacyPage() {
           <li>Dados financeiros que você registra ou importa: contas, cartões, lançamentos, categorias, tags, orçamento, reserva, investimentos, compromissos e arquivos anexados (comprovantes, notas).</li>
           <li>Assinatura: situação do plano, datas e identificadores do pagamento no processador (Asaas). O CPF informado para a cobrança é enviado ao Asaas e não é guardado por nós. Não guardamos o número do seu cartão.</li>
           <li>Dados técnicos: registros de acesso (data, hora e endereço IP) e cookies essenciais de sessão.</li>
+          <li>Aceite dos termos: a versão que você aceitou e a data e hora do aceite.</li>
         </ul>
         <p>Os dados de quem deixou de assinar recebem exatamente a mesma proteção dos dados de quem assina.</p>
       </section>
@@ -35,7 +36,7 @@ export default function PrivacyPage() {
           <li>Prestar o serviço que você contratou: guardar, calcular e mostrar suas finanças (execução de contrato, art. 7º, V).</li>
           <li>Autenticar seu acesso e proteger a conta contra uso indevido (execução de contrato e legítimo interesse, art. 7º, IX).</li>
           <li>Cobrar a assinatura e emitir documentos fiscais (execução de contrato e obrigação legal, art. 7º, II).</li>
-          <li>Enviar mensagens sobre a conta, como o link de acesso e avisos de cobrança. Não enviamos publicidade sem o seu consentimento.</li>
+          <li>Enviar mensagens sobre a conta: o link de acesso, avisos de cobrança e quatro e-mails da conta (boas-vindas, exclusão agendada, conta restaurada e conta excluída). Não enviamos publicidade sem o seu consentimento.</li>
         </ul>
         <p>Não vendemos seus dados e não os usamos para publicidade de terceiros.</p>
       </section>
@@ -79,11 +80,25 @@ export default function PrivacyPage() {
         </p>
       </section>
       <section>
-        <h2>9. Por quanto tempo guardamos</h2>
+        <h2>9. Por quanto tempo guardamos e o que acontece quando você exclui a conta</h2>
         <ul>
-          <li>Seus dados ficam guardados enquanto a conta existir. Você pode pedir a eliminação deles a qualquer momento, como descrito abaixo.</li>
-          <li>Guardamos o e-mail de uma conta excluída para cumprir obrigações legais e para evitar fraudes.</li>
-          <li>Dados de cobrança e fiscais, pelo prazo exigido pela legislação tributária; registros de acesso, pelo prazo do Marco Civil da Internet.</li>
+          <li>Seus dados ficam guardados enquanto a conta existir.</li>
+          <li>
+            Em Minha conta, &quot;Excluir minha conta&quot; fecha o acesso na hora e agenda a exclusão para 7 dias depois. Nesse período você pode voltar atrás. Depois dele, apagamos seus lançamentos, contas, cartões,
+            anexos, preferências, nome, e-mail e o seu login no Plannu. Não dá para recuperar.
+          </li>
+          <li>
+            O que fica depois da exclusão: um registro de cada assinatura que você teve (identificadores no Asaas, plano, valor, situação e fim do período pago), por 5 anos, para comprovar cobranças e receitas, como a
+            legislação tributária e contábil exige (LGPD, art. 16, I, e art. 7º, II); os eventos de pagamento já tratados, que não têm seu nome nem seu e-mail; e um registro de auditoria de cada exclusão (uma referência
+            aleatória, as datas e contagens), que não identifica ninguém.
+          </li>
+          <li>O Asaas é outro controlador: ele guarda os dados de quem pagou, como nome e CPF, pelo prazo das obrigações dele, e excluir a conta aqui não os apaga lá.</li>
+          <li>
+            Cópias de segurança podem conter seus dados até a cópia mais antiga ser descartada, por isso a eliminação completa não é imediata nem acontece em todos os lugares ao mesmo tempo. Se uma cópia for restaurada, repetimos
+            as exclusões já pedidas.
+          </li>
+          <li>Excluir a conta no Plannu não apaga a sua conta Google. Um assistente de IA que você conectou perde o acesso quando o token dele vence, em no máximo 5 minutos.</li>
+          <li>Registros de acesso ficam pelo prazo do Marco Civil da Internet.</li>
         </ul>
       </section>
       <section>
@@ -93,7 +108,7 @@ export default function PrivacyPage() {
           <li>confirmar se tratamos seus dados e acessá-los;</li>
           <li>corrigir dados incompletos ou desatualizados;</li>
           <li>pedir a portabilidade: em Minha conta, &quot;Exportar meus dados&quot; gera um arquivo ZIP com tudo, anexos incluídos;</li>
-          <li>pedir a eliminação: em Minha conta, &quot;Excluir minha conta&quot; encerra o acesso, e a eliminação dos dados também pode ser pedida por e-mail;</li>
+          <li>pedir a eliminação: em Minha conta, &quot;Excluir minha conta&quot; agenda a exclusão para 7 dias depois, e a eliminação dos dados também pode ser pedida por e-mail;</li>
           <li>saber com quem compartilhamos, revogar consentimentos e se opor a tratamentos;</li>
           <li>reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</li>
         </ul>

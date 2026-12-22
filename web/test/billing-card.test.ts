@@ -52,3 +52,20 @@ describe("validation", () => {
   });
   it("keeps only the last four digits for display", () => expect(lastFour(OK.number)).toBe("1111"));
 });
+
+import { formatCep, formatPhone, isValidCep, isValidPhone } from "@/features/billing/payer";
+
+describe("payer data for a card", () => {
+  it("masks the phone and the postal code", () => {
+    expect(formatPhone("11912345678")).toBe("(11) 91234-5678");
+    expect(formatPhone("1133334444")).toBe("(11) 3333-4444");
+    expect(formatPhone("1")).toBe("(1");
+    expect(formatCep("01310100")).toBe("01310-100");
+  });
+  it("accepts only what Asaas accepts", () => {
+    expect(isValidPhone("(11) 91234-5678")).toBe(true);
+    expect(isValidPhone("(11) 1234")).toBe(false);
+    expect(isValidCep("01310-100")).toBe(true);
+    expect(isValidCep("0131")).toBe(false);
+  });
+});

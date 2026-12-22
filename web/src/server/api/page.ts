@@ -14,6 +14,8 @@ export function withApi<Args extends unknown[], Result>(page: (...args: Args) =>
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 401) redirect("/login");
+        // An account waiting for its deletion: the API refuses everything but its own page and the export.
+        if (error.status === 403 && error.extensions.code === "account_deletion_scheduled") redirect("/conta/exclusao");
         if (error.status === 404) notFound();
       }
       throw error;

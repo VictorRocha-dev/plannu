@@ -20,9 +20,12 @@ export const keycloakIssuer = () => (process.env.AUTH_KEYCLOAK_ISSUER ?? "").rep
 
 export const tokenEndpoint = (issuer: string) => `${issuer}/protocol/openid-connect/token`;
 
-/** Whether a Keycloak profile may sign in: its e-mail is verified and the rules (`mayEnter`) accept it. */
-export async function signInAllowed(profile: { email?: string | null; email_verified?: unknown } | undefined, mayEnter: (email: string | null | undefined) => Promise<boolean>): Promise<boolean> {
-  return profile?.email_verified === true && mayEnter(profile.email);
+/**
+ * Whether a Keycloak profile may sign in: its e-mail is verified. Who may have an account at all is Keycloak's to say (the realm's
+ * registration and identity providers); the API creates the account on the first call.
+ */
+export function signInAllowed(profile: { email?: string | null; email_verified?: unknown } | undefined): boolean {
+  return Boolean(profile?.email) && profile?.email_verified === true;
 }
 
 /** The tokens of the account Auth.js just signed in (`expires_at` is already in seconds). */

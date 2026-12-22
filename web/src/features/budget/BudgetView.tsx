@@ -5,6 +5,8 @@ import { useState } from "react";
 import { pageClasses } from "@/components/layout/Page";
 import type { IsoDate } from "@/domain/dates";
 import type { BudgetView as BudgetData, UsualIncome } from "@/server/api/budget";
+import { NoPlanYet } from "@/features/billing/NoPlanYet";
+import { useWriteAccess, useWriteGuard } from "@/components/ui/WriteAccess";
 import { BudgetSummary } from "./BudgetSummary";
 import { BudgetWizard } from "./BudgetWizard";
 import { PartsCard } from "./PartsCard";
@@ -17,6 +19,8 @@ export function BudgetView({ budget, usual, today, editTotal = false }: Props) {
   // Kept apart from `budget`: the wizard shows its own ending after the budget exists.
   const [wizard, setWizard] = useState<Wizard | null>(!budget ? "create" : editTotal ? "edit" : null);
   const router = useRouter();
+  const { readOnly } = useWriteAccess();
+  const blocked = useWriteGuard();
   const [returning, setReturning] = useState(false);
   const exists = budget !== null;
   const [existed, setExisted] = useState(exists);
@@ -26,7 +30,9 @@ export function BudgetView({ budget, usual, today, editTotal = false }: Props) {
     if (!exists) setWizard("create");
   }
 
-  if (wizard || !budget) {
+  // An inactive plan never opens the wizard: nothing to create, and the edit button explains instead.
+  if (readOnly && !budget) return <NoPlanYet what="o orçamento" action="Criar orçamento" />;
+  if (!readOnly && (wizard || !budget)) {
     const mode = wizard ?? "create";
     const close = () => {
       // A wizard that is already gone does not close the one that took its place.
@@ -37,10 +43,13 @@ export function BudgetView({ budget, usual, today, editTotal = false }: Props) {
     };
     return <BudgetWizard key={mode} plan={budget?.plan ?? null} usual={usual} atTotal={editTotal} onClose={close} />;
   }
+  if (!budget) return null;
   return (
     <div className={pageClasses}>
       <div className="flex flex-col gap-5">
-        <BudgetSummary budget={budget} today={today} onEdit={() => setWizard("edit")} focusTitle={returning} />
+        <BudgetSummary budget={budget} today={today} onEdit={() => {
+            if (!blocked()) setWizard("edit");
+          }} focusTitle={returning} />
         <PartsCard budget={budget} today={today} />
       </div>
     </div>

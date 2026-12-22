@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signInAction } from "@/server/auth-actions";
 import { safeCallbackUrl } from "@/server/auth-mode";
-import { requireUser, UnauthorizedError } from "@/server/session";
+import { pageFor, requireUser, UnauthorizedError } from "@/server/session";
 import { AuthFrame } from "./AuthFrame";
 import { SubmitButton } from "./SubmitButton";
 
@@ -23,7 +23,7 @@ async function signedIn() {
     await requireUser();
     return true;
   } catch (err) {
-    if (err instanceof UnauthorizedError) return err.reason === "terms" ? "terms" : false;
+    if (err instanceof UnauthorizedError) return err.reason === "signed-out" ? false : pageFor(err.reason);
     throw err;
   }
 }
@@ -33,7 +33,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const callbackUrl = safeCallbackUrl(params.callbackUrl);
   const state = await signedIn();
   if (state === true) redirect(callbackUrl);
-  if (state === "terms") redirect(`/criar-conta?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  if (typeof state === "string") redirect(state === "/criar-conta" || state === "/termos/aceitar" ? `${state}?callbackUrl=${encodeURIComponent(callbackUrl)}` : state);
   const code = typeof params.error === "string" ? params.error : null;
   const deleted = params.conta === "excluida";
   // Nothing to tell: straight to Keycloak, which offers Google or a link by e-mail. After an error or a deletion the page

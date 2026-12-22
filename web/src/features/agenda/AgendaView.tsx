@@ -73,6 +73,7 @@ function DeleteAppointmentDialog({ appointment, onClose }: { appointment: Appoin
     });
   return (
     <Dialog
+      writes
       open
       alert
       size="sm"

@@ -15,18 +15,19 @@ import { redirect } from "next/navigation";
 import { withApi } from "@/server/api/page";
 import { LandingPage } from "@/features/landing/LandingPage";
 import { landingMetadata } from "@/features/landing/metadata";
-import { currentAccount, requireUser, UnauthorizedError } from "@/server/session";
+import { isDemoSession } from "@/server/demo-session";
+import { currentAccount, pageFor, requireUser, UnauthorizedError } from "@/server/session";
 
-type Who = "visitor" | "terms" | "user";
+type Who = "visitor" | "user" | { to: string };
 
-/** Who is asking: nobody (the proxy lets "/" through), an account still at "Criar conta", or someone signed in. */
+/** Who is asking: nobody (the proxy lets "/" through), an account that must first go through another page (terms, deletion), or someone signed in. */
 async function whoIsAsking(): Promise<Who> {
   try {
     await requireUser();
     return "user";
   } catch (err) {
     if (!(err instanceof UnauthorizedError)) throw err;
-    return err.reason === "terms" ? "terms" : "visitor";
+    return err.reason === "signed-out" ? "visitor" : { to: pageFor(err.reason) };
   }
 }
 
@@ -37,7 +38,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default withApi(async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const who = await whoIsAsking();
-  if (who === "terms") redirect("/criar-conta");
+  if (typeof who === "object") redirect(who.to);
   if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} hero={(await searchParams).hero} />;
   const today = todayIso();
   const month = monthOf(today);
@@ -59,7 +60,8 @@ export default withApi(async function OverviewPage({ searchParams }: { searchPar
   ]);
   // Someone who has just created the account goes to the guide; whoever left it for later gets a line to come back.
   const offer = guideOffer(guide, { accounts: accounts.length, cards: cards.length, categories: categories.filter((c) => !c.system_key).length });
-  if (offer === "start") redirect("/onboarding");
+  // The demo never has the guide (its page sends the demo back here).
+  if (offer === "start" && !(await isDemoSession())) redirect("/onboarding");
   const firstName = (account.name ?? "").split(" ")[0];
   return <OverviewView firstName={firstName} resumeGuide={offer === "resume"} month={month} today={today} totals={totals} accounts={accounts} cards={cards} toPay={toPay} toReceive={toReceive} top={top} reserve={reserve} budget={budget} portfolio={portfolio} />;
 });

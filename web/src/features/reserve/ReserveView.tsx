@@ -11,6 +11,8 @@ import { ReserveHero } from "./ReserveHero";
 import { linkedAccounts } from "./status";
 import { TrackingCard } from "./TrackingCard";
 import { useReserveMove } from "./useReserveMove";
+import { NoPlanYet } from "@/features/billing/NoPlanYet";
+import { useWriteAccess, useWriteGuard } from "@/components/ui/WriteAccess";
 import { ReserveWizard, type WizardStep } from "./ReserveWizard";
 import { YieldCard } from "./YieldCard";
 
@@ -24,6 +26,8 @@ export function ReserveView({ reserve, movements, history, accounts, today }: Pr
   // Kept apart from `reserve`: the wizard shows its own ending after the reserve exists.
   const [wizard, setWizard] = useState<Wizard | null>(reserve ? null : CREATE);
   const [returning, setReturning] = useState(false);
+  const { readOnly } = useWriteAccess();
+  const blocked = useWriteGuard();
   const exists = reserve !== null;
   const [existed, setExisted] = useState(exists);
   if (exists !== existed) {
@@ -32,7 +36,8 @@ export function ReserveView({ reserve, movements, history, accounts, today }: Pr
     if (!exists) setWizard(CREATE);
   }
 
-  if (wizard || !reserve) {
+  if (readOnly && !reserve) return <NoPlanYet what="a reserva de emergência" action="Criar reserva" />;
+  if (!readOnly && (wizard || !reserve)) {
     const { mode, step } = wizard ?? CREATE;
     const close = () => {
       // A wizard that is already gone does not close the one that took its place.
@@ -41,7 +46,10 @@ export function ReserveView({ reserve, movements, history, accounts, today }: Pr
     };
     return <ReserveWizard key={mode} reserve={reserve} accounts={accounts} today={today} initialStep={step} onClose={close} />;
   }
-  return <ReserveDashboard reserve={reserve} movements={movements} history={history} accounts={accounts} today={today} returning={returning} onEdit={(step) => setWizard({ mode: "edit", step })} />;
+  if (!reserve) return null;
+  return <ReserveDashboard reserve={reserve} movements={movements} history={history} accounts={accounts} today={today} returning={returning} onEdit={(step) => {
+    if (!blocked()) setWizard({ mode: "edit", step });
+  }} />;
 }
 
 type DashboardProps = Props & { reserve: Reserve; /** Back from the wizard. */ returning: boolean; onEdit: (step?: WizardStep) => void };

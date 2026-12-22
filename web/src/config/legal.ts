@@ -1,7 +1,7 @@
-// Version of the Termos de uso and the Política de privacidade. "Criar conta" records it in users.terms_version for each
-// person. NOTE: nothing compares it yet: access only checks that terms_accepted_at is set, so raising the version does
-// NOT ask people who accepted an older one to accept again (see the delivery report of the 21/12/2026 legal review).
-export const TERMS_VERSION = "2026-12-22-preliminar";
+// Version of the Termos de uso and the Política de privacidade in force. It must be the same as the API's PLANNU_TERMS_VERSION:
+// the API records it with "Criar conta" and with the acceptance of newer terms (POST /me/terms) and says, in GET /me, when a
+// person has to accept again. Start it with the date, so a newer one always compares as later.
+export const TERMS_VERSION = "2026-12-23-preliminar";
 
 /** Date shown on the documents. */
 export const TERMS_UPDATED_AT = "22 de dezembro de 2026";
@@ -42,3 +42,10 @@ export function contactsLine(entity: Pick<LegalEntity, "emailContato" | "emailEn
   const parts = [hasAddress(entity.emailContato) && `Suporte: ${entity.emailContato}.`, hasAddress(entity.emailEncarregado) && `Encarregado de dados: ${entity.emailEncarregado}.`].filter(Boolean);
   return parts.length ? parts.join(" ") : "Suporte e encarregado de dados: pelos canais de contato informados no site.";
 }
+
+/** What changed in the version in force, said to whoever accepted an older one. Rewrite it with every new version. */
+export const TERMS_CHANGES: readonly string[] = [
+  "Excluir a conta passou a ter um prazo de 7 dias: você pode voltar atrás nesse período, e só depois disso os dados são apagados.",
+  "A Política de privacidade agora diz o que fica guardado depois da exclusão e por quanto tempo (registros de cobrança e fiscais, trilha de auditoria da exclusão e cópias de segurança).",
+  "Passamos a enviar e-mails sobre a conta: boas-vindas, exclusão agendada, conta restaurada e conta excluída.",
+];

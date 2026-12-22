@@ -23,11 +23,8 @@ const nextConfig: NextConfig = {
   // Statement import sends the file (up to 5 MB) to a server action; the default body limit is 1 MB.
   experimental: { optimizePackageImports: ["@/components/icons"], serverActions: { bodySizeLimit: "6mb" } },
   allowedDevOrigins: ["127.0.0.1"],
-  serverExternalPackages: ["@libsql/client", "libsql"],
-  // `libsql` loads its native binary with a computed require that tracing cannot follow; Vercel runs Linux x64 (glibc).
-  // The local database never goes into a build.
+  // Old local files (web/data, from when the app kept its own database) never go into a build.
   outputFileTracingExcludes: { "/**": ["./data/**/*"] },
-  outputFileTracingIncludes: { "/**": ["./node_modules/@libsql/linux-x64-gnu/**/*"] },
 };
 
 export default nextConfig;

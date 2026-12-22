@@ -84,8 +84,16 @@ export default function TermsPage() {
           <li>Você pode anexar comprovantes e notas aos lançamentos (até 10 MB por arquivo). Eles ficam guardados junto com os seus dados e só você os acessa.</li>
           <li>Em Minha conta, &quot;Exportar meus dados&quot; baixa um arquivo ZIP com todas as suas informações e os anexos. Em Configurações, você também exporta os lançamentos em CSV.</li>
           <li>
-            Em Minha conta, &quot;Excluir minha conta&quot; encerra o seu acesso. Você também pode pedir a eliminação dos seus dados falando conosco {reach(company.emailEncarregado)}, e respondemos em até 15 dias.
+            Em Minha conta, &quot;Excluir minha conta&quot; fecha o seu acesso na hora, cancela a assinatura e agenda a exclusão dos seus dados para 7 dias depois. Nesse período você pode voltar atrás e tudo continua como estava
+            (a assinatura cancelada não volta sozinha: o que você já pagou vale até o fim do período e você assina de novo quando quiser). Passados os 7 dias, os dados são apagados e não há como recuperá-los. Baixe uma
+            cópia antes, se quiser guardá-los: a exportação continua disponível durante a espera.
           </li>
+          <li>
+            Você também pode pedir a eliminação dos seus dados falando conosco {reach(company.emailEncarregado)}, e respondemos em até 15 dias. A conta do dono do serviço e a conta de demonstração não podem ser excluídas por
+            esse caminho.
+          </li>
+          <li>O que continua guardado depois da exclusão, e por quanto tempo, está descrito na <Link href="/privacidade">Política de privacidade</Link>.</li>
+          <li>Mandamos e-mails sobre a conta: boas-vindas, exclusão agendada, conta restaurada e conta excluída.</li>
           <li>O tratamento de dados pessoais segue a <Link href="/privacidade">Política de privacidade</Link>.</li>
         </ul>
       </section>
@@ -108,8 +116,7 @@ export default function TermsPage() {
       <section>
         <h2>11. Encerramento</h2>
         <p>
-          Podemos suspender contas que violem estes termos, com aviso prévio sempre que possível. Contas em teste que não assinaram podem ser excluídas depois de pelo menos 30 dias do fim do teste, por isso
-          vale exportar os dados antes, se você não for continuar.
+          Podemos suspender contas que violem estes termos, com aviso prévio sempre que possível. Você pode encerrar a sua conta quando quiser, como descrito acima.
         </p>
       </section>
       <section>

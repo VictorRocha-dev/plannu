@@ -9,7 +9,16 @@ const TEST_TOKEN_MS = 60_000;
 const g = globalThis as unknown as { plannuTestToken?: Map<string, { at: number; tokens: KeycloakTokens }> };
 
 /** Who the harness signs in as: the cookie plannu-e2e-user (admin, unpaid), a test can set it; without it, the one test user. */
-const E2E_USER = /(?:^|;\s*)plannu-e2e-user=(admin|unpaid|payer|expired|granted)(?:;|$)/;
+const E2E_USER = /(?:^|;\s*)plannu-e2e-user=(admin|unpaid|expired|(?:pay|gr|acc)-[a-z0-9]{1,16})(?:;|$)/;
+
+/** Test harness only: the person the cookie plannu-e2e-user names (null: the default test user). */
+export async function e2eUser(): Promise<string | null> {
+  if (!authBypassed()) return null;
+  const cookie = await Promise.resolve()
+    .then(async () => (await headers()).get("cookie"))
+    .catch(() => null);
+  return E2E_USER.exec(cookie ?? "")?.[1] ?? null;
+}
 
 /**
  * Test harness only: a token fetched from E2E_TOKEN_URL (for the user the cookie plannu-e2e-user names, if any). It is used

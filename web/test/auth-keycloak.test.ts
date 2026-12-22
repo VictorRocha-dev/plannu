@@ -18,13 +18,12 @@ afterEach(() => {
 const answer = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
 
 describe("sign-in rules", () => {
-  const allow = async (email: string | null | undefined) => email === "a@b.com";
-  it("needs a verified e-mail that the rules accept", async () => {
-    expect(await signInAllowed({ email: "a@b.com", email_verified: true }, allow)).toBe(true);
-    expect(await signInAllowed({ email: "a@b.com", email_verified: false }, allow)).toBe(false);
-    expect(await signInAllowed({ email: "a@b.com" }, allow)).toBe(false);
-    expect(await signInAllowed({ email: "x@b.com", email_verified: true }, allow)).toBe(false);
-    expect(await signInAllowed(undefined, allow)).toBe(false);
+  it("needs an e-mail that Keycloak verified", () => {
+    expect(signInAllowed({ email: "a@b.com", email_verified: true })).toBe(true);
+    expect(signInAllowed({ email: "a@b.com", email_verified: false })).toBe(false);
+    expect(signInAllowed({ email: "a@b.com" })).toBe(false);
+    expect(signInAllowed({ email_verified: true })).toBe(false);
+    expect(signInAllowed(undefined)).toBe(false);
   });
 });
 

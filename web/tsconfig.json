@@ -61,7 +61,17 @@
     ".e2e/next-demo-62171/types/**/*.ts",
     ".e2e/next-demo-62171/dev/types/**/*.ts",
     ".e2e/next-demo-52518/types/**/*.ts",
-    ".e2e/next-demo-52518/dev/types/**/*.ts"
+    ".e2e/next-demo-52518/dev/types/**/*.ts",
+    ".e2e/next-demo-53527/types/**/*.ts",
+    ".e2e/next-demo-53527/dev/types/**/*.ts",
+    ".e2e/next-acc/types/**/*.ts",
+    ".e2e/next-acc/dev/types/**/*.ts",
+    ".e2e/next-demo-60333/types/**/*.ts",
+    ".e2e/next-demo-60333/dev/types/**/*.ts",
+    ".e2e/next-demo-53215/types/**/*.ts",
+    ".e2e/next-demo-53215/dev/types/**/*.ts",
+    ".e2e/next-demo-58107/types/**/*.ts",
+    ".e2e/next-demo-58107/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

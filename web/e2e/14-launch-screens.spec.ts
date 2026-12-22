@@ -38,7 +38,7 @@ test.describe("launch screens", () => {
 
   test("the terms and the privacy policy describe the product of today", async ({ page }) => {
     await page.goto("/termos");
-    await expect(page.getByText("versão 2026-12-22-preliminar")).toBeVisible();
+    await expect(page.getByText("versão 2026-12-23-preliminar")).toBeVisible();
     await expect(page.getByText("mesma proteção dos dados de quem assina")).toBeVisible();
     await page.goto("/privacidade");
     await expect(page.getByText("exatamente a mesma proteção")).toBeVisible();

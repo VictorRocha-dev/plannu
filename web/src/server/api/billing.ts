@@ -33,8 +33,8 @@ export interface PendingPayment {
   cents: number;
   dueDate: string;
   status: "waiting" | "in_analysis" | "overdue";
-  pix: { qrCodePng: string; copyPaste: string; expiresAt: string } | null;
-  boleto: { digitableLine: string; pdfUrl: string } | null;
+  pix: { qrCodePng: string; copyPaste: string; expiresAt: string | null } | null;
+  boleto: { digitableLine: string; pdfUrl: string | null } | null;
 }
 
 export interface BillingOverview {
@@ -82,37 +82,8 @@ export interface PaymentHistory {
   payments: PaymentEntry[];
 }
 
-/** What GET /billing answers (docs: payments-contract). The generated type has the older subset; new fields are optional here. */
-export interface BillingWire {
-  enabled: boolean;
-  status: string | null;
-  access: string;
-  courtesy?: string | null;
-  courtesyEndsOn?: string | null;
-  plan?: string | null;
-  method?: string | null;
-  card?: { brand: string; last4: string } | null;
-  periodEndsOn?: string | null;
-  nextCharge?: { date: string; cents: number } | null;
-  nextPlan?: string | null;
-  hasCustomer?: boolean;
-  canCancel?: boolean;
-  awaitingPayment?: boolean;
-  plans?: { id: string; label: string; months: number; chargeCents: number; monthlyCents: number; savingsPercent?: number }[];
-  pendingPayment?: {
-    id: string;
-    method: string;
-    plan: string;
-    cents: number;
-    dueDate: string;
-    status: string;
-    pix?: { qrCodePng: string; copyPaste: string; expiresAt: string } | null;
-    boleto?: { digitableLine: string; pdfUrl: string } | null;
-  } | null;
-}
-
 /** The overview of the account, or null when this server does not charge (self-hosted): the screens then hide everything about it. */
-export function toOverview(p: BillingWire): BillingOverview | null {
+export function toOverview(p: Schemas["BillingResponse"]): BillingOverview | null {
   if (!p.enabled || !p.status) return null;
   const pending = p.pendingPayment;
   return {
@@ -150,7 +121,7 @@ export const showsPlan = (overview: BillingOverview | null): boolean => overview
 
 /** GET /billing. Null when billing is off on this server. */
 export async function readBilling(): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<BillingWire>("/billing"));
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing"));
 }
 
 /** GET /billing/payments: the charges in Asaas, newest first. */
@@ -189,20 +160,20 @@ const wireBody = ({ method, holder, card }: PaymentRequest) => ({ method: wireMe
 
 /** POST /billing/subscribe: the Pix, the boleto or the card payment in one request; answers the account's new overview. */
 export async function startSubscription(plan: PlanId, request: PaymentRequest & { holder: Holder }): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<BillingWire>("/billing/subscribe", { method: "POST", json: { plan: plan.toUpperCase(), ...wireBody(request) } }));
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/subscribe", { method: "POST", json: { plan: plan.toUpperCase(), ...wireBody(request) } }));
 }
 
 /** POST /billing/payment-method: change the method or the card of the subscription. */
 export async function changePaymentMethod(request: PaymentRequest): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<BillingWire>("/billing/payment-method", { method: "POST", json: wireBody(request) }));
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/payment-method", { method: "POST", json: wireBody(request) }));
 }
 
 /** POST /billing/plan: the plan from the next period on. */
 export async function changePlan(plan: PlanId): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<BillingWire>("/billing/plan", { method: "POST", json: { plan: plan.toUpperCase() } }));
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/plan", { method: "POST", json: { plan: plan.toUpperCase() } }));
 }
 
 /** POST /billing/cancel: no new charges; the paid period stays usable. */
 export async function cancelSubscription(): Promise<BillingOverview | null> {
-  return toOverview(await apiFetch<BillingWire>("/billing/cancel", { method: "POST" }));
+  return toOverview(await apiFetch<Schemas["BillingResponse"]>("/billing/cancel", { method: "POST" }));
 }

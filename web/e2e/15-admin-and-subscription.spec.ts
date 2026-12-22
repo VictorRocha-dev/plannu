@@ -121,16 +121,13 @@ test.describe("administração: as seções", () => {
 });
 
 test.describe("assinatura", () => {
-  test("is a tab of Configurações, not a menu item, and the old link still works", async ({ page }) => {
+  test("a free access has no Assinatura anywhere, and the old link goes back to the app (the tab itself is covered in 17-payments)", async ({ page }) => {
     await as(page);
     await page.goto("/contas");
-    await expect(page.getByRole("link", { name: "Assinatura" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Assinatura" })).toHaveCount(0);
     await expect(page.locator("aside").getByRole("link", { name: "Assinatura" })).toHaveCount(0);
-    await page.getByRole("link", { name: "Assinatura" }).click();
-    await expect(page).toHaveURL(/\/assinatura$/);
-    await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible();
-    await expect(page.getByText("Cortesia", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/teste grátis/i)).toHaveCount(0);
+    await page.goto("/assinatura");
+    await expect(page).not.toHaveURL(/\/assinatura$/);
   });
 
   test("a courtesy account is never sent to the subscription page and has no trial banner", async ({ page }) => {
@@ -149,7 +146,7 @@ test.describe("assinatura", () => {
     await expect(page.getByRole("button", { name: "Gerar Pix" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Hospedar por conta própria" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sair" })).toBeVisible();
-    await expect(page.getByText("R$ 19,90")).toBeVisible();
+    await expect(page.getByText("R$ 19,90").first()).toBeVisible();
     // Reading its own data is not allowed to be a way around it: the home goes back to the same page.
     await page.goto("/");
     await expect(page).toHaveURL(/\/assinatura$/);

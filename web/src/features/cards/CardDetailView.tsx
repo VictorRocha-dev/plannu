@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { ChevronLeftIcon, ChevronRightIcon } from "@/components/icons";
 import Link from "next/link";
 import { useState, useTransition, type ReactNode } from "react";
@@ -32,12 +33,15 @@ export function CardDetailView({ card, invoices, year, today }: { card: CardSumm
   const ofYear = invoices.filter((i) => i.month.startsWith(`${year}-`));
   const years = invoices.map((i) => Number(i.month.slice(0, 4)));
 
-  const archive = () =>
+  const blocked = useWriteGuard();
+  const archive = () => {
+    if (blocked()) return;
     start(async () => {
       const r = await archiveCardAction(card.id, !archived);
       if (r.ok) notify.success(archived ? "Cartão desarquivado." : "Cartão arquivado.");
       else notify.error(r.error);
     });
+  };
 
   return (
     <RegistryPage back={{ href: "/cartoes", label: "Cartões" }}>

@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writ
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
-import { startBillingFake } from "./fake-billing.mjs";
+import { startFakeAsaas } from "./fake-asaas.mjs";
 import { startMarketServer } from "./market-server.mjs";
 import { startTokenIssuer } from "./token-issuer.mjs";
 
@@ -101,7 +101,7 @@ function sweepStale() {
   }
 }
 
-const started = { fake: null, containerId: null, issuer: null, market: null, api: null, web: null, tmp: null };
+const started = { asaas: null, containerId: null, issuer: null, market: null, api: null, web: null, tmp: null };
 let closing = false;
 
 async function shutdown(code = 0) {
@@ -109,7 +109,7 @@ async function shutdown(code = 0) {
   closing = true;
   killTree(started.web);
   killTree(started.api);
-  await started.fake?.close().catch(() => {});
+  await started.asaas?.close().catch(() => {});
   await started.issuer?.close().catch(() => {});
   await started.market?.close().catch(() => {});
   if (started.containerId) {
@@ -150,6 +150,7 @@ async function main() {
   started.issuer = await startTokenIssuer({ port: Number(process.env.E2E_TOKEN_PORT ?? 0) });
   // The market data: a local server with fixed data, in place of brapi, Yahoo and the Banco Central (the data of the API tests).
   started.market = await startMarketServer();
+  started.asaas = await startFakeAsaas();
 
   // 3. API. Its cwd is a temp folder so no ../infra/.env is imported; the secrets above go in through the environment.
   const apiPort = await freePort(process.env.E2E_API_PORT);
@@ -169,7 +170,15 @@ async function main() {
       // The real HTTP provider, with its four base addresses on the local market server: nothing reaches brapi, Yahoo or the BCB.
       // The two test users that use the app are courtesy accounts, like the owner's friends: full access without paying. The
       // "unpaid" user is left out on purpose, to see what an account that never paid gets.
-      PLANNU_BILLING_COMP_EMAILS: "e2e@plannu.test,admin@plannu.test,payer@plannu.test,expired@plannu.test,granted@plannu.test",
+      PLANNU_BILLING_COMP_EMAILS: "e2e@plannu.test,admin@plannu.test",
+      // Deleting an account needs the Keycloak admin client configured, or the API answers 503 and schedules nothing. Nothing here
+      // calls Keycloak: the job that does it runs 7 days after the request. The owner's account (admin) and the demo cannot be deleted.
+      PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET: "e2e-account-admin-secret",
+      PLANNU_ACCOUNT_PROTECTED_EMAILS: "service-account-plannu-demo,admin@plannu.test",
+      // Asaas itself is a fake (e2e/fake-asaas.mjs); everything else in billing is the real API.
+      ASAAS_BASE_URL: started.asaas.url,
+      ASAAS_API_KEY: "e2e-asaas-key",
+      ASAAS_WEBHOOK_TOKEN: "e2e-webhook-token-0123456789-abcdefghij",
       // The live demo: the example account is written when the API starts (e2e/16-demo.spec.ts uses it).
       PLANNU_DEMO_ENABLED: "true",
       PLANNU_MARKET_PROVIDER: "http",
@@ -183,20 +192,18 @@ async function main() {
   await waitFor("api", async () => (await fetch(`${apiUrl}/actuator/health`)).ok, 120_000, () => started.api.exitCode === null);
   log(`api healthy on ${apiPort} (${((Date.now() - t0) / 1000).toFixed(1)}s since start)`);
 
-  // The web talks to the API through a fake of the payment endpoints; everything else reaches the real API.
-  started.fake = await startBillingFake({ target: apiUrl });
-  const ready = { apiUrl, fakeUrl: started.fake.url, issuer: started.issuer.issuer, tokenUrl: started.issuer.tokenUrl };
+  const ready = { apiUrl, asaasUrl: started.asaas.url, pg: name, issuer: started.issuer.issuer, tokenUrl: started.issuer.tokenUrl };
 
   // The local user comes without data, so the first-use guide would take every screen of the suite: its state starts as DONE (the
   // feature stays on; e2e/00-onboarding.spec.ts puts it back to PENDING for itself). The specs reach the API through harness.json.
   // The first-use guide is closed for the users that open the app itself (the ones whose plan the fake controls included).
-  for (const who of ["", "?user=expired", "?user=granted"]) {
+  for (const who of [""]) {
     const { access_token: token } = await (await fetch(`${started.issuer.tokenUrl}${who}`)).json();
     const seeded = await fetch(`${apiUrl}/preferences/onboarding`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ status: "DONE" }) });
     if (!seeded.ok) throw new Error(`could not seed the first-use guide: ${seeded.status}`);
   }
   mkdirSync(resolve(root, ".e2e"), { recursive: true });
-  writeFileSync(resolve(root, ".e2e", `harness-${process.env.E2E_PORT ?? "5176"}.json`), JSON.stringify({ apiUrl, fakeUrl: started.fake.url, tokenUrl: started.issuer.tokenUrl }));
+  writeFileSync(resolve(root, ".e2e", `harness-${process.env.E2E_PORT ?? "5176"}.json`), JSON.stringify({ apiUrl, asaasUrl: started.asaas.url, pg: name, tokenUrl: started.issuer.tokenUrl }));
 
   // 4. Next app, with its own build folder: it reads API_URL and gets its token from E2E_TOKEN_URL.
   if (process.env.E2E_SKIP_WEB !== "1") {
@@ -209,11 +216,8 @@ async function main() {
       env: {
         ...process.env,
         AUTH_DISABLED: "true",
-        API_URL: started.fake.url,
+        API_URL: apiUrl,
         E2E_TOKEN_URL: started.issuer.tokenUrl,
-        PLANNU_DB: resolve(dir, "plannu-api-mode.db"),
-        CONTROL_DATABASE_URL: resolve(dir, "control-api-mode.db"),
-        TURSO_DATABASE_URL: "", TURSO_AUTH_TOKEN: "", OWNER_EMAIL: "",
         NEXT_DIST_DIR: process.env.E2E_DIST_DIR ?? ".e2e/next-api",
         NEXT_TELEMETRY_DISABLED: "1",
         NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require=${resolve(root, "e2e/stub-market.cjs").replaceAll("\\", "/")}`.trim(),

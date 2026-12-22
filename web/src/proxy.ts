@@ -6,11 +6,9 @@ import { authBypassed } from "@/server/auth-mode";
 
 /**
  * Every page and /api route needs a session: pages go to /login (and come back through callbackUrl), /api answers 401 JSON.
- * A session whose user has not finished "Criar conta" only reaches that step. The data itself is checked again where it is
- * read (requireUser). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page. Pages also get a Content-Security-Policy with a fresh nonce.
+ * The data itself, and the terms and the deletion of the account, are checked where they are read (requireUser, with GET /me). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page. Pages also get a Content-Security-Policy with a fresh nonce.
  */
 const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/demo\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
-const ONBOARDING = /^\/criar-conta\/?$/;
 
 const isApi = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
 
@@ -65,11 +63,8 @@ const guarded = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
   const { pathname, search } = req.nextUrl;
   const user = req.auth?.user;
   if (user?.id && !req.auth?.error) {
-    if (user.termsAccepted || ONBOARDING.test(pathname)) return pass(req);
-    if (isApi(pathname)) return NextResponse.json({ error: "Conclua a criação da conta." }, { status: 403 });
-    const step = new URL("/criar-conta", req.nextUrl.origin);
-    if (pathname !== "/") step.searchParams.set("callbackUrl", `${pathname}${search}`);
-    return NextResponse.redirect(step);
+    // The terms and the deletion are the API's to say: the pages and actions read GET /me (server/session.ts).
+    return pass(req);
   }
   if (isApi(pathname)) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   // A demo visit that ran out: a new one, not a login (the demo has no account to sign in to).

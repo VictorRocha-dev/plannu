@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { CopyIcon, EllipsisVerticalIcon, PencilIcon, TrashIcon } from "@/components/icons";
 import { useState, useTransition } from "react";
 import { Amount } from "@/components/finance/Amount";
@@ -53,12 +54,15 @@ function InvoiceItem({ transaction: t, selecting, selected, onPress, onDelete }:
   const refs = useLookup();
   const { edit } = useComposer();
   const [pending, start] = useTransition();
-  const duplicate = () =>
+  const blocked = useWriteGuard();
+  const duplicate = () => {
+    if (blocked()) return;
     start(async () => {
       const r = await duplicateTransactionAction(t.id);
       if (r.ok) notify.success("Lançamento duplicado.");
       else notify.error(r.error);
     });
+  };
   return (
     <li className={cx("flex items-center rounded-xl pr-1 transition-colors hover:bg-accent-soft", selected && "bg-accent-soft", pending && "opacity-60")}>
       {selecting ? <input type="checkbox" aria-label={`Selecionar ${t.description}`} checked={selected} onChange={onPress} className="ml-2 size-4 shrink-0 accent-[var(--yv-accent)]" /> : null}

@@ -3,7 +3,7 @@
 import { Dialog as ArkDialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
 import { XIcon } from "@/components/icons";
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { useEffect, useId, useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { DateField } from "@/components/ui/DateField";
 import { TextField } from "@/components/ui/Field";
@@ -12,13 +12,28 @@ import { addDays, type IsoDate } from "@/domain/dates";
 import { DEFAULT_TIME, nextWeekday } from "@/domain/quick-add";
 import { cx } from "@/lib/cx";
 import type { Appointment, AppointmentRepeat } from "@/server/api/agenda";
+import { useWriteAccess } from "@/components/ui/WriteAccess";
 import { saveAppointmentAction } from "@/server/api/agenda-actions";
 import { REPEAT_LABELS } from "./calendar";
 
 export type AppointmentDraft = { date: IsoDate } | { appointment: Appointment };
 
 /** "Novo compromisso" and its edit form: a narrow drawer on the right (full screen on phones). Mount it only while open. */
-export function AppointmentDrawer({ draft, today, onClose, onSaved }: { draft: AppointmentDraft; today: IsoDate; onClose: () => void; onSaved: () => void }) {
+type DrawerProps = { draft: AppointmentDraft; today: IsoDate; onClose: () => void; onSaved: () => void };
+
+export function AppointmentDrawer(props: DrawerProps) {
+  // While the plan is inactive the form never opens: the invitation does.
+  const access = useWriteAccess();
+  const { onClose } = props;
+  useEffect(() => {
+    if (!access.readOnly) return;
+    access.invite();
+    onClose();
+  }, [access, onClose]);
+  return access.readOnly ? null : <AppointmentForm {...props} />;
+}
+
+function AppointmentForm({ draft, today, onClose, onSaved }: DrawerProps) {
   const editing = "appointment" in draft ? draft.appointment : null;
   const formId = useId();
   const titleId = useId();

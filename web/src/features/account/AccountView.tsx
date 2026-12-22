@@ -1,16 +1,29 @@
-import { brDate } from "@/domain/dates";
 import Link from "next/link";
-import { ArrowRightIcon, CreditCardIcon, DownloadIcon, LogOutIcon, ShieldCheckIcon, TrashIcon, UserIcon } from "@/components/icons";
+import { ArrowRightIcon, CreditCardIcon, DownloadIcon, LogOutIcon, MailIcon, ShieldCheckIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { panelClasses } from "@/components/layout/Page";
 import { buttonClasses } from "@/components/ui/Button";
+import { brDate } from "@/domain/dates";
+import { deletionDateLabel } from "@/domain/account";
 import { Section } from "@/features/settings/Section";
 import { signOutAction } from "@/server/auth-actions";
 import { DeleteAccountForm, NameForm } from "./AccountForms";
 
-export type AccountProfile = { name: string | null; email: string; image: string | null; owner: boolean; local: boolean };
+export type AccountProfile = { name: string | null; email: string; image: string | null; local: boolean };
 
-/** "Minha conta": who is signed in, the subscription, the export of every piece of data, leaving and deleting the account. */
-export function AccountView({ profile, billing, freeAccess = null }: { profile: AccountProfile; /** The owner released this person's access: said once, quietly, instead of the subscription card. */ freeAccess?: { until: string | null } | null; /** The server charges (it does not when self-hosted): the subscription card only exists then. */ billing: boolean }) {
+type Props = {
+  profile: AccountProfile;
+  /** The owner released this person's access: said once, quietly, instead of the subscription card. */
+  freeAccess?: { until: string | null } | null;
+  /** The server charges (it does not when self-hosted, nor for the owner): the subscription card only exists then. */
+  billing: boolean;
+  /** The account of the owner of the server: the API refuses to delete it, so the screen says so instead of offering it. */
+  protectedAccount?: boolean;
+  /** When the data would be deleted if the person asked now (ISO instant). */
+  deletionDate: string;
+};
+
+/** "Minha conta": profile, how the person signs in, the subscription at a glance, a copy of the data and the deletion. */
+export function AccountView({ profile, billing, freeAccess = null, protectedAccount = false, deletionDate }: Props) {
   const shown = profile.name ?? profile.email;
   return (
     <div className="space-y-5">
@@ -43,6 +56,11 @@ export function AccountView({ profile, billing, freeAccess = null }: { profile: 
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
+        <Section title="Como você entra" description="Seu acesso ao Plannu" icon={MailIcon}>
+          <p className="text-[14px] leading-relaxed text-ink-muted">
+            Você entra com a conta Google ou por um link enviado ao e-mail <strong className="font-semibold text-ink">{profile.email}</strong>. Não há senha para guardar. O e-mail da conta não muda por aqui.
+          </p>
+        </Section>
         {freeAccess ? (
           <Section title="Acesso gratuito" description="Liberado pelo dono do Plannu" icon={CreditCardIcon}>
             <p className="text-[14px] leading-relaxed text-ink-muted">Você usa tudo sem pagar{freeAccess.until ? `, até ${brDate(freeAccess.until)}` : ""}.</p>
@@ -65,14 +83,14 @@ export function AccountView({ profile, billing, freeAccess = null }: { profile: 
         </Section>
       </div>
 
-      <Section title="Excluir minha conta" description="Apaga a conta e todos os dados dela" icon={TrashIcon}>
-        {profile.owner ? (
+      <Section title="Excluir minha conta" description="Você tem 7 dias para voltar atrás" icon={TrashIcon}>
+        {protectedAccount ? (
           <p className="flex items-center gap-2 text-[14px] text-ink-muted">
             <UserIcon aria-hidden="true" className="size-5 shrink-0" />
             Esta é a conta do dono do Plannu e não pode ser excluída.
           </p>
         ) : (
-          <DeleteAccountForm />
+          <DeleteAccountForm date={deletionDateLabel(deletionDate)} />
         )}
       </Section>
     </div>

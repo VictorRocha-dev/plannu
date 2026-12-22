@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import { Dialog as ArkDialog } from "@ark-ui/react/dialog";
 import { Portal } from "@ark-ui/react/portal";
 import { ChevronLeftIcon, ChevronRightIcon, CopyIcon, RepeatIcon, TrashIcon, XIcon } from "@/components/icons";
@@ -94,12 +95,16 @@ function DrawerPanel({ initial, onClose, today }: { initial: Transaction; onClos
   const invested = Boolean(t.investment_kind);
   const onEdit = payment ? undefined : () => edit({ ...t, attachment_count: attachments && !attachments.error ? attachments.items.length : t.id === initial.id ? initial.attachment_count : undefined });
 
-  const togglePaid = () =>
+  const blocked = useWriteGuard();
+  const togglePaid = () => {
+    if (blocked()) return;
     start(async () => {
       const r = await setPaidAction(t.id, !t.paid);
       if (!r.ok) notify.error(r.error);
     });
-  const duplicate = () =>
+  };
+  const duplicate = () => {
+    if (blocked()) return;
     start(async () => {
       const r = await duplicateTransactionAction(t.id);
       if (!r.ok) {
@@ -109,6 +114,7 @@ function DrawerPanel({ initial, onClose, today }: { initial: Transaction; onClos
       notify.success("Lançamento duplicado.");
       onClose();
     });
+  };
 
   const pagerButton = "grid size-9 place-items-center rounded-lg text-ink-muted hover:text-ink disabled:opacity-35";
   const squareButton = "grid size-11 shrink-0 place-items-center rounded-xl bg-surface-muted transition-colors disabled:opacity-40";

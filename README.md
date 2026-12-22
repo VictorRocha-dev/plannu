@@ -71,7 +71,7 @@ cp .env.example .env.local      # preencha AUTH_SECRET, AUTH_URL e AUTH_KEYCLOAK
 npm run dev
 ```
 
-Abra http://localhost:5175. As variáveis de cada parte estão comentadas em `infra/.env.example` e `web/.env.example`. Para registrar o dono da instalação (que nunca paga), defina `OWNER_EMAIL` e rode `npm run tenancy:adopt` em `web/`.
+Abra http://localhost:5175. As variáveis de cada parte estão comentadas em `infra/.env.example` e `web/.env.example`. O dono da instalação (que nunca paga) é definido na API, em `PLANNU_BILLING_COMP_EMAILS` (veja `docs/billing.md`).
 
 ### Hospedar por conta própria
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useWriteGuard } from "@/components/ui/WriteAccess";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Block } from "@/components/common/Card";
@@ -122,12 +123,15 @@ function FavoriteButton({ asset, favorite, folders }: { asset: MarketAsset; favo
   const [picking, setPicking] = useState(false);
   const starred = favorite !== null;
 
-  const toggle = () =>
+  const blocked = useWriteGuard();
+  const toggle = () => {
+    if (blocked()) return;
     start(async () => {
       const r = starred ? await removeFavoriteAction(favorite.id).catch(offline) : await addFavoriteAction({ class: asset.class, symbol: asset.symbol, name: asset.name }).catch(offline);
       if (!r.ok) return void notify.error(r.error);
       notify.success(starred ? `${asset.symbol} saiu dos favoritos.` : `${asset.symbol} está nos favoritos.`);
     });
+  };
 
   return (
     <div className="-mt-1 -mr-2 flex shrink-0 items-center">

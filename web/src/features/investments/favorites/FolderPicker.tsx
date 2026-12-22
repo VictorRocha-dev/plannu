@@ -23,7 +23,7 @@ export function FolderPicker({ favoriteId, name, folders, selected, onClose }: P
       onClose();
     });
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={() => !pending && onClose()}
       size="sm"
