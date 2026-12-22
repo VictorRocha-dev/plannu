@@ -20,7 +20,9 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -98,9 +100,32 @@ public class InvoiceService {
 		return new CardCycle(card.closingDay(), card.dueDay());
 	}
 
+	/** The invoice of one month for every active card, in one read (the carried balance needs each card's whole history). */
+	@Transactional(readOnly = true)
+	public List<InvoiceResponse> invoicesOfMonth(YearMonth month) {
+		List<CardRef> cards = accounts.cards(false);
+		if (cards.isEmpty()) {
+			return List.of();
+		}
+		Map<UUID, List<Object[]>> rowsByCard = new HashMap<>();
+		transactions.invoiceTotalsOfCards(cards.stream().map(CardRef::id).toList(), TransactionType.INVOICE_PAYMENT)
+			.forEach(row -> rowsByCard.computeIfAbsent((UUID) row[0], k -> new ArrayList<>())
+				.add(new Object[] {row[1], row[2], row[3]}));
+		LocalDate today = LocalDate.now(clock);
+		List<InvoiceResponse> out = new ArrayList<>();
+		for (CardRef card : cards) {
+			invoicesFrom(card, rowsByCard.getOrDefault(card.id(), List.of()), today).stream()
+				.filter(i -> i.month().equals(month.toString())).forEach(out::add);
+		}
+		return out;
+	}
+
 	public List<InvoiceResponse> invoicesOf(CardRef card, LocalDate today) {
+		return invoicesFrom(card, transactions.invoiceTotals(card.id(), TransactionType.INVOICE_PAYMENT), today);
+	}
+
+	private List<InvoiceResponse> invoicesFrom(CardRef card, List<Object[]> rows, LocalDate today) {
 		CardCycle cycle = cycle(card);
-		List<Object[]> rows = transactions.invoiceTotals(card.id(), TransactionType.INVOICE_PAYMENT);
 		// A partially paid (or overpaid) invoice carries the difference into the next one ("saldo anterior").
 		// The invoice that passed its balance on counts as settled (paidCents covers the moved part).
 		List<InvoiceResponse> out = new ArrayList<>(rows.size());

@@ -196,7 +196,7 @@ public final class StatementCsv {
 			List<String> r = rows.get(from + i);
 			int line = from + i + 1;
 			String dateText = cell(r, m.date());
-			String description = cell(r, m.description()).strip();
+			String description = StatementText.boundDescription(cell(r, m.description()).strip());
 			Long amount;
 			if (m.amountMode() == AmountMode.SPLIT) {
 				String debit = cell(r, m.debit()).strip();

@@ -30,6 +30,12 @@ public final class TransactionSpecs {
 			List<Predicate> where = new ArrayList<>();
 			where.add(cb.between(root.get("date"), filter.start(), filter.end()));
 
+			// Card purchases are listed one by one, so a bill payment would count the same money twice: it is left out,
+			// except when the list is filtered by accounts alone (a bank statement).
+			if (!filter.isStatement()) {
+				where.add(cb.notEqual(root.get("type"), TransactionType.INVOICE_PAYMENT));
+			}
+
 			List<Predicate> origin = new ArrayList<>();
 			if (!filter.accountIds().isEmpty()) {
 				origin.add(cb.or(root.get("accountId").in(filter.accountIds()), root.get("toAccountId").in(filter.accountIds())));

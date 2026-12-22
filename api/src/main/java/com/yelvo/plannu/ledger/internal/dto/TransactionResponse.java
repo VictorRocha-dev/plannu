@@ -1,7 +1,9 @@
 package com.yelvo.plannu.ledger.internal.dto;
 
+import com.yelvo.plannu.investments.InvestmentKind;
 import com.yelvo.plannu.ledger.internal.entities.TransactionType;
 import com.yelvo.plannu.ledger.internal.rules.Periodicity;
+import com.yelvo.plannu.planning.ReserveKind;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.List;
@@ -17,5 +19,9 @@ public record TransactionResponse(UUID id, TransactionType type, String descript
 		@Schema(nullable = true) Periodicity periodicity, @Schema(nullable = true) Integer installmentNumber,
 		@Schema(nullable = true) Integer installmentTotal, List<UUID> tagIds, long attachmentCount,
 		@Schema(description = "Expenses only: where it counts in the budget, \"free\" or the id of a part.", nullable = true)
-		String budget) {
+		String budget,
+		@Schema(description = "Set when it was made on the reserve's page (a deposit, a withdrawal or a yield): the reserve owns it.", nullable = true)
+		ReserveKind reserveKind,
+		@Schema(description = "Set when it is the money of an investment move (a buy, a sell, a provento or a gain): investments own it.", nullable = true)
+		InvestmentKind investmentKind) {
 }

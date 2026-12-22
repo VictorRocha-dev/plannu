@@ -81,6 +81,7 @@ class AttachmentEndpointTests extends LedgerTestBase {
 			.andExpect(content().bytes(PNG))
 			.andExpect(header().string("Content-Type", "image/png"))
 			.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+			.andExpect(header().string("Content-Security-Policy", "sandbox; default-src 'none'"))
 			.andExpect(header().string("Cache-Control", "private, no-cache"))
 			.andExpect(header().string("Content-Disposition",
 				"inline; filename=\"Nota marco.png\"; filename*=UTF-8''Nota%20mar%C3%A7o.png"));

@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -40,6 +41,15 @@ class InvoiceController {
 	@Operation(summary = "Current invoice and available limit of every active card")
 	List<CardSummaryResponse> summaries() {
 		return invoices.summaries();
+	}
+
+	@GetMapping("/invoices")
+	@Operation(summary = "The invoices of one month for every active card",
+		description = "One call for all cards (the agenda needs them together); same shape as the invoices of one card. "
+			+ "A card with no items due that month has no entry.")
+	List<InvoiceResponse> invoicesOfMonth(
+			@RequestParam @Parameter(description = "The month the invoices are due, YYYY-MM", example = "2027-01") YearMonth month) {
+		return invoices.invoicesOfMonth(month);
 	}
 
 	@GetMapping("/{id}/invoices")

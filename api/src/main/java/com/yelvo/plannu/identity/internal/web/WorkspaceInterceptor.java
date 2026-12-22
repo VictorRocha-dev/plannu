@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,6 +43,10 @@ class WorkspaceInterceptor implements HandlerInterceptor {
 		String subject = jwt.getSubject();
 		// Keycloak puts e-mail and name in the token with the default scopes; fall back so a bare token still works.
 		String email = firstNonBlank(jwt.getClaimAsString("email"), jwt.getClaimAsString("preferred_username"), subject);
+		// A token that names nobody cannot be given an account.
+		if (email == null) {
+			throw invalidToken();
+		}
 		String name = firstNonBlank(jwt.getClaimAsString("name"), jwt.getClaimAsString("preferred_username"), email);
 		context.bind(identityService.resolve(subject, email, name, requestedWorkspace(request)));
 		return true;
@@ -68,13 +73,28 @@ class WorkspaceInterceptor implements HandlerInterceptor {
 		}
 	}
 
+	/** The first candidate with text, or null. */
 	private static String firstNonBlank(String... candidates) {
 		for (String candidate : candidates) {
 			if (candidate != null && !candidate.isBlank()) {
 				return candidate;
 			}
 		}
-		throw new IllegalArgumentException("Token has no usable subject, e-mail or name");
+		return null;
+	}
+
+	/** 401 with the challenge of RFC 6750, as problem+json like every other error. */
+	private static ErrorResponseException invalidToken() {
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The token does not identify a user.");
+		problem.setTitle("Invalid token");
+		HttpHeaders challenge = new HttpHeaders();
+		challenge.set(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\"");
+		return new ErrorResponseException(HttpStatus.UNAUTHORIZED, problem, null) {
+			@Override
+			public HttpHeaders getHeaders() {
+				return challenge;
+			}
+		};
 	}
 
 }

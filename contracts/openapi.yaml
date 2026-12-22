@@ -18,7 +18,7 @@ paths:
       - Watchlist
       summary: Choose the folders of a favorite
       description: Replaces the list.
-      operationId: setFolders
+      operationId: setFoldersWatchlist
       parameters:
       - name: id
         in: path
@@ -57,7 +57,7 @@ paths:
       - Transactions
       summary: Edit a card invoice payment
       description: "Account, amount and date. The payment stays on its card and invoice."
-      operationId: updateInvoicePayment
+      operationId: updateInvoicePaymentTransaction
       parameters:
       - name: id
         in: path
@@ -88,12 +88,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
   /tags/{id}:
     get:
       tags:
       - Tags
       summary: Get a tag
-      operationId: get
+      operationId: getTag
       parameters:
       - name: id
         in: path
@@ -118,11 +124,17 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagResponse"
     put:
       tags:
       - Tags
       summary: Rename a tag
-      operationId: update
+      operationId: updateTag
       parameters:
       - name: id
         in: path
@@ -157,12 +169,18 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagResponse"
     delete:
       tags:
       - Tags
       summary: Delete a tag
       description: Removes it from the transactions that carry it.
-      operationId: delete
+      operationId: deleteTag
       parameters:
       - name: id
         in: path
@@ -196,7 +214,7 @@ paths:
       summary: Get the emergency reserve
       description: "The plan, the linked accounts with their balances, what is saved\
         \ and the estimated yield not posted yet."
-      operationId: get_1
+      operationId: getReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -215,12 +233,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReserveResponse"
     put:
       tags:
       - Reserve
       summary: Create the reserve or change its plan
       description: Linking other accounts restarts the yield estimate from today.
-      operationId: save
+      operationId: saveReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -241,12 +265,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReserveResponse"
     delete:
       tags:
       - Reserve
       summary: Delete the reserve
       description: The transactions stay as they were.
-      operationId: delete_1
+      operationId: deleteReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -269,7 +299,7 @@ paths:
       - Preferences
       summary: Get the display preferences
       description: Newest first and no daily balance until saved.
-      operationId: get_2
+      operationId: getPreferences
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -284,11 +314,17 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreferencesResponse"
     put:
       tags:
       - Preferences
       summary: Save the display preferences
-      operationId: save_1
+      operationId: savePreferences
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -309,6 +345,12 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreferencesResponse"
   /investments/accounts:
     put:
       tags:
@@ -316,7 +358,7 @@ paths:
       summary: Choose the accounts that hold investments
       description: "Replaces the list. An account of the reserve cannot be chosen,\
         \ and one that holds investments cannot be left out."
-      operationId: saveAccounts
+      operationId: saveAccountsInvestment
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -337,13 +379,21 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvestmentAccountResponse"
     post:
       tags:
       - Investments
       summary: Open an account for investments
       description: "Out of the Saldo Geral, at the end of the list, with no opening\
         \ balance."
-      operationId: createAccount
+      operationId: createAccountInvestment
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -375,7 +425,7 @@ paths:
       tags:
       - Categories
       summary: Get a category
-      operationId: get_3
+      operationId: getCategory
       parameters:
       - name: id
         in: path
@@ -400,12 +450,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
     put:
       tags:
       - Categories
       summary: Replace a category
       description: The kind is fixed at creation and ignored here.
-      operationId: update_1
+      operationId: updateCategory
       parameters:
       - name: id
         in: path
@@ -440,13 +496,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
     delete:
       tags:
       - Categories
       summary: Delete a category
       description: Its subcategories become main categories; its transactions move
         to moveTo or lose the category.
-      operationId: delete_2
+      operationId: deleteCategory
       parameters:
       - name: id
         in: path
@@ -488,7 +550,7 @@ paths:
       tags:
       - Categories
       summary: Archive or restore a category
-      operationId: archive
+      operationId: archiveCategory
       parameters:
       - name: id
         in: path
@@ -508,7 +570,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/ArchiveRequest"
+              $ref: "#/components/schemas/CatalogArchiveRequest"
         required: true
       responses:
         "404":
@@ -523,13 +585,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryResponse"
   /cards/{id}:
     get:
       tags:
       - Cards
       summary: Get a credit card
       description: Archived or not.
-      operationId: get_4
+      operationId: getCard
       parameters:
       - name: id
         in: path
@@ -554,11 +622,17 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardResponse"
     put:
       tags:
       - Cards
       summary: Replace a credit card's data
-      operationId: update_2
+      operationId: updateCard
       parameters:
       - name: id
         in: path
@@ -589,11 +663,17 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardResponse"
     patch:
       tags:
       - Cards
       summary: Archive or restore a credit card
-      operationId: archive_1
+      operationId: archiveCard
       parameters:
       - name: id
         in: path
@@ -624,13 +704,19 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardResponse"
   /budget:
     get:
       tags:
       - Budget
       summary: Get the plan of the budget
       description: "The amount to organize in a month and its parts, in order."
-      operationId: plan
+      operationId: planBudget
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -649,6 +735,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetPlanResponse"
     put:
       tags:
       - Budget
@@ -656,7 +748,7 @@ paths:
       description: "Closed months keep the values they had; the current and the next\
         \ months follow the new plan. Parts left out are deleted and their expenses\
         \ stay, in no part."
-      operationId: save_2
+      operationId: saveBudget
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -677,12 +769,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetPlanResponse"
     delete:
       tags:
       - Budget
       summary: Delete the budget
       description: "The expenses stay, in no part. Nothing happens without a budget."
-      operationId: delete_3
+      operationId: deleteBudget
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -707,7 +805,7 @@ paths:
       description: "Per part and in \"Livre\". Expenses count in the month of their\
         \ date; bill payments, transfers, adjustments and moves of the reserve are\
         \ not spending."
-      operationId: month
+      operationId: monthBudget
       parameters:
       - name: month
         in: path
@@ -731,12 +829,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetMonthResponse"
     put:
       tags:
       - Budget
       summary: Set values for one month only
       description: A part left out of amounts keeps the amount of the plan.
-      operationId: saveMonth
+      operationId: saveMonthBudget
       parameters:
       - name: month
         in: path
@@ -762,11 +866,17 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BudgetMonthResponse"
     delete:
       tags:
       - Budget
       summary: Take a month back to the plan
-      operationId: resetMonth
+      operationId: resetMonthBudget
       parameters:
       - name: month
         in: path
@@ -795,7 +905,7 @@ paths:
       summary: Replace an appointment
       description: Changes the whole series. A single appointment carries its done
         mark when it moves; a series keeps only the marks on dates it still has.
-      operationId: update_3
+      operationId: updateAppointment
       parameters:
       - name: id
         in: path
@@ -826,12 +936,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AppointmentResponse"
     delete:
       tags:
       - Agenda
       summary: Delete an appointment
       description: With all its occurrences.
-      operationId: delete_4
+      operationId: deleteAppointment
       parameters:
       - name: id
         in: path
@@ -865,7 +981,7 @@ paths:
       summary: Mark one occurrence as done or pending again
       description: The other dates of the series stay as they are. Marking twice is
         not an error.
-      operationId: setDone
+      operationId: setDoneAppointment
       parameters:
       - name: id
         in: path
@@ -910,7 +1026,7 @@ paths:
       - Accounts
       summary: Get an account
       description: Archived or not.
-      operationId: get_5
+      operationId: getAccount
       parameters:
       - name: id
         in: path
@@ -943,13 +1059,19 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
     put:
       tags:
       - Accounts
       summary: Replace an account's data
       description: "Name, institution, kind, color and inclusion in the total. Archiving\
         \ and the opening balance are not touched."
-      operationId: update_4
+      operationId: updateAccount
       parameters:
       - name: id
         in: path
@@ -980,12 +1102,18 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
     delete:
       tags:
       - Accounts
       summary: Delete an account
       description: Cards it paid are left without a payment account.
-      operationId: delete_5
+      operationId: deleteAccount
       parameters:
       - name: id
         in: path
@@ -1021,7 +1149,7 @@ paths:
       - Accounts
       summary: "Archive or restore an account, or change whether it counts in the\
         \ total"
-      operationId: patch
+      operationId: patchAccount
       parameters:
       - name: id
         in: path
@@ -1052,6 +1180,12 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountResponse"
   /watchlist:
     get:
       tags:
@@ -1059,7 +1193,7 @@ paths:
       summary: Read the favorites and their folders
       description: Newest first. With `refresh` it asks the market for prices that
         are missing or old.
-      operationId: read
+      operationId: readWatchlist
       parameters:
       - name: refresh
         in: query
@@ -1080,12 +1214,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
     post:
       tags:
       - Watchlist
       summary: Follow a paper or coin
       description: Following one already followed answers the existing favorite.
-      operationId: add
+      operationId: addWatchlist
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1117,7 +1257,7 @@ paths:
       tags:
       - Watchlist
       summary: Create a folder
-      operationId: createFolder
+      operationId: createFolderWatchlist
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1152,25 +1292,36 @@ paths:
     get:
       tags:
       - Transactions
-      summary: List transactions of a period
+      summary: "List transactions of a period, or read some by id"
       description: "Newest first, with the totals bar. Bill payments are left out\
         \ unless the list is filtered by accounts alone (a bank statement). Text search\
         \ ignores case and matches description and notes. Filtering by a category\
-        \ includes its subcategories."
-      operationId: list
+        \ includes its subcategories. With `ids` (at most 200) the period and the\
+        \ filters are ignored: it answers those transactions in full, in one call,\
+        \ and an id that is not in the workspace is simply absent."
+      operationId: listTransaction
       parameters:
       - name: start
         in: query
-        required: true
+        required: false
         schema:
           type: string
           format: date
       - name: end
         in: query
-        required: true
+        required: false
         schema:
           type: string
           format: date
+      - name: ids
+        in: query
+        description: "Transactions to read by id, instead of a period; at most 200"
+        required: false
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
       - name: accountIds
         in: query
         description: Accounts (source or destination of a transfer)
@@ -1234,13 +1385,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionListResponse"
     post:
       tags:
       - Transactions
       summary: Create a transaction
       description: "Also writes its installments (repeat INSTALLMENT) or about five\
         \ years of occurrences (repeat FIXED). Answers every row created, in order."
-      operationId: create
+      operationId: createTransaction
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1276,7 +1433,7 @@ paths:
       summary: Duplicate a transaction
       description: "A copy of one occurrence (same date, value, invoice and tags)\
         \ outside any series."
-      operationId: duplicate
+      operationId: duplicateTransaction
       parameters:
       - name: id
         in: path
@@ -1317,7 +1474,7 @@ paths:
       - Attachments
       summary: List the files of a transaction
       description: "Metadata only, oldest first."
-      operationId: list_1
+      operationId: listAttachment
       parameters:
       - name: id
         in: path
@@ -1338,6 +1495,14 @@ paths:
           description: No such transaction in the workspace
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttachmentResponse"
     post:
       tags:
       - Attachments
@@ -1346,7 +1511,7 @@ paths:
         \ at most 10 files per transaction. Accepts PNG, JPEG, WEBP, HEIC and PDF,\
         \ recognized by their content: the declared type is ignored. The name is a\
         \ label only: the server cleans it and stores the file under its own key."
-      operationId: add_1
+      operationId: addAttachment
       parameters:
       - name: id
         in: path
@@ -1399,7 +1564,7 @@ paths:
       - Attachments
       summary: Remove files of a transaction
       description: Ids of another transaction are ignored.
-      operationId: delete_6
+      operationId: deleteAttachment
       parameters:
       - name: id
         in: path
@@ -1439,7 +1604,7 @@ paths:
       description: "Mark paid or unpaid (account rows only; card items are skipped),\
         \ delete, or set the category (expenses and incomes only) or the place in\
         \ the budget (expenses only). Unknown ids are ignored, except for DELETE (404)."
-      operationId: bulk
+      operationId: bulkTransaction
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1460,6 +1625,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkResponse"
   /transactions/adjustments:
     post:
       tags:
@@ -1467,7 +1638,7 @@ paths:
       summary: Adjust an account's balance
       description: Posts the difference between the informed balance and the current
         one as a paid adjustment. Nothing is posted when they already match.
-      operationId: adjust
+      operationId: adjustTransaction
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1488,13 +1659,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdjustmentResponse"
   /tags:
     get:
       tags:
       - Tags
       summary: List tags
       description: "Ordered by name, ignoring case."
-      operationId: list_2
+      operationId: listTag
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1509,11 +1686,19 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TagResponse"
     post:
       tags:
       - Tags
       summary: Create a tag
-      operationId: create_1
+      operationId: createTag
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1551,7 +1736,7 @@ paths:
       summary: Post the yield to a reserve account
       description: "A balance adjustment dated yesterday: the account grows and the\
         \ income of the month does not. The next estimate starts the day after."
-      operationId: postYield
+      operationId: postYieldReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1582,7 +1767,7 @@ paths:
       description: "Opens an account outside the Saldo Geral with what is already\
         \ saved, and links it next to the accounts of the plan. Nothing is left behind\
         \ when the plan is rejected."
-      operationId: saveWithAccount
+      operationId: saveWithAccountReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1617,7 +1802,7 @@ paths:
       description: "A transfer when the other side is an account of the app, an income\
         \ or an expense when it is not. A withdrawal cannot pass the balance of the\
         \ chosen account."
-      operationId: move
+      operationId: moveReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1650,7 +1835,7 @@ paths:
       - Reserve
       summary: Mark a step as celebrated
       description: The highest celebrated step never goes back.
-      operationId: celebrate
+      operationId: celebrateReserve
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1682,7 +1867,7 @@ paths:
         \ it is worth today, from the prices stored. With `refresh` it first asks\
         \ the market for prices that are missing or old; a market that does not answer\
         \ never fails the read: prices come back marked OLD or NONE."
-      operationId: portfolio
+      operationId: portfolioInvestment
       parameters:
       - name: refresh
         in: query
@@ -1703,6 +1888,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioResponse"
     post:
       tags:
       - Investments
@@ -1710,7 +1901,7 @@ paths:
       description: A paper already held in the same account gets one more buy instead
         of a second line. The money of the buy is posted as a transfer (or as an adjustment
         when it was invested before Plannu).
-      operationId: create_2
+      operationId: createInvestment
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1742,7 +1933,7 @@ paths:
       tags:
       - Investments
       summary: "Register a buy, a sell, a provento or the value of an investment"
-      operationId: addMove
+      operationId: addMoveInvestment
       parameters:
       - name: id
         in: path
@@ -1788,8 +1979,8 @@ paths:
         \ body: `accountId` (an account that holds investments), `files` (up to 10,\
         \ each with `name`, `layout` MOVEMENT, TRADE, POSITION or CSV, `rows`, `positions`\
         \ and `skipped`; up to 20,000 rows in all) and, on commit, `selected` (keys\
-        \ of the rows to import). Read by hand up to 6 MB."
-      operationId: commit
+        \ of the rows to import). Read by hand up to 16 MB."
+      operationId: commitB3Import
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1810,7 +2001,7 @@ paths:
           content:
             application/problem+json: {}
         "413":
-          description: The body is above 6 MB
+          description: The body is above 16 MB
           content:
             application/problem+json: {}
         "201":
@@ -1827,9 +2018,9 @@ paths:
       description: "Saves nothing. JSON body: `accountId` (an account that holds investments),\
         \ `files` (up to 10, each with `name`, `layout` MOVEMENT, TRADE, POSITION\
         \ or CSV, `rows`, `positions` and `skipped`; up to 20,000 rows in all) and,\
-        \ on commit, `selected` (keys of the rows to import). Read by hand up to 6\
+        \ on commit, `selected` (keys of the rows to import). Read by hand up to 16\
         \ MB."
-      operationId: preview
+      operationId: previewB3Import
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1850,16 +2041,22 @@ paths:
           content:
             application/problem+json: {}
         "413":
-          description: The body is above 6 MB
+          description: The body is above 16 MB
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportPlan"
   /imports/statements:
     get:
       tags:
       - Statement imports
       summary: List the statement imports
       description: "Newest first, with what is left of each."
-      operationId: list_3
+      operationId: listStatementImport
       parameters:
       - name: limit
         in: query
@@ -1882,13 +2079,21 @@ paths:
           description: "Invalid file, body or business rule; the text says which"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatementBatchResponse"
     post:
       tags:
       - Statement imports
       summary: Import the rows kept from a statement as one batch
       description: "All or nothing. Rows dated up to today are paid. Card rows go\
         \ to the bill of `invoiceMonth`, or of their own date when it is null."
-      operationId: commit_1
+      operationId: commitStatementImport
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -1923,7 +2128,7 @@ paths:
       description: "The file is the raw request body (no multipart), up to 5 MB and\
         \ 5,000 rows, recognized by its content. Exactly one of `accountId` and `cardId`.\
         \ A CSV also needs `mapping` (JSON, URL-encoded) with the columns. Saves nothing."
-      operationId: preview_1
+      operationId: previewStatementImport
       parameters:
       - name: accountId
         in: query
@@ -1972,6 +2177,12 @@ paths:
           description: "Invalid file, body or business rule; the text says which"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatementPreviewResponse"
   /categories:
     get:
       tags:
@@ -1980,7 +2191,7 @@ paths:
       description: Flat list ordered by kind and name; subcategories point at their
         main category by parentId. Includes the system categories (created on first
         use).
-      operationId: list_4
+      operationId: listCategory
       parameters:
       - name: includeArchived
         in: query
@@ -2001,11 +2212,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryResponse"
     post:
       tags:
       - Categories
       summary: Create a category
-      operationId: create_3
+      operationId: createCategory
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -2039,7 +2258,7 @@ paths:
       summary: List credit cards
       description: "Active cards by position and name; archived ones last, only with\
         \ includeArchived."
-      operationId: list_5
+      operationId: listCard
       parameters:
       - name: includeArchived
         in: query
@@ -2060,11 +2279,19 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CardResponse"
     post:
       tags:
       - Cards
       summary: Create a credit card
-      operationId: create_4
+      operationId: createCard
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -2096,7 +2323,7 @@ paths:
       tags:
       - Card invoices
       summary: Pay (part of) an invoice from an account
-      operationId: pay
+      operationId: payInvoice
       parameters:
       - name: id
         in: path
@@ -2148,7 +2375,7 @@ paths:
       description: "Every occurrence between from and to (both included), by day and\
         \ time, with its done mark. A repeating appointment appears once per occurrence.\
         \ At most two years."
-      operationId: list_6
+      operationId: listAppointment
       parameters:
       - name: from
         in: query
@@ -2175,11 +2402,19 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OccurrenceResponse"
     post:
       tags:
       - Agenda
       summary: Create an appointment
-      operationId: create_5
+      operationId: createAppointment
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -2213,7 +2448,7 @@ paths:
       summary: List accounts
       description: "Active accounts by position and name; archived ones last, only\
         \ with includeArchived."
-      operationId: list_7
+      operationId: listAccount
       parameters:
       - name: includeArchived
         in: query
@@ -2242,11 +2477,19 @@ paths:
           description: Invalid body; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountResponse"
     post:
       tags:
       - Accounts
       summary: Create an account
-      operationId: create_6
+      operationId: createAccount
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -2279,7 +2522,7 @@ paths:
       - Watchlist
       summary: Delete a folder
       description: The favorites stay; only the folder goes.
-      operationId: deleteFolder
+      operationId: deleteFolderWatchlist
       parameters:
       - name: id
         in: path
@@ -2306,7 +2549,7 @@ paths:
       tags:
       - Watchlist
       summary: Rename a folder
-      operationId: renameFolder
+      operationId: renameFolderWatchlist
       parameters:
       - name: id
         in: path
@@ -2348,7 +2591,7 @@ paths:
       tags:
       - Transactions
       summary: Get a transaction with its place in its series
-      operationId: get_6
+      operationId: getTransaction
       parameters:
       - name: id
         in: path
@@ -2373,12 +2616,18 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionDetailsResponse"
     delete:
       tags:
       - Transactions
       summary: Delete a transaction
       description: scope as in the edit. Takes its attachments with it.
-      operationId: delete_7
+      operationId: deleteTransaction
       parameters:
       - name: id
         in: path
@@ -2422,7 +2671,7 @@ paths:
       description: "scope ONE changes the row alone, FUTURE it and the next ones of\
         \ its series, ALL the whole series. Date, paid and invoice change the chosen\
         \ row only. Answers every row changed."
-      operationId: update_5
+      operationId: updateTransaction
       parameters:
       - name: id
         in: path
@@ -2467,12 +2716,20 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionResponse"
   /transactions/{id}/paid:
     patch:
       tags:
       - Transactions
       summary: Mark an account transaction as paid or unpaid
-      operationId: setPaid
+      operationId: setPaidTransaction
       parameters:
       - name: id
         in: path
@@ -2507,6 +2764,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResponse"
   /investments/{id}:
     delete:
       tags:
@@ -2514,7 +2777,7 @@ paths:
       summary: Delete an investment
       description: "With its moves and the transactions they made, so the accounts\
         \ go back to what they were."
-      operationId: delete_8
+      operationId: deleteInvestment
       parameters:
       - name: id
         in: path
@@ -2545,7 +2808,7 @@ paths:
       tags:
       - Investments
       summary: "Change the name, the kind or the yield of an investment"
-      operationId: update_6
+      operationId: updateInvestment
       parameters:
       - name: id
         in: path
@@ -2586,7 +2849,7 @@ paths:
       description: "The same rule as the Saldo Geral: active accounts included in\
         \ the total, paid rows only. Card purchases count when their invoice is paid.\
         \ At most one year."
-      operationId: dailyBalances
+      operationId: dailyBalancesTransaction
       parameters:
       - name: start
         in: query
@@ -2613,6 +2876,14 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DailyBalanceResponse"
   /transactions/budget-place:
     get:
       tags:
@@ -2621,7 +2892,7 @@ paths:
       description: "Newest first. The place is \"free\", \"none\" (expenses in no\
         \ part) or the id of a part; a part for saving also lists what went into the\
         \ reserve. Empty without a budget."
-      operationId: budgetPlace
+      operationId: budgetPlaceTransaction
       parameters:
       - name: month
         in: query
@@ -2652,6 +2923,14 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionResponse"
   /reserve/movements:
     get:
       tags:
@@ -2659,7 +2938,7 @@ paths:
       summary: Money in and out of the reserve accounts
       description: "Newest first, with the balance after each one. Transfers between\
         \ two reserve accounts are left out."
-      operationId: movements
+      operationId: movementsReserve
       parameters:
       - name: limit
         in: query
@@ -2682,6 +2961,14 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MovementResponse"
   /reserve/history:
     get:
       tags:
@@ -2689,7 +2976,7 @@ paths:
       summary: What was saved at the end of each of the last months
       description: Oldest first; the current month goes until today. Empty without
         a reserve.
-      operationId: history
+      operationId: historyReserve
       parameters:
       - name: months
         in: query
@@ -2712,6 +2999,14 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReserveMonthResponse"
   /reports/tags:
     get:
       tags:
@@ -2719,7 +3014,7 @@ paths:
       summary: "Tags: expenses and incomes of a month by tag"
       description: A transaction with two tags counts in both; untagged ones are left
         out (see sharedTags).
-      operationId: tags
+      operationId: tagsReport
       parameters:
       - name: month
         in: query
@@ -2754,6 +3049,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TagReportResponse"
   /reports/overview/pending:
     get:
       tags:
@@ -2761,7 +3062,7 @@ paths:
       summary: A pagar (EXPENSE) and A receber (INCOME)
       description: "Unpaid account items and, for expenses, card invoices still owing:\
         \ everything overdue plus what is due in the next three months. Oldest first."
-      operationId: pending
+      operationId: pendingOverviewReport
       parameters:
       - name: kind
         in: query
@@ -2785,12 +3086,20 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PendingBillResponse"
   /reports/overview/month-totals:
     get:
       tags:
       - Overview
       summary: Receita mensal and Despesa mensal
-      operationId: monthTotals
+      operationId: monthTotalsOverviewReport
       parameters:
       - name: month
         in: query
@@ -2812,6 +3121,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MonthTotalsResponse"
   /reports/overview/category-totals:
     get:
       tags:
@@ -2820,7 +3135,7 @@ paths:
       description: "One kind; card items count on the date the basis says. Biggest\
         \ sum first (expenses are negative). Subcategories are not rolled into their\
         \ parent: that is the client's choice."
-      operationId: categoryTotals
+      operationId: categoryTotalsOverviewReport
       parameters:
       - name: start
         in: query
@@ -2893,6 +3208,14 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryTotalResponse"
   /reports/overview/category-expenses:
     get:
       tags:
@@ -2901,7 +3224,7 @@ paths:
         gastos" slice)
       description: Card purchases by purchase date; newest first. uncategorized adds
         the ones with no category.
-      operationId: categoryExpenses
+      operationId: categoryExpensesOverviewReport
       parameters:
       - name: month
         in: query
@@ -2937,6 +3260,14 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReportRowResponse"
   /reports/comparison:
     get:
       tags:
@@ -2946,7 +3277,7 @@ paths:
       description: "Compares second with first (any month, before or after) or with\
         \ the mean of the six months before it (first = average). While one of the\
         \ months is the current one, both stop at today's day (day) unless wholeMonth."
-      operationId: comparison
+      operationId: comparisonReport
       parameters:
       - name: first
         in: query
@@ -2994,6 +3325,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComparisonReportResponse"
   /reports/commitments:
     get:
       tags:
@@ -3003,7 +3340,7 @@ paths:
       description: "Card items count in the month of their invoice, account items\
         \ on their date. The months sum everything; the plans and fixed expenses list\
         \ only what is not settled yet."
-      operationId: commitments
+      operationId: commitmentsReport
       parameters:
       - name: month
         in: query
@@ -3025,6 +3362,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CommitmentsResponse"
   /reports/categories:
     get:
       tags:
@@ -3033,7 +3376,7 @@ paths:
       description: "Main categories biggest first, subcategories inside (the main\
         \ category's own items last), each with the transactions behind it. Unpaid\
         \ items count; transfers, adjustments and invoice payments do not."
-      operationId: categories
+      operationId: categoriesReport
       parameters:
       - name: month
         in: query
@@ -3100,6 +3443,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryReportResponse"
   /reports/categories/series:
     get:
       tags:
@@ -3108,7 +3457,7 @@ paths:
       description: "The same groups and order as /reports/categories, with one value\
         \ per period. The period can be DAILY, WEEKLY or MONTHLY (the 12 months ending\
         \ in month); CUMULATIVE is for the cash flow only."
-      operationId: series
+      operationId: seriesReport
       parameters:
       - name: month
         in: query
@@ -3186,6 +3535,12 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategorySeriesResponse"
   /reports/cash-flow:
     get:
       tags:
@@ -3194,7 +3549,7 @@ paths:
       description: "Over all accounts, or over one (accountId, whose transfers are\
         \ money in or out). Card purchases count when their invoice is paid. includeUnpaid\
         \ adds pending items on their date and open invoices on their due date."
-      operationId: cashFlow
+      operationId: cashFlowReport
       parameters:
       - name: month
         in: query
@@ -3246,6 +3601,14 @@ paths:
           description: Invalid parameter; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FlowRowResponse"
   /me:
     get:
       tags:
@@ -3271,13 +3634,19 @@ paths:
           description: The user is not a member of the workspace in X-Workspace-Id
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
   /market/search:
     get:
       tags:
       - Market
       summary: Papers of B3 and coins by code or name
       description: "The code first, then the names that have the text; at most 20."
-      operationId: search
+      operationId: searchMarket
       parameters:
       - name: class
         in: query
@@ -3308,13 +3677,19 @@ paths:
           description: The provider is not answering and nothing is stored
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssetListResponse"
   /market/quote:
     get:
       tags:
       - Market
       summary: Last price of a paper or coin
       description: "With date, also its close on that day."
-      operationId: quote
+      operationId: quoteMarket
       parameters:
       - name: class
         in: query
@@ -3350,6 +3725,12 @@ paths:
           description: The provider is not answering and nothing is stored
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteResponse"
   /market/list:
     get:
       tags:
@@ -3357,7 +3738,7 @@ paths:
       summary: "The market to scroll through, a page at a time"
       description: "Papers of a class, the most traded first, or the largest coins;\
         \ the text filters it."
-      operationId: list_8
+      operationId: listMarket
       parameters:
       - name: class
         in: query
@@ -3402,12 +3783,18 @@ paths:
           description: The provider is not answering and nothing is stored
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketPage"
   /market/history:
     get:
       tags:
       - Market
       summary: Prices and dividends of one paper
-      operationId: history_1
+      operationId: historyMarket
       parameters:
       - name: class
         in: query
@@ -3442,6 +3829,12 @@ paths:
           description: The provider is not answering and nothing is stored
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/History"
   /investments/evolution:
     get:
       tags:
@@ -3449,7 +3842,7 @@ paths:
       summary: What the portfolio was worth over a range
       description: "Points over time with the earnings, and the CDI and the Ibovespa\
         \ to compare with. Answers 204 while nothing is invested."
-      operationId: evolution
+      operationId: evolutionInvestment
       parameters:
       - name: range
         in: query
@@ -3467,6 +3860,12 @@ paths:
           type: string
           format: uuid
       responses:
+        "200":
+          description: The evolution of the portfolio
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/EvolutionResponse"
         "204":
           description: Nothing invested yet
           content:
@@ -3483,7 +3882,7 @@ paths:
       - Statement imports
       summary: The CSV columns used the last time for an account or card
       description: "Answers 204 when there are none, or when they are no longer valid."
-      operationId: preset
+      operationId: presetStatementImport
       parameters:
       - name: accountId
         in: query
@@ -3516,6 +3915,12 @@ paths:
           description: "Invalid file, body or business rule; the text says which"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsvMappingRequest"
   /export/transactions:
     get:
       tags:
@@ -3523,7 +3928,7 @@ paths:
       summary: "Exportar lançamentos: every transaction as CSV"
       description: "Excel-friendly: UTF-8 with BOM, semicolon separator, comma decimals,\
         \ CRLF lines, oldest first."
-      operationId: transactions
+      operationId: transactionsExport
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -3548,7 +3953,7 @@ paths:
         \ attachments"
       description: "dados/{table}.json (snake_case columns, money in cents, expenses\
         \ negative), anexos/{transaction id}/{attachment id}-{name} and LEIA-ME.txt."
-      operationId: data
+      operationId: dataExport
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -3594,13 +3999,21 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvoiceResponse"
   /cards/{id}/invoices/{month}/transactions:
     get:
       tags:
       - Card invoices
       summary: Items of an invoice
       description: "Purchases newest first, bill payments last."
-      operationId: items
+      operationId: itemsInvoice
       parameters:
       - name: id
         in: path
@@ -3628,12 +4041,20 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransactionResponse"
   /cards/summaries:
     get:
       tags:
       - Card invoices
       summary: Current invoice and available limit of every active card
-      operationId: summaries
+      operationId: summariesInvoice
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -3648,6 +4069,51 @@ paths:
           description: No such card in the workspace
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CardSummaryResponse"
+  /cards/invoices:
+    get:
+      tags:
+      - Card invoices
+      summary: The invoices of one month for every active card
+      description: One call for all cards (the agenda needs them together); same shape
+        as the invoices of one card. A card with no items due that month has no entry.
+      operationId: invoicesOfMonth
+      parameters:
+      - name: month
+        in: query
+        description: "The month the invoices are due, YYYY-MM"
+        required: true
+        schema:
+          type: string
+        example: 2027-01
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "404":
+          description: No such card in the workspace
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/InvoiceResponse"
   /budget/usual-income:
     get:
       tags:
@@ -3655,7 +4121,7 @@ paths:
       summary: The usual income of the user
       description: "Average income of a month among the last six full months that\
         \ had any, in whole R$ 100."
-      operationId: usualIncome
+      operationId: usualIncomeBudget
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -3676,6 +4142,12 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsualIncomeResponse"
   /budget/last-places:
     get:
       tags:
@@ -3683,7 +4155,7 @@ paths:
       summary: Place of the newest placed expense of each category
       description: By category id; the place is "free" or a part id. Used to start
         the next expense from it.
-      operationId: lastPlaces
+      operationId: lastPlacesBudget
       parameters:
       - name: X-Workspace-Id
         in: header
@@ -3698,13 +4170,21 @@ paths:
           description: Invalid body or business rule; field errors under "errors"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: string
   /attachments/{id}:
     get:
       tags:
       - Attachments
       summary: Download a file
       description: Shown inline; `download=1` makes the browser save it.
-      operationId: file
+      operationId: fileAttachment
       parameters:
       - name: id
         in: path
@@ -3742,7 +4222,7 @@ paths:
       tags:
       - Watchlist
       summary: Stop following
-      operationId: remove
+      operationId: removeWatchlist
       parameters:
       - name: id
         in: path
@@ -3772,7 +4252,7 @@ paths:
       summary: Undo a move and its transactions
       description: The only buy goes just with the investment; a trade only after
         the sells that came later.
-      operationId: deleteMove
+      operationId: deleteMoveInvestment
       parameters:
       - name: moveId
         in: path
@@ -3810,7 +4290,7 @@ paths:
       summary: Undo an import of investments
       description: "Removes its moves, their transactions and the investments left\
         \ with nothing. Refused while something registered later depends on them."
-      operationId: undo
+      operationId: undoB3Import
       parameters:
       - name: batchId
         in: path
@@ -3840,9 +4320,15 @@ paths:
           content:
             application/problem+json: {}
         "413":
-          description: The body is above 6 MB
+          description: The body is above 16 MB
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UndoResult"
   /imports/statements/{id}:
     delete:
       tags:
@@ -3850,7 +4336,7 @@ paths:
       summary: Undo a statement import
       description: Removes its transactions and the batch. Refused when one of them
         was linked to an investment since.
-      operationId: undo_1
+      operationId: undoStatementImport
       parameters:
       - name: id
         in: path
@@ -3879,6 +4365,12 @@ paths:
           description: "Invalid file, body or business rule; the text says which"
           content:
             application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UndoStatementResponse"
 components:
   schemas:
     FolderIdsRequest:
@@ -4310,6 +4802,8 @@ components:
         id:
           type: string
           format: uuid
+      required:
+      - id
     FolderRequest:
       type: object
       properties:
@@ -4555,6 +5049,51 @@ components:
           - "null"
           description: "Expenses only: where it counts in the budget, \"free\" or\
             \ the id of a part."
+        reserveKind:
+          type:
+          - string
+          - "null"
+          description: "Set when it was made on the reserve's page (a deposit, a withdrawal\
+            \ or a yield): the reserve owns it."
+          enum:
+          - DEPOSIT
+          - WITHDRAWAL
+          - YIELD
+        investmentKind:
+          type:
+          - string
+          - "null"
+          description: "Set when it is the money of an investment move (a buy, a sell,\
+            \ a provento or a gain): investments own it."
+          enum:
+          - BUY
+          - SELL
+          - DIVIDEND
+          - GAIN
+      required:
+      - accountId
+      - amountCents
+      - attachmentCount
+      - budget
+      - cardId
+      - categoryId
+      - date
+      - description
+      - id
+      - installmentNumber
+      - installmentTotal
+      - investmentKind
+      - invoiceMonth
+      - notes
+      - paid
+      - periodicity
+      - purchaseDate
+      - reserveKind
+      - seriesId
+      - seriesKind
+      - tagIds
+      - toAccountId
+      - type
     AttachmentResponse:
       type: object
       properties:
@@ -4574,6 +5113,13 @@ components:
         createdAt:
           type: string
           format: date-time
+      required:
+      - createdAt
+      - id
+      - mime
+      - name
+      - size
+      - transactionId
     BulkRequest:
       type: object
       description: An action on the selected transactions ("Selecionar" mode).
@@ -4646,6 +5192,10 @@ components:
           type: integer
           format: int64
           description: How many transactions carry the tag.
+      required:
+      - id
+      - name
+      - usage
     YieldRequest:
       type: object
       description: The yield to add to a reserve account.
@@ -4699,27 +5249,6 @@ components:
       required:
       - account
       - reserve
-    AccountResponse:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        name:
-          type: string
-        institution:
-          type:
-          - string
-          - "null"
-        color:
-          type:
-          - string
-          - "null"
-        balanceCents:
-          type: integer
-          format: int64
-        includeInTotal:
-          type: boolean
     Plan:
       type: object
       properties:
@@ -4778,6 +5307,48 @@ components:
           type: string
           format: date
           description: Yield is counted from the day after this one.
+      required:
+      - accountIds
+      - cdiRate
+      - cdiShare
+      - celebratedCents
+      - extraCents
+      - fixedRate
+      - milestones
+      - monthlyCents
+      - planMode
+      - targetCents
+      - targetMonth
+      - yieldKind
+      - yieldSince
+    ReserveAccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        institution:
+          type:
+          - string
+          - "null"
+        color:
+          type:
+          - string
+          - "null"
+        balanceCents:
+          type: integer
+          format: int64
+        includeInTotal:
+          type: boolean
+      required:
+      - balanceCents
+      - color
+      - id
+      - includeInTotal
+      - institution
+      - name
     ReserveResponse:
       type: object
       description: The emergency reserve with what the app works out of it.
@@ -4791,11 +5362,16 @@ components:
         accounts:
           type: array
           items:
-            $ref: "#/components/schemas/AccountResponse"
+            $ref: "#/components/schemas/ReserveAccountResponse"
         pendingYieldCents:
           type: integer
           format: int64
           description: "Estimated yield not posted yet, before taxes, in cents."
+      required:
+      - accounts
+      - currentCents
+      - pendingYieldCents
+      - plan
     ReserveWithAccountResponse:
       type: object
       properties:
@@ -4804,6 +5380,9 @@ components:
           format: uuid
         reserve:
           $ref: "#/components/schemas/ReserveResponse"
+      required:
+      - accountId
+      - reserve
     MoveRequest:
       type: object
       description: "Money into the reserve or out of it: a transfer, or an income\
@@ -4861,6 +5440,8 @@ components:
         transactionId:
           type: string
           format: uuid
+      required:
+      - transactionId
     CelebrationRequest:
       type: object
       description: "A step that was celebrated, so it is not celebrated twice."
@@ -5043,6 +5624,12 @@ components:
           type: integer
           format: int64
           description: "Proventos of the moves imported, in cents."
+      required:
+      - assets
+      - batchId
+      - dividendsCents
+      - investments
+      - moves
     NewInvestmentAccountRequest:
       type: object
       description: "An account opened for investments, out of the Saldo Geral."
@@ -5085,6 +5672,14 @@ components:
           type: boolean
         archived:
           type: boolean
+      required:
+      - archived
+      - balanceCents
+      - color
+      - id
+      - includeInTotal
+      - institution
+      - name
     CsvMappingRequest:
       type: object
       description: Where each piece of a CSV statement is. Columns are 0-based. Kept
@@ -5157,35 +5752,6 @@ components:
       - dateFormat
       - decimal
       - delimiter
-    Row:
-      type: object
-      properties:
-        importKey:
-          type: string
-          pattern: "^[fh]:.{1,200}$"
-        date:
-          type: string
-          format: date
-        description:
-          type: string
-          maxLength: 500
-          minLength: 0
-        amountCents:
-          type: integer
-          format: int64
-          description: "Signed: expenses negative. Not zero."
-          maximum: 100000000000
-          minimum: -100000000000
-        categoryId:
-          type:
-          - string
-          - "null"
-          format: uuid
-      required:
-      - amountCents
-      - date
-      - description
-      - importKey
     StatementCommitRequest:
       type: object
       description: The rows of a previewed statement the person kept. All or nothing.
@@ -5220,7 +5786,7 @@ components:
         rows:
           type: array
           items:
-            $ref: "#/components/schemas/Row"
+            $ref: "#/components/schemas/StatementCommitRow"
           maxItems: 5000
           minItems: 1
         mapping:
@@ -5232,6 +5798,35 @@ components:
       - fileName
       - rows
       - source
+    StatementCommitRow:
+      type: object
+      properties:
+        importKey:
+          type: string
+          pattern: "^[fh]:.{1,200}$"
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+          maxLength: 500
+          minLength: 0
+        amountCents:
+          type: integer
+          format: int64
+          description: "Signed: expenses negative. Not zero."
+          maximum: 100000000000
+          minimum: -100000000000
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+      required:
+      - amountCents
+      - date
+      - description
+      - importKey
     StatementCommitResponse:
       type: object
       properties:
@@ -5241,6 +5836,9 @@ components:
         count:
           type: integer
           format: int32
+      required:
+      - batchId
+      - count
     CategoryResponse:
       type: object
       description: "A category. Subcategories are listed flat, pointing at their main\
@@ -5279,6 +5877,16 @@ components:
           format: int64
           description: "How many transactions use the category, to warn before deleting\
             \ it."
+      required:
+      - archived
+      - color
+      - icon
+      - id
+      - kind
+      - name
+      - parentId
+      - systemKey
+      - usage
     CardResponse:
       type: object
       properties:
@@ -5314,6 +5922,17 @@ components:
         position:
           type: integer
           format: int32
+      required:
+      - archived
+      - closingDay
+      - color
+      - dueDay
+      - id
+      - institution
+      - limitCents
+      - name
+      - paymentAccountId
+      - position
     AppointmentResponse:
       type: object
       description: "An appointment: one row per series, its occurrences are worked\
@@ -5342,6 +5961,64 @@ components:
           - WEEKLY
           - MONTHLY
           - YEARLY
+      required:
+      - date
+      - id
+      - location
+      - repeat
+      - time
+      - title
+    AccountResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        institution:
+          type:
+          - string
+          - "null"
+        kind:
+          type: string
+          enum:
+          - CHECKING
+          - SAVINGS
+          - INVESTMENT
+          - CASH
+          - OTHER
+        color:
+          type:
+          - string
+          - "null"
+        archived:
+          type: boolean
+        includeInTotal:
+          type: boolean
+        position:
+          type: integer
+          format: int32
+        balanceCents:
+          type: integer
+          format: int64
+          description: "Balance of the paid transactions, in cents."
+        forecastCents:
+          type: integer
+          format: int64
+          description: "Balance counting what is still pending until the end of the\
+            \ viewed month (the `until` parameter), in cents."
+      required:
+      - archived
+      - balanceCents
+      - color
+      - forecastCents
+      - id
+      - includeInTotal
+      - institution
+      - kind
+      - name
+      - position
     TransactionPatchRequest:
       type: object
       description: "Partial change: absent fields stay as they are; null clears categoryId,\
@@ -5446,6 +6123,13 @@ components:
           $ref: "#/components/schemas/TermsRequest"
       required:
       - name
+    CatalogArchiveRequest:
+      type: object
+      properties:
+        archived:
+          type: boolean
+      required:
+      - archived
     ArchiveRequest:
       type: object
       properties:
@@ -5478,6 +6162,9 @@ components:
           items:
             type: number
             format: double
+      required:
+      - cdi
+      - ibovespa
     EvolutionResponse:
       type: object
       description: What the portfolio was worth over a range.
@@ -5514,6 +6201,14 @@ components:
             format: double
         benchmarks:
           $ref: "#/components/schemas/Benchmarks"
+      required:
+      - benchmarks
+      - changeCents
+      - changeRatio
+      - partial
+      - points
+      - returns
+      - since
     SeriesPoint:
       type: object
       properties:
@@ -5528,6 +6223,11 @@ components:
         flowCents:
           type: integer
           format: int64
+      required:
+      - at
+      - costCents
+      - flowCents
+      - valueCents
     UsualIncomeResponse:
       type: object
       description: "A help for who already has history: the average income of the\
@@ -5541,6 +6241,2144 @@ components:
           type: integer
           format: int32
           description: How many months the average was made of.
+      required:
+      - cents
+      - months
+    HoldingResponse:
+      type: object
+      description: An investment with what it is worth today.
+      properties:
+        id:
+          type: string
+          format: uuid
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        accountName:
+          type:
+          - string
+          - "null"
+        assetClass:
+          type: string
+          enum:
+          - FIXED
+          - STOCK
+          - FII
+          - ETF
+          - BDR
+          - CRYPTO
+          - FUND
+        name:
+          type: string
+        symbol:
+          type:
+          - string
+          - "null"
+        product:
+          type:
+          - string
+          - "null"
+          enum:
+          - CDB
+          - LCI
+          - LCA
+          - TREASURY
+          - SAVINGS
+          - BOX
+          - DEBENTURE
+          - OTHER
+        terms:
+          type: "null"
+          $ref: "#/components/schemas/FixedTerms"
+        quantity:
+          type: number
+          format: double
+        averagePrice:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "In reais, per share or coin; null for the classes followed\
+            \ by value."
+        price:
+          type:
+          - number
+          - "null"
+          format: double
+        previousPrice:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Close of the day before, in reais."
+        priceState:
+          type: string
+          enum:
+          - LIVE
+          - OLD
+          - NONE
+        priceAt:
+          type:
+          - string
+          - "null"
+          description: ISO date and time of the price.
+        costCents:
+          type: integer
+          format: int64
+        valueCents:
+          type: integer
+          format: int64
+        resultCents:
+          type: integer
+          format: int64
+          description: "value - cost, before taxes."
+        dayCents:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: Since the day before; null when the class has no daily price.
+        dayRatio:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "Change of the price since the day before, as a fraction."
+        sector:
+          type:
+          - string
+          - "null"
+          description: "Kind of business, from the market list; null when unknown."
+        realizedCents:
+          type: integer
+          format: int64
+        dividendsCents:
+          type: integer
+          format: int64
+        closed:
+          type: boolean
+        valuedOn:
+          type:
+          - string
+          - "null"
+          format: date
+          description: Day of the last value informed by hand.
+        moves:
+          type: array
+          description: Newest first.
+          items:
+            $ref: "#/components/schemas/InvestmentMoveResponse"
+      required:
+      - accountId
+      - accountName
+      - assetClass
+      - averagePrice
+      - closed
+      - costCents
+      - dayCents
+      - dayRatio
+      - dividendsCents
+      - id
+      - moves
+      - name
+      - previousPrice
+      - price
+      - priceAt
+      - priceState
+      - product
+      - quantity
+      - realizedCents
+      - resultCents
+      - sector
+      - symbol
+      - terms
+      - valueCents
+      - valuedOn
+    PartResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        kind:
+          type: string
+          enum:
+          - SPENDING
+          - SAVING
+        amountCents:
+          type: integer
+          format: int64
+      required:
+      - amountCents
+      - color
+      - icon
+      - id
+      - kind
+      - name
+    History:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/PricePoint"
+        dividends:
+          type: array
+          items:
+            $ref: "#/components/schemas/Dividend"
+      required:
+      - dividends
+      - points
+    InstallmentPlanResponse:
+      type: object
+      description: "An installment plan that still has installments to pay, described\
+        \ by its next one."
+      properties:
+        key:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+          description: Value of the next installment.
+        nextNumber:
+          type:
+          - integer
+          - "null"
+          format: int32
+        count:
+          type:
+          - integer
+          - "null"
+          format: int32
+        left:
+          type: integer
+          format: int64
+          description: How many installments remain.
+        owedCents:
+          type: integer
+          format: int64
+          description: What the remaining installments add up to.
+        lastMonth:
+          type: string
+          description: Month the last one is charged.
+          example: 2027-03
+      required:
+      - accountId
+      - amountCents
+      - cardId
+      - categoryId
+      - count
+      - description
+      - key
+      - lastMonth
+      - left
+      - nextNumber
+      - owedCents
+    PortfolioResponse:
+      type: object
+      description: "The accounts that hold investments and what is invested in them.\
+        \ Empty (no accounts, no holdings) until there is an account or an investment."
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/InvestmentAccountResponse"
+        holdings:
+          type: array
+          description: "Open ones by value, then the closed ones."
+          items:
+            $ref: "#/components/schemas/HoldingResponse"
+        valueCents:
+          type: integer
+          format: int64
+        costCents:
+          type: integer
+          format: int64
+        resultCents:
+          type: integer
+          format: int64
+        dividendsCents:
+          type: integer
+          format: int64
+        dividends12mCents:
+          type: integer
+          format: int64
+          description: Received in the last 12 months.
+        dayCents:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: Null when no holding has a daily price.
+      required:
+      - accounts
+      - costCents
+      - dayCents
+      - dividends12mCents
+      - dividendsCents
+      - holdings
+      - resultCents
+      - valueCents
+    QuoteResponse:
+      type: object
+      description: "The last price of a paper or coin and, when a date was asked,\
+        \ its close on that day."
+      properties:
+        quote:
+          type: "null"
+          $ref: "#/components/schemas/Quote"
+        stale:
+          type: boolean
+          description: "The price is older than it should be: the provider did not\
+            \ answer a newer one."
+        close:
+          type: "null"
+          $ref: "#/components/schemas/Close"
+      required:
+      - close
+      - quote
+      - stale
+    ReserveMonthResponse:
+      type: object
+      description: What was saved at the end of a month.
+      properties:
+        month:
+          type: string
+          example: 2026-12
+        balanceCents:
+          type: integer
+          format: int64
+      required:
+      - balanceCents
+      - month
+    Close:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        price:
+          type: number
+          format: double
+      required:
+      - date
+      - price
+    PartStatus:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        icon:
+          type: string
+        color:
+          type: string
+        kind:
+          type: string
+          enum:
+          - SPENDING
+          - SAVING
+        limitCents:
+          type: integer
+          format: int64
+        usedCents:
+          type: integer
+          format: int64
+        pendingCents:
+          type: integer
+          format: int64
+        leftCents:
+          type: integer
+          format: int64
+        overCents:
+          type: integer
+          format: int64
+      required:
+      - color
+      - icon
+      - id
+      - kind
+      - leftCents
+      - limitCents
+      - name
+      - overCents
+      - pendingCents
+      - usedCents
+    MonthTotalsResponse:
+      type: object
+      description: "Month totals as the home shows them (cash basis): incomes and\
+        \ expenses on accounts, plus each card invoice due in the month. Transfers\
+        \ and balance adjustments are left out."
+      properties:
+        incomeCents:
+          type: integer
+          format: int64
+        expenseCents:
+          type: integer
+          format: int64
+          description: Negative.
+      required:
+      - expenseCents
+      - incomeCents
+    PreferencesResponse:
+      type: object
+      description: The display preferences of the workspace. Newest first and no daily
+        balance until changed.
+      properties:
+        transactionsOrder:
+          type: string
+          enum:
+          - ASC
+          - DESC
+        dailyBalance:
+          type: boolean
+      required:
+      - dailyBalance
+      - transactionsOrder
+    TransactionTotals:
+      type: object
+      description: "Totals bar of a list, in cents. Every listed row counts by its\
+        \ sign, paid or not. Transfers count zero, except in the statement of a single\
+        \ account (direction of the transfer)."
+      properties:
+        income:
+          type: integer
+          format: int64
+        expense:
+          type: integer
+          format: int64
+        transfers:
+          type: integer
+          format: int64
+        total:
+          type: integer
+          format: int64
+      required:
+      - expense
+      - income
+      - total
+      - transfers
+    InvoiceResponse:
+      type: object
+      description: "A card invoice, named by the month it is due. A partially paid\
+        \ (or overpaid) invoice carries the difference into the next one."
+      properties:
+        cardId:
+          type: string
+          format: uuid
+        month:
+          type: string
+          example: 2027-01
+        totalCents:
+          type: integer
+          format: int64
+          description: Includes carriedCents; purchases are negative.
+        carriedCents:
+          type: integer
+          format: int64
+          description: "Balance carried from the previous invoice (negative = still\
+            \ owed, positive = credit)."
+        paidCents:
+          type: integer
+          format: int64
+          description: "Paid, plus any remainder moved to the next invoice (movedCents)."
+        movedCents:
+          type: integer
+          format: int64
+          description: Unpaid remainder passed on to the next invoice (negative =
+            overpayment credit passed on).
+        closingDate:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+          - PAID
+          - OVERDUE
+          - FUTURE
+      required:
+      - cardId
+      - carriedCents
+      - closingDate
+      - dueDate
+      - month
+      - movedCents
+      - paidCents
+      - status
+      - totalCents
+    Installment:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+      required:
+      - number
+      - total
+    FlowRowResponse:
+      type: object
+      description: "Entradas, Saídas, Resultado and Saldo of a period. expenseCents\
+        \ is negative; balanceCents is the balance at the end of the period, from\
+        \ the balance before the first one."
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        incomeCents:
+          type: integer
+          format: int64
+        expenseCents:
+          type: integer
+          format: int64
+        resultCents:
+          type: integer
+          format: int64
+        balanceCents:
+          type: integer
+          format: int64
+      required:
+      - balanceCents
+      - expenseCents
+      - incomeCents
+      - key
+      - label
+      - resultCents
+    StatementBatchResponse:
+      type: object
+      description: A statement import with what is left of it.
+      properties:
+        id:
+          type: string
+          format: uuid
+        source:
+          type: string
+          enum:
+          - OFX
+          - CSV
+        fileName:
+          type: string
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        originName:
+          type:
+          - string
+          - "null"
+        createdAt:
+          type: string
+          format: date-time
+        count:
+          type: integer
+          format: int32
+        incomeCents:
+          type: integer
+          format: int64
+        expenseCents:
+          type: integer
+          format: int64
+        firstDate:
+          type:
+          - string
+          - "null"
+          format: date
+        lastDate:
+          type:
+          - string
+          - "null"
+          format: date
+      required:
+      - accountId
+      - cardId
+      - count
+      - createdAt
+      - expenseCents
+      - fileName
+      - firstDate
+      - id
+      - incomeCents
+      - lastDate
+      - originName
+      - source
+    StatementPreviewRow:
+      type: object
+      properties:
+        line:
+          type: integer
+          format: int32
+          description: "Position in the file, 1-based."
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        amountCents:
+          type: integer
+          format: int64
+          description: "Signed: expenses negative."
+        importKey:
+          type: string
+          description: Same file twice gives the same keys.
+        installment:
+          type: "null"
+          $ref: "#/components/schemas/Installment"
+        cardPayment:
+          type: boolean
+          description: "A payment of the bill, which the app records from the account."
+        duplicate:
+          type: "null"
+          $ref: "#/components/schemas/Duplicate"
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+      required:
+      - amountCents
+      - cardPayment
+      - categoryId
+      - date
+      - description
+      - duplicate
+      - importKey
+      - installment
+      - line
+    MarketPage:
+      type: object
+      properties:
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketAsset"
+        total:
+          type: integer
+          format: int32
+      required:
+      - assets
+      - total
+    DailyBalanceResponse:
+      type: object
+      description: The balance of the accounts that count in the Saldo Geral at the
+        end of a day.
+      properties:
+        date:
+          type: string
+          format: date
+        balanceCents:
+          type: integer
+          format: int64
+      required:
+      - balanceCents
+      - date
+    BudgetMonthResponse:
+      type: object
+      description: "A month of the budget: planned against spent, per part and in\
+        \ \"Livre\". The month of an expense is the one of its date: a card purchase\
+        \ counts when it was made, each installment in its own month."
+      properties:
+        month:
+          type: string
+          description: YYYY-MM
+          example: 2026-12
+        adjusted:
+          type: boolean
+          description: This month has values of its own.
+        plan:
+          $ref: "#/components/schemas/BudgetPlanResponse"
+        totalCents:
+          type: integer
+          format: int64
+          description: What is organized in this month.
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartStatus"
+        free:
+          $ref: "#/components/schemas/FreeStatus"
+        availableCents:
+          type: integer
+          format: int64
+          description: The total minus the savings part and everything that counts.
+        unplacedCents:
+          type: integer
+          format: int64
+          description: Spending of the month in no part.
+      required:
+      - adjusted
+      - availableCents
+      - free
+      - month
+      - parts
+      - plan
+      - totalCents
+      - unplacedCents
+    ReportGroupResponse:
+      type: object
+      description: "Totals of a main category (or of a tag): its subcategories come\
+        \ inside, the group's own items last."
+      properties:
+        key:
+          type: string
+          description: "The category id, or \"none\" for \"Sem categoria\"."
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type:
+          - string
+          - "null"
+        totalCents:
+          type: integer
+          format: int64
+          description: "A magnitude: positive for expenses and for incomes."
+        share:
+          type: number
+          format: double
+          description: totalCents over the total of the section; 0 when the section
+            is at zero.
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportChildResponse"
+      required:
+      - children
+      - color
+      - icon
+      - key
+      - name
+      - share
+      - totalCents
+    ComparisonGroupResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type:
+          - string
+          - "null"
+        nowCents:
+          type: integer
+          format: int64
+        beforeCents:
+          type: integer
+          format: int64
+        diffCents:
+          type: integer
+          format: int64
+        change:
+          type:
+          - number
+          - "null"
+          format: double
+          description: diffCents over beforeCents; null when there was nothing to
+            compare with.
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonChildResponse"
+      required:
+      - beforeCents
+      - change
+      - children
+      - color
+      - diffCents
+      - icon
+      - key
+      - name
+      - nowCents
+    UndoStatementResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+          format: int32
+      required:
+      - count
+    PlannedAsset:
+      type: object
+      description: One asset of the files with the moves Plannu can take.
+      properties:
+        key:
+          type: string
+        assetClass:
+          type: string
+          enum:
+          - FIXED
+          - STOCK
+          - FII
+          - ETF
+          - BDR
+          - CRYPTO
+          - FUND
+        symbol:
+          type:
+          - string
+          - "null"
+        name:
+          type: string
+        product:
+          type:
+          - string
+          - "null"
+          enum:
+          - CDB
+          - LCI
+          - LCA
+          - TREASURY
+          - SAVINGS
+          - BOX
+          - DEBENTURE
+          - OTHER
+        terms:
+          type: "null"
+          $ref: "#/components/schemas/FixedTerms"
+        note:
+          type:
+          - string
+          - "null"
+          description: "Something to check after the import (a kind guessed by the\
+            \ code, a rate to inform)."
+        investmentId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: Already in the chosen account.
+        existing:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: "#/components/schemas/ExistingMove"
+        moves:
+          type: array
+          description: Oldest first.
+          items:
+            $ref: "#/components/schemas/PlannedMove"
+        notes:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedNote"
+        blocked:
+          type: object
+          additionalProperties:
+            type: string
+          description: "Rows left out of the first selection, by key, and why."
+        b3Quantity:
+          type:
+          - number
+          - "null"
+          format: double
+          description: What the Posição file says is held; null without one.
+      required:
+      - assetClass
+      - b3Quantity
+      - blocked
+      - existing
+      - investmentId
+      - key
+      - moves
+      - name
+      - note
+      - notes
+      - product
+      - symbol
+      - terms
+    WatchlistResponse:
+      type: object
+      description: "The favorites, newest first, and the folders they are in."
+      properties:
+        folders:
+          type: array
+          items:
+            $ref: "#/components/schemas/Folder"
+        favorites:
+          type: array
+          items:
+            $ref: "#/components/schemas/Favorite"
+      required:
+      - favorites
+      - folders
+    BudgetPlanResponse:
+      type: object
+      description: "The plan of the budget: the amount to organize in a month and\
+        \ its parts, in order."
+      properties:
+        totalCents:
+          type: integer
+          format: int64
+        parts:
+          type: array
+          items:
+            $ref: "#/components/schemas/PartResponse"
+      required:
+      - parts
+      - totalCents
+    TransactionListResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TransactionResponse"
+        totals:
+          $ref: "#/components/schemas/TransactionTotals"
+      required:
+      - items
+      - totals
+    SeriesSectionResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/SeriesLineResponse"
+      required:
+      - kind
+      - lines
+    MeResponse:
+      type: object
+      description: The signed-in user and the workspace the request works in
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: User id in Plannu (not the Keycloak subject)
+        email:
+          type: string
+        name:
+          type: string
+        workspace:
+          $ref: "#/components/schemas/WorkspaceSummary"
+      required:
+      - email
+      - name
+      - userId
+      - workspace
+    PendingBillResponse:
+      type: object
+      description: "An unpaid item or a card invoice still owing, for \"A pagar\"\
+        \ and \"A receber\"."
+      properties:
+        kind:
+          type: string
+          enum:
+          - TRANSACTION
+          - INVOICE
+        id:
+          type: string
+          description: "\"t{transaction id}\" or \"i{card id}-{month}\"."
+        description:
+          type: string
+        date:
+          type: string
+          format: date
+        amountCents:
+          type: integer
+          format: int64
+          description: "Signed: what is owed is negative."
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        transactionId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        overdue:
+          type: boolean
+      required:
+      - amountCents
+      - cardId
+      - categoryId
+      - date
+      - description
+      - id
+      - kind
+      - overdue
+      - transactionId
+    CommitmentsResponse:
+      type: object
+      properties:
+        months:
+          type: array
+          items:
+            $ref: "#/components/schemas/CommitmentMonthResponse"
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/InstallmentPlanResponse"
+        fixed:
+          type: array
+          items:
+            $ref: "#/components/schemas/FixedExpenseResponse"
+      required:
+      - fixed
+      - months
+      - plans
+    SeriesLineResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        icon:
+          type:
+          - string
+          - "null"
+        valuesCents:
+          type: array
+          description: "One magnitude per period, in the order of the periods."
+          items:
+            type: integer
+            format: int64
+      required:
+      - color
+      - icon
+      - key
+      - name
+      - valuesCents
+    WorkspaceSummary:
+      type: object
+      description: "Workspace of the request, with the caller's role in it"
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - OWNER
+          - MEMBER
+      required:
+      - id
+      - name
+      - role
+    AssetListResponse:
+      type: object
+      properties:
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketAsset"
+      required:
+      - assets
+    BulkResponse:
+      type: object
+      properties:
+        processed:
+          type: integer
+          format: int32
+      required:
+      - processed
+    Quote:
+      type: object
+      properties:
+        price:
+          type: number
+          format: double
+        previous:
+          type:
+          - number
+          - "null"
+          format: double
+        at:
+          type: string
+      required:
+      - at
+      - previous
+      - price
+    ExistingMove:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - BUY
+          - SELL
+          - DIVIDEND
+          - VALUE
+        date:
+          type: string
+          format: date
+        quantity:
+          type: number
+          format: double
+        amountCents:
+          type: integer
+          format: int64
+        importKey:
+          type: string
+      required:
+      - amountCents
+      - date
+      - importKey
+      - kind
+      - quantity
+    FreeStatus:
+      type: object
+      properties:
+        limitCents:
+          type: integer
+          format: int64
+        usedCents:
+          type: integer
+          format: int64
+        pendingCents:
+          type: integer
+          format: int64
+        leftCents:
+          type: integer
+          format: int64
+        overCents:
+          type: integer
+          format: int64
+        coveredCents:
+          type: integer
+          format: int64
+      required:
+      - coveredCents
+      - leftCents
+      - limitCents
+      - overCents
+      - pendingCents
+      - usedCents
+    ReportChildResponse:
+      type: object
+      description: "A subcategory of a group (or the group's own items, isParent),\
+        \ with the transactions behind it, newest first."
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        isParent:
+          type: boolean
+        totalCents:
+          type: integer
+          format: int64
+          description: "A magnitude: positive for expenses and for incomes."
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportRowResponse"
+      required:
+      - isParent
+      - key
+      - name
+      - rows
+      - totalCents
+    AdjustmentResponse:
+      type: object
+      properties:
+        deltaCents:
+          type: integer
+          format: int64
+          description: "What was added to the balance, in cents. 0 when it already\
+            \ matched."
+        transaction:
+          type: "null"
+          $ref: "#/components/schemas/TransactionResponse"
+          description: The adjustment posted; null when the balance already matched.
+      required:
+      - deltaCents
+      - transaction
+    ComparisonSectionResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+        nowCents:
+          type: integer
+          format: int64
+        beforeCents:
+          type: integer
+          format: int64
+        diffCents:
+          type: integer
+          format: int64
+        change:
+          type:
+          - number
+          - "null"
+          format: double
+        up:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonGroupResponse"
+        down:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonGroupResponse"
+        same:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComparisonGroupResponse"
+      required:
+      - beforeCents
+      - change
+      - diffCents
+      - down
+      - kind
+      - nowCents
+      - same
+      - up
+    Invoice:
+      type: object
+      properties:
+        suggested:
+          type:
+          - string
+          - "null"
+          description: YYYY-MM; null means by the date of each purchase.
+        months:
+          type: array
+          items:
+            type: string
+      required:
+      - months
+      - suggested
+    CardSummaryResponse:
+      type: object
+      description: A card with its current invoice and available limit.
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        limitCents:
+          type: integer
+          format: int64
+        closingDay:
+          type: integer
+          format: int32
+        dueDay:
+          type: integer
+          format: int32
+        currentInvoice:
+          type: string
+          description: "The oldest invoice still owing up to the current one, or the\
+            \ current one."
+          example: 2027-01
+        currentTotalCents:
+          type: integer
+          format: int64
+        currentPaidCents:
+          type: integer
+          format: int64
+        availableCents:
+          type: integer
+          format: int64
+          description: Limit minus what is owed up to the current invoice and future
+            installments (future fixed charges do not hold limit).
+      required:
+      - availableCents
+      - closingDay
+      - currentInvoice
+      - currentPaidCents
+      - currentTotalCents
+      - dueDay
+      - id
+      - limitCents
+      - name
+    UndoResult:
+      type: object
+      description: What undoing a batch removed.
+      properties:
+        moves:
+          type: integer
+          format: int32
+        investments:
+          type: integer
+          format: int32
+          description: "Investments left with nothing, removed too."
+      required:
+      - investments
+      - moves
+    CategoryTotalResponse:
+      type: object
+      properties:
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: "Null: \"Sem categoria\"."
+        totalCents:
+          type: integer
+          format: int64
+          description: "Signed: expenses are negative."
+        count:
+          type: integer
+          format: int64
+      required:
+      - categoryId
+      - count
+      - totalCents
+    FixedExpenseResponse:
+      type: object
+      description: "A fixed expense that is still to be paid, by its next occurrence."
+      properties:
+        key:
+          type: string
+        description:
+          type: string
+        categoryId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        amountCents:
+          type: integer
+          format: int64
+        nextDate:
+          type: string
+          format: date
+      required:
+      - accountId
+      - amountCents
+      - cardId
+      - categoryId
+      - description
+      - key
+      - nextDate
+    PricePoint:
+      type: object
+      properties:
+        date:
+          type: string
+        price:
+          type: number
+          format: double
+      required:
+      - date
+      - price
+    MarketAsset:
+      type: object
+      properties:
+        symbol:
+          type: string
+          example: PETR4
+        name:
+          type: string
+        assetClass:
+          type: string
+          enum:
+          - STOCK
+          - FII
+          - ETF
+          - BDR
+          - CRYPTO
+        price:
+          type:
+          - number
+          - "null"
+          format: double
+        change:
+          type:
+          - number
+          - "null"
+          format: double
+        sector:
+          type:
+          - string
+          - "null"
+      required:
+      - assetClass
+      - change
+      - name
+      - price
+      - sector
+      - symbol
+    ReportRowResponse:
+      type: object
+      description: "A transaction behind a total. Money is signed cents: expenses\
+        \ are negative. Details come from GET /transactions/{id}."
+      properties:
+        id:
+          type: string
+          format: uuid
+        description:
+          type: string
+        reportDate:
+          type: string
+          format: date
+          description: The day the report counts it on.
+        date:
+          type: string
+          format: date
+        amountCents:
+          type: integer
+          format: int64
+        paid:
+          type: boolean
+        accountId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        cardId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        installmentNumber:
+          type:
+          - integer
+          - "null"
+          format: int32
+        installmentTotal:
+          type:
+          - integer
+          - "null"
+          format: int32
+      required:
+      - accountId
+      - amountCents
+      - cardId
+      - date
+      - description
+      - id
+      - installmentNumber
+      - installmentTotal
+      - paid
+      - reportDate
+    CategoryReportResponse:
+      type: object
+      properties:
+        expenses:
+          $ref: "#/components/schemas/ReportSectionResponse"
+        incomes:
+          $ref: "#/components/schemas/ReportSectionResponse"
+      required:
+      - expenses
+      - incomes
+    TransactionDetailsResponse:
+      type: object
+      description: "One transaction with its place in its series, for a pager."
+      properties:
+        transaction:
+          $ref: "#/components/schemas/TransactionResponse"
+        previousId:
+          type:
+          - string
+          - "null"
+          format: uuid
+        nextId:
+          type:
+          - string
+          - "null"
+          format: uuid
+      required:
+      - nextId
+      - previousId
+      - transaction
+    PlannedFile:
+      type: object
+      properties:
+        name:
+          type: string
+        layout:
+          type: string
+          enum:
+          - MOVEMENT
+          - TRADE
+          - CSV
+          - POSITION
+        rows:
+          type: integer
+          format: int32
+        skipped:
+          type: integer
+          format: int32
+      required:
+      - layout
+      - name
+      - rows
+      - skipped
+    Folder:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - id
+      - name
+    PeriodResponse:
+      type: object
+      description: "A row of a report. start and end bound the sums; the label may\
+        \ name days outside them (the first week of a month is named whole, but only\
+        \ its days inside the month are summed)."
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        shortLabel:
+          type: string
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+      required:
+      - end
+      - key
+      - label
+      - shortLabel
+      - start
+    InvestmentMoveResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - BUY
+          - SELL
+          - DIVIDEND
+          - VALUE
+        date:
+          type: string
+          format: date
+        quantity:
+          type:
+          - number
+          - "null"
+          format: double
+        amountCents:
+          type: integer
+          format: int64
+          description: "Positive. On VALUE, what the investment was worth that day."
+        closes:
+          type: boolean
+        costOutCents:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: "Sells: what the part sold had cost, fixed when it was registered."
+        otherAccount:
+          type:
+          - string
+          - "null"
+          description: Name of the account on the other side of the money.
+        gainCents:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: Sells only.
+      required:
+      - amountCents
+      - closes
+      - costOutCents
+      - date
+      - gainCents
+      - id
+      - kind
+      - otherAccount
+      - quantity
+    ComparisonChildResponse:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        isParent:
+          type: boolean
+        nowCents:
+          type: integer
+          format: int64
+        beforeCents:
+          type: integer
+          format: int64
+        diffCents:
+          type: integer
+          format: int64
+      required:
+      - beforeCents
+      - diffCents
+      - isParent
+      - key
+      - name
+      - nowCents
+    CommitmentMonthResponse:
+      type: object
+      description: "What is already entered for a month: installments and fixed expenses\
+        \ (magnitudes) and every income."
+      properties:
+        month:
+          type: string
+          example: 2027-01
+        installmentsCents:
+          type: integer
+          format: int64
+        fixedCents:
+          type: integer
+          format: int64
+        totalCents:
+          type: integer
+          format: int64
+        incomeCents:
+          type: integer
+          format: int64
+      required:
+      - fixedCents
+      - incomeCents
+      - installmentsCents
+      - month
+      - totalCents
+    FixedTerms:
+      type: object
+      properties:
+        index:
+          type: string
+          enum:
+          - CDI
+          - SELIC
+          - PREFIXED
+          - IPCA
+          - SAVINGS
+        rate:
+          type: number
+          format: double
+        maturity:
+          type:
+          - string
+          - "null"
+          format: date
+      required:
+      - index
+      - maturity
+      - rate
+    TagReportResponse:
+      type: object
+      properties:
+        expenses:
+          $ref: "#/components/schemas/ReportSectionResponse"
+        incomes:
+          $ref: "#/components/schemas/ReportSectionResponse"
+        sharedTags:
+          type: boolean
+          description: "Some transaction has more than one tag, so the tag totals\
+            \ add up to more than the money moved."
+      required:
+      - expenses
+      - incomes
+      - sharedTags
+    OccurrenceResponse:
+      type: object
+      description: "One occurrence of an appointment, with its done mark."
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        location:
+          type:
+          - string
+          - "null"
+        date:
+          type: string
+          format: date
+          description: The first occurrence of the series.
+        time:
+          type: string
+          example: 14:30
+        repeat:
+          type: string
+          enum:
+          - NONE
+          - WEEKLY
+          - MONTHLY
+          - YEARLY
+        occurrenceDate:
+          type: string
+          format: date
+        done:
+          type: boolean
+      required:
+      - date
+      - done
+      - id
+      - location
+      - occurrenceDate
+      - repeat
+      - time
+      - title
+    ComparisonReportResponse:
+      type: object
+      description: "Categories of the second month against the first month, or against\
+        \ the mean of the six months before it."
+      properties:
+        first:
+          type: string
+          example: 2026-11
+        second:
+          type: string
+          example: 2026-12
+        day:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: The day both sides stop at (included); null when whole months
+            are compared.
+        expenses:
+          $ref: "#/components/schemas/ComparisonSectionResponse"
+        incomes:
+          $ref: "#/components/schemas/ComparisonSectionResponse"
+      required:
+      - day
+      - expenses
+      - first
+      - incomes
+      - second
+    PlannedMove:
+      type: object
+      description: A move the files propose for an asset.
+      properties:
+        key:
+          type: string
+          description: Identifies the row of the file; what the commit takes in selected.
+        kind:
+          type: string
+          enum:
+          - BUY
+          - ADJUST
+          - SELL
+          - DIVIDEND
+        label:
+          type: string
+          description: "\"Compra\", \"Dividendo\", \"JCP\", \"Desdobramento\"..."
+        date:
+          type: string
+          format: date
+        quantity:
+          type:
+          - number
+          - "null"
+          format: double
+          description: "As in the file. Adjusts: signed, + in, - out. Null when the\
+            \ file has none (renda fixa)."
+        price:
+          type:
+          - number
+          - "null"
+          format: double
+          description: In reais.
+        amountCents:
+          type: integer
+          format: int64
+          description: 0 on adjusts.
+        source:
+          type: string
+          enum:
+          - MOVEMENT
+          - TRADE
+          - CSV
+        file:
+          type: integer
+          format: int32
+          description: Index of the file in the request.
+        line:
+          type: integer
+          format: int32
+        ends:
+          type: boolean
+          description: A vencimento takes everything that is left.
+        duplicate:
+          type:
+          - string
+          - "null"
+          description: Why it is probably already in Plannu; null when it is new.
+      required:
+      - amountCents
+      - date
+      - duplicate
+      - ends
+      - file
+      - key
+      - kind
+      - label
+      - line
+      - price
+      - quantity
+      - source
+    ReportSectionResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - EXPENSE
+          - INCOME
+        totalCents:
+          type: integer
+          format: int64
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportGroupResponse"
+      required:
+      - groups
+      - kind
+      - totalCents
+    Dividend:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+      required:
+      - amount
+      - date
+    PlannedNote:
+      type: object
+      properties:
+        file:
+          type: integer
+          format: int32
+        line:
+          type: integer
+          format: int32
+        date:
+          type: string
+          format: date
+        label:
+          type: string
+        text:
+          type: string
+        warn:
+          type: boolean
+      required:
+      - date
+      - file
+      - label
+      - line
+      - text
+      - warn
+    Favorite:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        assetClass:
+          type: string
+          enum:
+          - STOCK
+          - FII
+          - ETF
+          - BDR
+          - CRYPTO
+        symbol:
+          type: string
+        name:
+          type: string
+        folderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        quote:
+          type: "null"
+          $ref: "#/components/schemas/Quote"
+        stale:
+          type: boolean
+          description: The price is older than it should be.
+      required:
+      - assetClass
+      - folderIds
+      - id
+      - name
+      - quote
+      - stale
+      - symbol
+    CategorySeriesResponse:
+      type: object
+      properties:
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/PeriodResponse"
+        expenses:
+          $ref: "#/components/schemas/SeriesSectionResponse"
+        incomes:
+          $ref: "#/components/schemas/SeriesSectionResponse"
+      required:
+      - expenses
+      - incomes
+      - periods
+    StatementPreviewResponse:
+      type: object
+      description: "What a statement file says, row by row: what is new, what the\
+        \ app already has and the category it would give. Nothing is saved."
+      properties:
+        source:
+          type: string
+          enum:
+          - OFX
+          - CSV
+        fileName:
+          type: string
+        encoding:
+          type: string
+          enum:
+          - UTF_8
+          - UTF_16LE
+          - WINDOWS_1252
+        statementKind:
+          type:
+          - string
+          - "null"
+          description: What the OFX says it is; null for CSV.
+          enum:
+          - BANK
+          - CARD
+          - UNKNOWN
+        warnings:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatementPreviewRow"
+        skipped:
+          type: integer
+          format: int32
+          description: "Balance, empty and total lines left out."
+        invalid:
+          type: array
+          description: Lines that could not be read (the first 50).
+          items:
+            $ref: "#/components/schemas/Invalid"
+        invoice:
+          type: "null"
+          $ref: "#/components/schemas/Invoice"
+          description: "Card only: the bill the rows go to."
+      required:
+      - encoding
+      - fileName
+      - invalid
+      - invoice
+      - rows
+      - skipped
+      - source
+      - statementKind
+      - warnings
+    Invalid:
+      type: object
+      properties:
+        line:
+          type: integer
+          format: int32
+        reason:
+          type: string
+      required:
+      - line
+      - reason
+    MovementResponse:
+      type: object
+      description: A transaction that changed the balance of the reserve accounts.
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        description:
+          type: string
+        type:
+          type: string
+          description: "Type of the transaction: EXPENSE, INCOME, TRANSFER, ADJUSTMENT..."
+        reserveKind:
+          type:
+          - string
+          - "null"
+          description: Null when it was not made on the reserve page.
+          enum:
+          - DEPOSIT
+          - WITHDRAWAL
+          - YIELD
+        reason:
+          type:
+          - string
+          - "null"
+          enum:
+          - HEALTH
+          - CAR
+          - HOME
+          - JOB
+          - FAMILY
+          - OTHER
+        notes:
+          type:
+          - string
+          - "null"
+        otherAccount:
+          type:
+          - string
+          - "null"
+          description: Name of the account on the other side of a transfer.
+        cents:
+          type: integer
+          format: int64
+          description: Positive = money into the reserve accounts.
+        balanceCents:
+          type: integer
+          format: int64
+          description: Balance of the reserve accounts after it.
+      required:
+      - balanceCents
+      - cents
+      - date
+      - description
+      - id
+      - notes
+      - otherAccount
+      - reason
+      - reserveKind
+      - type
+    ImportPlan:
+      type: object
+      description: "What the files propose for an account, before anything is saved."
+      properties:
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedFile"
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlannedAsset"
+        others:
+          type: array
+          description: "Rows that belong to no asset: products Plannu does not know,\
+            \ options, subscription rights."
+          items:
+            $ref: "#/components/schemas/PlannedNote"
+        warnings:
+          type: array
+          items:
+            type: string
+        selected:
+          type: array
+          description: "Keys selected at first: everything new that adds up."
+          items:
+            type: string
+      required:
+      - assets
+      - files
+      - others
+      - selected
+      - warnings
+    Duplicate:
+      type: object
+      properties:
+        reason:
+          type: string
+          enum:
+          - KEY
+          - SIMILAR
+        transactionId:
+          type: string
+          format: uuid
+      required:
+      - reason
+      - transactionId
   securitySchemes:
     bearer:
       type: http

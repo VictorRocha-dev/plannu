@@ -110,7 +110,8 @@ public class BudgetService {
 		validate(in);
 		YearMonth now = YearMonth.now(clock);
 		long total = in.totalCents();
-		Optional<Budget> existing = budgets.findFirstBy();
+		// Locked when it exists: concurrent saves take turns, and the second finds the months the first one wrote.
+		Optional<Budget> existing = budgets.lockFirst();
 		if (existing.isEmpty()) {
 			// Before reading anything else: a concurrent first save waits here and then sees the other one's parts.
 			budgets.insertIfAbsent(total, now.toString());
@@ -130,7 +131,7 @@ public class BudgetService {
 			// The current and the next months follow the new plan.
 			months.deleteFrom(now.toString());
 		}
-		Budget budget = existing.orElseGet(() -> budgets.findFirstBy().orElseThrow());
+		Budget budget = existing.orElseGet(() -> budgets.lockFirst().orElseThrow());
 		budget.totalCents = total;
 
 		Set<UUID> kept = new HashSet<>();
@@ -202,7 +203,7 @@ public class BudgetService {
 	// ---- helpers
 
 	private Budget requireBudgetToChange() {
-		return budgets.findFirstBy().orElseThrow(() -> ProblemException.invalid("Crie o orçamento primeiro."));
+		return budgets.lockFirst().orElseThrow(() -> ProblemException.invalid("Crie o orçamento primeiro."));
 	}
 
 	private MonthValues ownValues(YearMonth month) {

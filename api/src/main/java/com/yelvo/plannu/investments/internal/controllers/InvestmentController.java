@@ -80,6 +80,7 @@ class InvestmentController {
 	@Operation(summary = "What the portfolio was worth over a range",
 		description = "Points over time with the earnings, and the CDI and the Ibovespa to compare with. Answers 204 "
 			+ "while nothing is invested.")
+	@ApiResponse(responseCode = "200", description = "The evolution of the portfolio")
 	@ApiResponse(responseCode = "204", description = "Nothing invested yet")
 	ResponseEntity<EvolutionResponse> evolution(
 			@RequestParam(defaultValue = "1y") @Parameter(description = "1d, 1w, 1m, 3m, 6m, 1y, 5y or max") String range) {

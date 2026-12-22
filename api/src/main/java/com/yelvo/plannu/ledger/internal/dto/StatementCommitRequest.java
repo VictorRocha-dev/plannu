@@ -25,6 +25,7 @@ public record StatementCommitRequest(
 	@Schema(description = "CSV only: kept as the columns of this account or card for the next file.", nullable = true)
 	@Valid CsvMappingRequest mapping) {
 
+	@Schema(name = "StatementCommitRow")
 	public record Row(
 		@NotNull(message = "Identificação inválida.") @Pattern(regexp = "^[fh]:.{1,200}$", message = "Identificação inválida.") String importKey,
 		@NotNull(message = "Data inválida.") LocalDate date,

@@ -275,6 +275,24 @@ class InvestmentEndpointTests extends InvestmentsTestBase {
 	}
 
 	@Test
+	void theTransactionsOfAnInvestmentMoveSayWhichKindOfMoveTheyAre() throws Exception {
+		ApiTestSupport api = user();
+		String checking = account(api, "Corrente");
+		String broker = broker(api);
+		String id = invest(api, stock(broker, "PETR4", buy("2026-12-01", 300000, 100.0, from(checking))));
+		addMove(api, id, sell("2026-12-02", 140000, 40.0, from(checking)));
+		addMove(api, id, dividend("2026-12-03", 1500, from(checking)));
+		tx(api, expense(checking, "Plain", 100, "2026-12-04"));
+
+		JsonNode items = json.readTree(api.call(HttpMethod.GET, "/transactions?start=2026-12-01&end=2026-12-31&accountIds=" + checking)
+			.andReturn().getResponse().getContentAsString()).get("items");
+		java.util.Set<String> kinds = new java.util.HashSet<>();
+		items.forEach(i -> kinds.add(i.get("investmentKind").isNull() ? "none" : i.get("investmentKind").asText()));
+		assertThat(kinds).contains("BUY", "SELL", "DIVIDEND", "none");
+		items.forEach(i -> assertThat(i.get("reserveKind").isNull()).isTrue());
+	}
+
+	@Test
 	void fixesTheCostOfASellWhenItIsRegistered() throws Exception {
 		ApiTestSupport api = user();
 		String checking = account(api, "Corrente");

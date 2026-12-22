@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -109,6 +110,24 @@ class MeEndpointTests {
 		mvc.perform(get("/me").with(token("u-" + UUID.randomUUID())).header("X-Workspace-Id", "not-a-uuid"))
 			.andExpect(status().isBadRequest())
 			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+	}
+
+	@Test
+	void aTokenWithNoSubjectEmailOrUsernameIsUnauthorizedNotAServerError() throws Exception {
+		mvc.perform(get("/me").with(jwt().jwt(j -> j.claims(claims -> {
+				claims.remove("sub");
+				claims.put("scope", "openid");
+			}))))
+			.andExpect(status().isUnauthorized())
+			.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+			.andExpect(header().string("WWW-Authenticate", org.hamcrest.Matchers.startsWith("Bearer")))
+			.andExpect(jsonPath("$.title").value("Invalid token"));
+	}
+
+	@Test
+	void onlyHealthIsExposedOverHttp() throws Exception {
+		mvc.perform(get("/actuator/health")).andExpect(status().isOk());
+		mvc.perform(get("/actuator/modulith").with(token("ops-" + UUID.randomUUID()))).andExpect(status().isNotFound());
 	}
 
 	@Test

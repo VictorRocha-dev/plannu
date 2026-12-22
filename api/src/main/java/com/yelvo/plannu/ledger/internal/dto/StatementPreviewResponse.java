@@ -17,6 +17,7 @@ public record StatementPreviewResponse(StatementSource source, String fileName, 
 		@Schema(description = "Lines that could not be read (the first 50).") List<Invalid> invalid,
 		@Schema(description = "Card only: the bill the rows go to.", nullable = true) Invoice invoice) {
 
+	@Schema(name = "StatementPreviewRow")
 	public record Row(@Schema(description = "Position in the file, 1-based.") int line, LocalDate date, String description,
 			@Schema(description = "Signed: expenses negative.") long amountCents,
 			@Schema(description = "Same file twice gives the same keys.") String importKey,

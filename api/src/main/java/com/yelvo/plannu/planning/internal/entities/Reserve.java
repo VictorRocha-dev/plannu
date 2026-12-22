@@ -70,8 +70,4 @@ public class Reserve {
 	protected Reserve() {
 	}
 
-	public Reserve(LocalDate yieldSince) {
-		this.yieldSince = yieldSince;
-	}
-
 }

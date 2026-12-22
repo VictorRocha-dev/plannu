@@ -20,6 +20,7 @@ public record ReserveResponse(
 			@Schema(description = "Yield is counted from the day after this one.") LocalDate yieldSince) {
 	}
 
+	@Schema(name = "ReserveAccountResponse")
 	public record AccountResponse(UUID id, String name, @Schema(nullable = true) String institution,
 			@Schema(nullable = true) String color, long balanceCents, boolean includeInTotal) {
 	}

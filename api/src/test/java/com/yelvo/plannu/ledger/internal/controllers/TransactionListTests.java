@@ -44,6 +44,48 @@ class TransactionListTests extends LedgerTestBase {
 			.andExpect(jsonPath("$.totals.total").value(375000));
 	}
 
+	private static List<String> descriptions(com.yelvo.plannu.ApiTestSupport api, String query, ObjectMapperHolder mapper) throws Exception {
+		var items = mapper.json.readTree(api.call(HttpMethod.GET, "/transactions?" + DECEMBER + query).andReturn().getResponse()
+			.getContentAsString()).get("items");
+		List<String> out = new java.util.ArrayList<>();
+		items.forEach(i -> out.add(i.get("description").asText()));
+		out.sort(String::compareTo);
+		return out;
+	}
+
+	private record ObjectMapperHolder(tools.jackson.databind.ObjectMapper json) {
+	}
+
+	/** Parity with listTransactions (repo.ts) and totals.ts: adjustments count by their sign; bill payments are expenses. */
+	@Test
+	void theTypeFilterCountsAdjustmentsBySignAndBillPaymentsAsExpenses() throws Exception {
+		ApiTestSupport api = user();
+		String account = account(api, "Itau");
+		String card = card(api, 4, 10, 505000);
+		tx(api, income(account, "Income", 1000, "2026-12-02"));
+		tx(api, expense(account, "Expense", 1000, "2026-12-03"));
+		api.call(HttpMethod.POST, "/transactions/adjustments", Map.of("accountId", account, "targetCents", 5000, "date", "2026-12-04"));
+		api.call(HttpMethod.POST, "/transactions/adjustments", Map.of("accountId", account, "targetCents", 100, "date", "2026-12-05"));
+		tx(api, cardExpense(card, "Card purchase", 700, "2026-12-01"));
+		api.call(HttpMethod.POST, "/cards/" + card + "/invoices/2026-12/payments",
+			Map.of("accountId", account, "amountCents", 700, "date", "2026-12-06"));
+		ObjectMapperHolder mapper = new ObjectMapperHolder(json);
+		List<String> adjustments = descriptions(api, "&kinds=INCOME&kinds=EXPENSE&kinds=TRANSFER", mapper).stream()
+			.filter(d -> !List.of("Income", "Expense", "Card purchase").contains(d)).toList();
+		// Without an origin filter the payment is left out (the list would count the card purchases twice).
+		org.assertj.core.api.Assertions.assertThat(adjustments).hasSize(2);
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "&kinds=INCOME", mapper)).hasSize(2)
+			.contains("Income").doesNotContain("Expense", "Card purchase");
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "&kinds=EXPENSE", mapper)).hasSize(3)
+			.contains("Expense", "Card purchase").doesNotContain("Income");
+		// As a bank statement (accounts alone) the payment is there, and it is an expense.
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "&kinds=EXPENSE&accountIds=" + account, mapper)).hasSize(3)
+			.doesNotContain("Card purchase");
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "&kinds=INCOME&accountIds=" + account, mapper)).hasSize(2);
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "&accountIds=" + account, mapper)).hasSize(5);
+		org.assertj.core.api.Assertions.assertThat(descriptions(api, "", mapper)).hasSize(5);
+	}
+
 	@Test
 	void theBoundsOfThePeriodAreInclusiveAndBothAreRequired() throws Exception {
 		ApiTestSupport api = user();

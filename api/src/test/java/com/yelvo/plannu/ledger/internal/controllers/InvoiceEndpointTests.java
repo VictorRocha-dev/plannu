@@ -72,6 +72,35 @@ class InvoiceEndpointTests extends LedgerTestBase {
 	}
 
 	@Test
+	void readsTheInvoicesOfAMonthForEveryCardInOneCall() throws Exception {
+		ApiTestSupport api = user();
+		String first = card(api, 4, 10, 505000);
+		String second = api.create("/cards", Map.of("name", "Second", "limitCents", 100000, "closingDay", 20, "dueDay", 27));
+		String idle = api.create("/cards", Map.of("name", "Idle", "limitCents", 100000, "closingDay", 4, "dueDay", 10));
+		tx(api, cardExpense(first, "Dezembro", 1000, "2026-11-20"));
+		tx(api, cardExpense(first, "Janeiro", 500, "2026-12-20"));
+		tx(api, cardExpense(second, "Outra", 300, "2026-12-10"));
+
+		var december = json.readTree(api.call(HttpMethod.GET, "/cards/invoices?month=2026-12").andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString());
+		var cards = new java.util.HashSet<String>();
+		december.forEach(i -> cards.add(i.get("cardId").asText()));
+		org.assertj.core.api.Assertions.assertThat(cards).contains(first).doesNotContain(idle);
+		// The same figures the card's own list gives for that month, carried balance included.
+		var own = json.readTree(api.call(HttpMethod.GET, "/cards/" + first + "/invoices").andReturn().getResponse().getContentAsString());
+		for (var invoice : december) {
+			if (invoice.get("cardId").asText().equals(first)) {
+				org.assertj.core.api.Assertions.assertThat(invoice).isEqualTo(own.get(0));
+			}
+		}
+		api.call(HttpMethod.GET, "/cards/invoices?month=2031-01").andExpect(jsonPath("$.length()").value(0));
+		api.call(HttpMethod.GET, "/cards/invoices").andExpect(status().isBadRequest());
+		api.call(HttpMethod.GET, "/cards/invoices?month=nope").andExpect(status().isBadRequest());
+		org.assertj.core.api.Assertions.assertThat(json.readTree(user().call(HttpMethod.GET, "/cards/invoices?month=2026-12")
+			.andReturn().getResponse().getContentAsString())).isEmpty();
+	}
+
+	@Test
 	void anOverpaymentIsCarriedAsCredit() throws Exception {
 		ApiTestSupport api = user();
 		String account = account(api, "Itau");

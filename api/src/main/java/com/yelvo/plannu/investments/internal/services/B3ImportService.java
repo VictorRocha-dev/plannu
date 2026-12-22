@@ -47,6 +47,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
@@ -115,18 +116,26 @@ public class B3ImportService {
 		return found;
 	}
 
-	/** The stored market list; asked to the provider only when there is none yet. Without it, the kinds are guessed by the code. */
-	private Map<String, ListedAsset> listOf() {
-		Map<String, MarketAsset> stored = market.storedB3();
-		if (stored.isEmpty()) {
+	/**
+	 * Asks the provider for the market list when none is stored yet. Call it before {@link #preview} and {@link #commit}: those
+	 * run in a transaction, and a provider call must not hold a connection while it waits. Without the list the kinds are
+	 * guessed by the code.
+	 */
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
+	public void warmMarketList() {
+		if (market.storedB3().isEmpty()) {
 			try {
 				market.b3List();
 			}
 			catch (RuntimeException ignored) {
 				// The kinds are guessed by the code.
 			}
-			stored = market.storedB3();
 		}
+	}
+
+	/** The stored market list (see {@link #warmMarketList}). */
+	private Map<String, ListedAsset> listOf() {
+		Map<String, MarketAsset> stored = market.storedB3();
 		Map<String, ListedAsset> out = new HashMap<>();
 		stored.forEach((symbol, a) -> out.put(symbol, new ListedAsset(AssetClass.valueOf(a.assetClass().name()), a.name())));
 		return out;

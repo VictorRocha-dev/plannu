@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * The market of the tests: prices and rates given by each test, and a count of the calls. Anything not given fails like a
@@ -30,6 +31,15 @@ public final class FakeMarketProvider implements MarketDataProvider {
 	public volatile List<MarketAsset> crypto = null;
 	public volatile History ibovespa = null;
 	public final AtomicInteger calls = new AtomicInteger();
+	/** Calls made while a database transaction was open: a real provider would hold a connection while it waits. */
+	public final AtomicInteger callsInTransaction = new AtomicInteger();
+
+	private void track() {
+		calls.incrementAndGet();
+		if (TransactionSynchronizationManager.isActualTransactionActive()) {
+			callsInTransaction.incrementAndGet();
+		}
+	}
 
 	public void reset() {
 		quotes.clear();
@@ -39,6 +49,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 		crypto = null;
 		ibovespa = null;
 		calls.set(0);
+		callsInTransaction.set(0);
 	}
 
 	private static String key(QuotedClass assetClass, String symbol) {
@@ -55,7 +66,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public List<MarketAsset> listB3() {
-		calls.incrementAndGet();
+		track();
 		if (b3 == null) {
 			throw new MarketUnavailableException("No B3 list in the test");
 		}
@@ -64,7 +75,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public List<MarketAsset> searchCrypto(String text) {
-		calls.incrementAndGet();
+		track();
 		if (crypto == null) {
 			throw new MarketUnavailableException("No coins in the test");
 		}
@@ -73,7 +84,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public Quote quote(QuotedClass assetClass, String symbol) {
-		calls.incrementAndGet();
+		track();
 		Quote quote = quotes.get(key(assetClass, symbol));
 		if (quote == null) {
 			throw new MarketUnavailableException("No quote for " + symbol);
@@ -83,7 +94,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public History history(QuotedClass assetClass, String symbol, HistoryRange range) {
-		calls.incrementAndGet();
+		track();
 		History history = histories.get(key(assetClass, symbol));
 		if (history == null) {
 			throw new MarketUnavailableException("No history for " + symbol);
@@ -93,7 +104,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public List<Rate> rates(RateSeries series, LocalDate from, LocalDate until) {
-		calls.incrementAndGet();
+		track();
 		Double value = dailyRates.get(series);
 		if (value == null) {
 			throw new MarketUnavailableException("No rates for " + series);
@@ -109,7 +120,7 @@ public final class FakeMarketProvider implements MarketDataProvider {
 
 	@Override
 	public History ibovespa(HistoryRange range) {
-		calls.incrementAndGet();
+		track();
 		if (ibovespa == null) {
 			throw new MarketUnavailableException("No Ibovespa in the test");
 		}

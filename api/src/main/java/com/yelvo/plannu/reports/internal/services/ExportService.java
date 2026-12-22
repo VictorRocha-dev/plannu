@@ -123,13 +123,15 @@ public class ExportService {
 	}
 
 	private static void line(Writer writer, CsvRow r) {
-		String[] cells = {r.date(), r.purchaseDate(), r.description(), amount(r.amountCents()),
-			TYPES.getOrDefault(r.type(), r.type()), r.paid() ? "sim" : "não", r.account(), r.toAccount(), r.card(),
-			r.invoice(), r.category(), r.tags(), r.installment(), r.notes()};
+		// Dates, the amount, the type and the paid flag are written by us; everything else is text a person typed.
+		String[] cells = {cell(r.date()), cell(r.purchaseDate()), text(r.description()), cell(amount(r.amountCents())),
+			cell(TYPES.getOrDefault(r.type(), r.type())), cell(r.paid() ? "sim" : "não"), text(r.account()),
+			text(r.toAccount()), text(r.card()), text(r.invoice()), text(r.category()), text(r.tags()),
+			text(r.installment()), text(r.notes())};
 		try {
 			writer.write("\r\n");
 			for (int i = 0; i < cells.length; i++) {
-				writer.write((i == 0 ? "" : ";") + cell(cells[i]));
+				writer.write((i == 0 ? "" : ";") + cells[i]);
 			}
 		}
 		catch (IOException e) {
@@ -140,6 +142,15 @@ public class ExportService {
 	/** 123456 becomes "1234,56"; no thousands separator, as the web writes it. */
 	static String amount(long cents) {
 		return BigDecimal.valueOf(cents, 2).toPlainString().replace('.', ',');
+	}
+
+	/**
+	 * A cell with text a person typed. Excel and Sheets run what starts with = + - @ (or a tab or CR) as a formula, so
+	 * those get a leading apostrophe (OWASP "CSV Injection"); the apostrophe is the spreadsheet's own text marker.
+	 */
+	static String text(String value) {
+		boolean formula = value != null && !value.isEmpty() && "=+-@\t\r".indexOf(value.charAt(0)) >= 0;
+		return cell(formula ? "'" + value : value);
 	}
 
 	static String cell(String value) {

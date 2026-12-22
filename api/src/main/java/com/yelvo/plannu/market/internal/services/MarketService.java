@@ -35,16 +35,17 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * Market data with the last answer kept in the database: a provider that is down leaves the caller with what it had.
  * Port of web/src/server/market/store.ts. The tables are shared by every workspace.
+ * Deliberately not transactional: a provider call can take seconds, and inside a transaction it would hold a pooled
+ * connection (plus a second one for the cache write, which runs in a transaction of its own) while it waits. Each
+ * cache statement is short and stands alone; a caller's transaction, when there is one, is joined by the plain reads.
  */
 @Service
-@Transactional
 public class MarketService implements MarketData {
 
 	private static final Logger log = LoggerFactory.getLogger(MarketService.class);

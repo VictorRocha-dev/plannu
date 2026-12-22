@@ -186,6 +186,10 @@ public class ReserveService {
 		if (!reserveAccounts.existsByAccountId(in.accountId())) {
 			throw ProblemException.invalid("accountId", "Escolha uma conta da reserva.");
 		}
+		if (!deposit) {
+			// Check and post as one step: a second withdrawal waits here until this one is committed, then sees its balance.
+			reserves.lockFirst();
+		}
 		long balance = balances.balances(List.of(in.accountId()), today).getOrDefault(in.accountId(), AccountBalance.ZERO)
 			.balanceCents();
 		if (!deposit && amount > balance) {

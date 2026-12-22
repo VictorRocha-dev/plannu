@@ -118,6 +118,31 @@ class OverviewEndpointTests extends ReportsTestBase {
 		get(api, "/reports/overview/category-expenses?month=2026-12").andExpect(status().isBadRequest());
 	}
 
+	@Test
+	void everyExpenseRowCarriesItsTransactionIdAndTheFullTransactionsCanBeReadByIdInOneCall() throws Exception {
+		String food = category(api, "Comida", "EXPENSE");
+		Map<String, Object> first = in(expense(f.checking, "first", 10, "2026-12-01"), food);
+		first.put("notes", "with notes");
+		String firstId = tx(api, first);
+		String secondId = tx(api, in(cardExpense(f.card, "second", 20, "2026-12-09"), food));
+		JsonNode rows = json(api, "/reports/overview/category-expenses?month=2026-12&categoryIds=" + food);
+		assertThat(rows.get(0).get("id").asText()).isEqualTo(secondId);
+		assertThat(rows.get(1).get("id").asText()).isEqualTo(firstId);
+
+		JsonNode full = json(api, "/transactions?ids=" + secondId + "&ids=" + firstId + "&ids=" + java.util.UUID.randomUUID());
+		assertThat(full.get("items")).hasSize(2);
+		assertThat(full.get("items").get(0).get("id").asText()).isEqualTo(secondId);
+		assertThat(full.get("items").get(1).get("notes").asText()).isEqualTo("with notes");
+		assertThat(full.get("items").get(1).get("categoryId").asText()).isEqualTo(food);
+		// Another workspace sees none of them.
+		assertThat(json(user(), "/transactions?ids=" + firstId + "&ids=" + secondId).get("items")).isEmpty();
+		// At most 200 ids, and the period is not needed with them.
+		String many = java.util.stream.IntStream.range(0, 201).mapToObj(i -> "ids=" + java.util.UUID.randomUUID())
+			.collect(java.util.stream.Collectors.joining("&"));
+		get(api, "/transactions?" + many).andExpect(status().isBadRequest());
+		get(api, "/transactions").andExpect(status().isBadRequest());
+	}
+
 	private static List<String> descriptions(JsonNode rows) {
 		List<String> values = new ArrayList<>();
 		rows.forEach(r -> values.add(r.get("description").asText()));

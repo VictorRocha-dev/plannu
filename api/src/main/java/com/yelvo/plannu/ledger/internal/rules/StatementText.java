@@ -42,6 +42,9 @@ public final class StatementText {
 		COMMA, DOT, AUTO
 	}
 
+	/** Longest description a parser keeps: the app saves 120, the rest of a hostile file is never read by the rules. */
+	public static final int MAX_DESCRIPTION = 1000;
+
 	private static final Charset WINDOWS_1252 = Charset.forName("windows-1252");
 
 	private StatementText() {
@@ -112,7 +115,6 @@ public final class StatementText {
 	}
 
 	private static final Pattern PARENTHESES = Pattern.compile("^\\(.*\\)$", Pattern.DOTALL);
-	private static final Pattern SUFFIX = Pattern.compile("\\s*([DCdc])$");
 	private static final Pattern MONEY_CHARS = Pattern.compile("^[\\d.,]+$");
 
 	/**
@@ -130,12 +132,17 @@ public final class StatementText {
 			negative = true;
 			text = text.substring(1, text.length() - 1);
 		}
-		Matcher suffix = SUFFIX.matcher(text);
-		if (suffix.find()) {
-			if (suffix.group(1).equalsIgnoreCase("D")) {
+		// "12,50 D" or "12,50C": done by hand, a "\\s*" regex is quadratic on a long run of spaces.
+		char last = text.isEmpty() ? ' ' : text.charAt(text.length() - 1);
+		if (last == 'D' || last == 'd' || last == 'C' || last == 'c') {
+			if (last == 'D' || last == 'd') {
 				negative = !negative;
 			}
-			text = text.substring(0, suffix.start());
+			int end = text.length() - 1;
+			while (end > 0 && isAsciiSpace(text.charAt(end - 1))) {
+				end--;
+			}
+			text = text.substring(0, end);
 		}
 		text = text.replaceAll("(?i)R\\$", "").replaceAll("\\s+", "");
 		if (text.endsWith("-")) {
@@ -192,6 +199,15 @@ public final class StatementText {
 			cents += 1;
 		}
 		return negative && cents != 0 ? -cents : cents;
+	}
+
+	private static boolean isAsciiSpace(char c) {
+		return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == 0x0b;
+	}
+
+	/** Cuts a description a parser read to {@link #MAX_DESCRIPTION} characters. */
+	public static String boundDescription(String value) {
+		return value.length() > MAX_DESCRIPTION ? value.substring(0, MAX_DESCRIPTION) : value;
 	}
 
 	private static int count(String text, char c) {
@@ -269,7 +285,7 @@ public final class StatementText {
 		return null;
 	}
 
-	private static final Pattern PAYMENT_A = Pattern.compile("\\b(pagamento|pagto|pgto|pag)\\b.*\\b(recebido|efetuado|fatura|obrigado|em \\d{1,2})\\b");
+	private static final Pattern PAYMENT_A = Pattern.compile("\\b(pagamento|pagto|pgto|pag)\\b.{0,120}\\b(recebido|efetuado|fatura|obrigado|em \\d{1,2})\\b");
 	private static final Pattern PAYMENT_B = Pattern.compile("\\bpagamento (de|da) fatura\\b");
 
 	/** A payment of the bill as it shows on a card statement ("PAGAMENTO RECEBIDO", "Pagamento em 05 NOV", "PAGTO FATURA"). */
@@ -277,7 +293,8 @@ public final class StatementText {
 		if (amountCents <= 0) {
 			return false;
 		}
-		String d = foldText(description);
+		// Bounded before the patterns run: the rule only needs the start of a description.
+		String d = foldText(boundDescription(description));
 		return PAYMENT_A.matcher(d).find() || d.equals("pagamento") || PAYMENT_B.matcher(d).find();
 	}
 

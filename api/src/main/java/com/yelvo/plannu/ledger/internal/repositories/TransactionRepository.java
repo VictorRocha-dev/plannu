@@ -56,6 +56,17 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 		""")
 	List<Object[]> invoiceTotals(@Param("card") UUID card, @Param("payment") TransactionType payment);
 
+	/** Rows: card, invoice month, purchases (negative), paid (positive); the same figures as {@link #invoiceTotals} for several cards. */
+	@Query("""
+		select t.cardId, t.invoiceMonth,
+		       coalesce(sum(case when t.type <> :payment then t.amountCents end), 0),
+		       coalesce(-sum(case when t.type = :payment and t.paid = true then t.amountCents end), 0)
+		from Transaction t
+		where t.cardId in :cards and t.invoiceMonth is not null
+		group by t.cardId, t.invoiceMonth order by t.cardId, t.invoiceMonth
+		""")
+	List<Object[]> invoiceTotalsOfCards(@Param("cards") Collection<UUID> cards, @Param("payment") TransactionType payment);
+
 	/** What is owed on invoices after the current one: future installments (fixed charges do not hold limit). */
 	@Query("""
 		select coalesce(-sum(t.amountCents), 0) from Transaction t
@@ -202,6 +213,14 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 
 	@Query("select t from Transaction t where (t.accountId = :account or t.toAccountId = :account) and t.importKey in :keys")
 	List<Transaction> ofAccountWithKeys(@Param("account") UUID account, @Param("keys") Collection<String> keys);
+
+	/** Which of these import keys the account already has. */
+	@Query("select t.importKey from Transaction t where (t.accountId = :account or t.toAccountId = :account) and t.importKey in :keys")
+	List<String> importedKeysOfAccount(@Param("account") UUID account, @Param("keys") Collection<String> keys);
+
+	/** Which of these import keys the card already has. */
+	@Query("select t.importKey from Transaction t where t.cardId = :card and t.importKey in :keys")
+	List<String> importedKeysOfCard(@Param("card") UUID card, @Param("keys") Collection<String> keys);
 
 	@Query("""
 		select t from Transaction t where t.cardId = :card

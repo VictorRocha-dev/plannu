@@ -77,6 +77,20 @@ class ExportEndpointTests extends ReportsTestBase {
 		assertThat(lines).hasSize(8);
 	}
 
+	@Test
+	void neutralizesSpreadsheetFormulasInTextCellsOnly() throws Exception {
+		tx(api, in(expense(f.checking, "=HYPERLINK(\"http://evil\")", 100, "2026-12-02"), f.fuel));
+		Map<String, Object> plus = in(expense(f.checking, "+cmd", 200, "2026-12-03"), f.fuel);
+		plus.put("notes", "@SUM(A1)");
+		tx(api, plus);
+		tx(api, in(expense(f.checking, "-dash", 300, "2026-12-04"), f.fuel));
+
+		String[] lines = csv(api).split("\r\n");
+		assertThat(lines[1]).contains(";\"'=HYPERLINK(\"\"http://evil\"\")\";-1,00;");
+		assertThat(lines[2]).contains(";'+cmd;-2,00;").endsWith(";'@SUM(A1)");
+		assertThat(lines[3]).contains(";'-dash;-3,00;");
+	}
+
 	private Map<String, byte[]> archive(ApiTestSupport who) throws Exception {
 		MvcResult result = who.perform(MockMvcRequestBuilders.get("/export/data")).andExpect(status().isOk()).andReturn();
 		assertThat(result.getResponse().getContentType()).isEqualTo("application/zip");

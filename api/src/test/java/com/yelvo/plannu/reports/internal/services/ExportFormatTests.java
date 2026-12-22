@@ -27,4 +27,16 @@ class ExportFormatTests {
 		assertThat(ExportService.cell("two\rlines")).isEqualTo("\"two\rlines\"");
 	}
 
+	@Test
+	void prefixesAnApostropheOnTextThatASpreadsheetWouldRunAsAFormula() {
+		for (String trigger : new String[] {"=1+1", "+1", "-1", "@SUM(A1)", "\tx", "\rx"}) {
+			assertThat(ExportService.text(trigger)).startsWith(trigger.startsWith("\r") ? "\"'" : "'");
+		}
+		assertThat(ExportService.text("=a;b")).isEqualTo("\"'=a;b\"");
+		assertThat(ExportService.text("Fuel -1")).isEqualTo("Fuel -1");
+		assertThat(ExportService.text(null)).isEmpty();
+		// Amounts go through cell() alone: a negative number is not text.
+		assertThat(ExportService.cell("-123,45")).isEqualTo("-123,45");
+	}
+
 }

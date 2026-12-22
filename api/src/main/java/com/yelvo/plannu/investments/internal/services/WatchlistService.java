@@ -18,7 +18,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Favorites: papers and coins the person follows, with or without investing, in folders of their own. Port of
@@ -34,26 +37,36 @@ public class WatchlistService {
 	private final WatchFolderRepository folders;
 	private final WatchFolderItemRepository links;
 	private final MarketData market;
+	private final TransactionTemplate readOnly;
 
-	WatchlistService(WatchlistRepository favorites, WatchFolderRepository folders, WatchFolderItemRepository links, MarketData market) {
+	WatchlistService(WatchlistRepository favorites, WatchFolderRepository folders, WatchFolderItemRepository links, MarketData market,
+			PlatformTransactionManager transactionManager) {
 		this.favorites = favorites;
 		this.folders = folders;
 		this.links = links;
 		this.market = market;
+		this.readOnly = new TransactionTemplate(transactionManager);
+		this.readOnly.setReadOnly(true);
 	}
 
-	/** Newest first. With {@code refresh} it asks the market for prices that are missing or old. */
+	/**
+	 * Newest first. With {@code refresh} it asks the market for prices that are missing or old: the providers are asked
+	 * outside any transaction (a slow one would hold a connection), between two short read transactions.
+	 */
+	@Transactional(propagation = Propagation.NOT_SUPPORTED)
 	public WatchlistResponse read(boolean refresh) {
-		List<WatchlistItem> rows = favorites.newestFirst();
+		List<WatchlistItem> rows = readOnly.execute(status -> favorites.newestFirst());
 		Map<String, StoredQuote> quotes = market.quotes(rows.stream().map(r -> new QuotedAsset(r.assetClass, r.symbol)).toList(), refresh);
-		List<WatchFolderItem> all = links.links();
-		return new WatchlistResponse(folders.ordered().stream().map(f -> new WatchlistResponse.Folder(f.id, f.name)).toList(),
-			rows.stream().map(r -> {
-				StoredQuote quote = quotes.get(new QuotedAsset(r.assetClass, r.symbol).quoteKey());
-				return new WatchlistResponse.Favorite(r.id, r.assetClass, r.symbol, r.name,
-					all.stream().filter(l -> l.id.watchId().equals(r.id)).map(l -> l.id.folderId()).toList(),
-					quote == null ? null : quote.data(), quote != null && quote.stale());
-			}).toList());
+		return readOnly.execute(status -> {
+			List<WatchFolderItem> all = links.links();
+			return new WatchlistResponse(folders.ordered().stream().map(f -> new WatchlistResponse.Folder(f.id, f.name)).toList(),
+				rows.stream().map(r -> {
+					StoredQuote quote = quotes.get(new QuotedAsset(r.assetClass, r.symbol).quoteKey());
+					return new WatchlistResponse.Favorite(r.id, r.assetClass, r.symbol, r.name,
+						all.stream().filter(l -> l.id.watchId().equals(r.id)).map(l -> l.id.folderId()).toList(),
+						quote == null ? null : quote.data(), quote != null && quote.stale());
+				}).toList());
+		});
 	}
 
 	/** Adds a favorite, or gives back the one that already exists. */

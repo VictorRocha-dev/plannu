@@ -268,6 +268,23 @@ class ReserveEndpointTests extends PlanningTestBase {
 	}
 
 	@Test
+	void theTransactionsOfTheReservePageSayWhatTheyAreForTheDrawerToLockThem() throws Exception {
+		ApiTestSupport api = user();
+		String savings = account(api, "Poupança");
+		today(TODAY);
+		balanceOf(api, savings, 100000, "2026-12-01");
+		api.call(HttpMethod.PUT, "/reserve", reserve(25000, List.of(savings))).andExpect(status().isOk());
+		String deposit = api.read(api.call(HttpMethod.POST, "/reserve/moves", move("DEPOSIT", 10, savings, null, "2026-12-02")), "/transactionId");
+		String withdrawal = api.read(api.call(HttpMethod.POST, "/reserve/moves", move("WITHDRAWAL", 10, savings, null, "2026-12-03")), "/transactionId");
+		String plain = tx(api, expense(savings, "Plain", 100, "2026-12-04"));
+
+		api.call(HttpMethod.GET, "/transactions/" + deposit).andExpect(jsonPath("$.transaction.reserveKind").value("DEPOSIT"))
+			.andExpect(jsonPath("$.transaction.investmentKind").value(org.hamcrest.Matchers.nullValue()));
+		api.call(HttpMethod.GET, "/transactions/" + withdrawal).andExpect(jsonPath("$.transaction.reserveKind").value("WITHDRAWAL"));
+		api.call(HttpMethod.GET, "/transactions/" + plain).andExpect(jsonPath("$.transaction.reserveKind").value(org.hamcrest.Matchers.nullValue()));
+	}
+
+	@Test
 	void marksAWithdrawalEditedAsAnExpenseAsAMoveThatLeftTheReservePageAndKeepsTheRows() throws Exception {
 		ApiTestSupport api = user();
 		String savings = account(api, "Poupança");

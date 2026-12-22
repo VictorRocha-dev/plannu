@@ -1,9 +1,11 @@
 package com.yelvo.plannu.planning.internal.repositories;
 
 import com.yelvo.plannu.planning.internal.entities.Budget;
+import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,6 +14,14 @@ public interface BudgetRepository extends JpaRepository<Budget, UUID> {
 
 	/** The budget of the workspace (the tenant filter leaves at most one row). */
 	Optional<Budget> findFirstBy();
+
+	/**
+	 * The budget of the workspace, locked until the transaction ends: saves of the plan and of a month run one at a
+	 * time, so none of them finds a month row missing that another one is about to write.
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select b from Budget b")
+	Optional<Budget> lockFirst();
 
 	/**
 	 * Creates the row of the workspace unless it exists. Two first saves at once serialize on the unique key: the

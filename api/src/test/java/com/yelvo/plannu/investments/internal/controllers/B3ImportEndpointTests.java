@@ -318,12 +318,12 @@ class B3ImportEndpointTests extends InvestmentsTestBase {
 	void capsTheSizeOfTheBodyAndTheNumberOfRows() throws Exception {
 		ApiTestSupport api = user();
 		String broker = broker(api);
-		byte[] huge = new byte[6 * 1024 * 1024 + 1];
+		byte[] huge = new byte[B3ImportController.MAX_BYTES + 1];
 		java.util.Arrays.fill(huge, (byte) ' ');
 
 		api.perform(post("/investments/imports/b3/preview").contentType(MediaType.APPLICATION_JSON).content(huge))
 			.andExpect(status().isPayloadTooLarge())
-			.andExpect(jsonPath("$.detail").value("Os arquivos passam de 6 MB. Baixe um período menor."));
+			.andExpect(jsonPath("$.detail").value("Os arquivos passam de 16 MB. Baixe um período menor."));
 
 		Map<String, Object> many = sample();
 		@SuppressWarnings("unchecked")
@@ -337,6 +337,32 @@ class B3ImportEndpointTests extends InvestmentsTestBase {
 		twice.put("files", List.of(many, many));
 		api.call(HttpMethod.POST, "/investments/imports/b3/preview", twice).andExpect(status().isBadRequest())
 			.andExpect(jsonPath("$.detail").value("São mais de 20.000 linhas. Baixe um período menor."));
+	}
+
+	@Test
+	void theBiggestImportTheRowLimitAllowsFitsInTheByteLimitWithRoom() throws Exception {
+		ApiTestSupport api = user();
+		String broker = broker(api);
+		// 20,000 rows is the most B3Wire takes; these carry long, realistic values for every field.
+		Map<String, Object> file = file("movimentacao-2018-2026-corretora-com-nome-longo.xlsx");
+		@SuppressWarnings("unchecked")
+		List<Map<String, Object>> rows = (List<Map<String, Object>>) file.get("rows");
+		for (int i = 0; i < 20_000; i++) {
+			Map<String, Object> row = row(i + 2, "IN", "2022-01-" + String.format("%02d", i % 28 + 1), "Transferência - Liquidação",
+				"ITUB4 - ITAU UNIBANCO HOLDING S.A. - PREFERENCIAL NOMINATIVA", 1234.5, 30.5678, 3_765_432L);
+			row.put("institution", "INTER DISTRIBUIDORA DE TITULOS E VALORES MOBILIARIOS LTDA");
+			row.put("market", "Mercado à Vista");
+			rows.add(row);
+		}
+		byte[] body = json.writeValueAsBytes(body(broker, file, null));
+
+		// Room to spare, so a person is stopped by the 20,000 rows and never by the bytes...
+		assertThat(body.length).isGreaterThan(5 * 1024 * 1024).isLessThan(B3ImportController.MAX_BYTES * 2 / 3);
+		api.perform(post("/investments/imports/b3/preview").contentType(MediaType.APPLICATION_JSON).content(body))
+			.andExpect(status().isOk());
+		// ... while a body of more than any valid import is refused before it is parsed.
+		api.perform(post("/investments/imports/b3/preview").contentType(MediaType.APPLICATION_JSON)
+			.content(new byte[B3ImportController.MAX_BYTES + 1])).andExpect(status().isPayloadTooLarge());
 	}
 
 	@Test

@@ -112,6 +112,8 @@ class AttachmentController {
 			.header(HttpHeaders.CONTENT_DISPOSITION,
 				disposition + "; filename=\"" + ascii + "\"; filename*=UTF-8''" + encodeName(name))
 			.header("X-Content-Type-Options", "nosniff")
+			// Inline files open in the API's own origin: sandbox and no sub-resources keep a crafted PDF or image inert.
+			.header("Content-Security-Policy", "sandbox; default-src 'none'")
 			.header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
 			.body(file.content());
 	}

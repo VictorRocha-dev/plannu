@@ -38,13 +38,17 @@ import tools.jackson.databind.ObjectMapper;
 @Tag(name = "Investment imports")
 @ApiResponse(responseCode = "400", description = "Invalid files or business rule; the text says which",
 	content = @Content(mediaType = "application/problem+json"))
-@ApiResponse(responseCode = "413", description = "The body is above 6 MB",
+@ApiResponse(responseCode = "413", description = "The body is above 16 MB",
 	content = @Content(mediaType = "application/problem+json"))
 class B3ImportController {
 
-	/** What the web accepted from the browser (server actions: 6 MB). */
-	static final int MAX_BYTES = 6 * 1024 * 1024;
-	private static final String TOO_LARGE = "Os arquivos passam de 6 MB. Baixe um período menor.";
+	/**
+	 * The rows arrive as JSON objects (about 300 bytes each with realistic text, 500 with the longest names), not in the web's
+	 * compact format: the 20,000 rows B3Wire allows come to 6 to 10 MB. The limit sits above that, so it is the row limit that
+	 * stops a person, and it only refuses a body that is clearly more than any valid one, before it is parsed.
+	 */
+	static final int MAX_BYTES = 16 * 1024 * 1024;
+	private static final String TOO_LARGE = "Os arquivos passam de 16 MB. Baixe um período menor.";
 	private static final String INTERRUPTED = "O envio foi interrompido. Tente de novo.";
 	private static final String INVALID_FILES = "Arquivo inválido. Envie de novo.";
 
@@ -58,7 +62,7 @@ class B3ImportController {
 
 	private static final String BODY_DOC = "JSON body: `accountId` (an account that holds investments), `files` (up to 10, "
 		+ "each with `name`, `layout` MOVEMENT, TRADE, POSITION or CSV, `rows`, `positions` and `skipped`; up to 20,000 "
-		+ "rows in all) and, on commit, `selected` (keys of the rows to import). Read by hand up to 6 MB.";
+		+ "rows in all) and, on commit, `selected` (keys of the rows to import). Read by hand up to 16 MB.";
 
 	@PostMapping(path = "/b3/preview", consumes = MediaType.APPLICATION_JSON_VALUE)
 	@Operation(summary = "Preview what B3 files propose for an account", description = "Saves nothing. " + BODY_DOC,
@@ -66,6 +70,8 @@ class B3ImportController {
 			mediaType = "application/json", schema = @Schema(type = "object"))))
 	ImportPlan preview(HttpServletRequest request) throws IOException {
 		JsonNode body = read(request);
+		// Before the transaction of the preview: the provider may be slow.
+		imports.warmMarketList();
 		return imports.preview(files(body), accountId(body));
 	}
 
@@ -88,6 +94,7 @@ class B3ImportController {
 			}
 			selected.add(key.asString());
 		}
+		imports.warmMarketList();
 		ImportResult result = imports.commit(files(body), accountId(body), selected);
 		return ResponseEntity.created(URI.create("/investments/imports/" + result.batchId())).body(result);
 	}

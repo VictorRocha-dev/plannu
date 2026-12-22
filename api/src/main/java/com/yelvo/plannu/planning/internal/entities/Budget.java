@@ -32,9 +32,4 @@ public class Budget {
 	protected Budget() {
 	}
 
-	public Budget(long totalCents, String sinceMonth) {
-		this.totalCents = totalCents;
-		this.sinceMonth = sinceMonth;
-	}
-
 }

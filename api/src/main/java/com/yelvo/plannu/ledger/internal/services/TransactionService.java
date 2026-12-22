@@ -91,13 +91,18 @@ public class TransactionService {
 	public TransactionListResponse list(TransactionFilter filter) {
 		var categoryIds = filter.categoryIds().isEmpty() ? Set.<UUID>of() : categories.withSubcategories(filter.categoryIds());
 		Sort order = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("createdAt"), Sort.Order.desc("id"));
+		// Bill payments are left out by the specification itself (see TransactionSpecs), not after the read.
 		List<Transaction> rows = transactions.findAll(TransactionSpecs.of(filter, categoryIds), order);
-		// Card purchases are listed one by one, so a bill payment would count the same money twice: it is left out,
-		// except when the list is filtered by accounts alone (a bank statement).
-		if (!filter.isStatement()) {
-			rows = rows.stream().filter(t -> t.type != TransactionType.INVOICE_PAYMENT).toList();
-		}
 		return new TransactionListResponse(assembler.assemble(rows), totals(rows, filter.accountInView()));
+	}
+
+	/** The transactions with these ids, in the order of the list; ids of other workspaces are invisible and so absent. */
+	@Transactional(readOnly = true)
+	public TransactionListResponse listByIds(List<UUID> ids) {
+		List<Transaction> rows = transactions.ofIds(ids.stream().distinct().toList()).stream()
+			.sorted(Comparator.comparing((Transaction t) -> t.date).thenComparing(t -> t.createdAt).thenComparing(t -> t.id).reversed())
+			.toList();
+		return new TransactionListResponse(assembler.assemble(rows), totals(rows, null));
 	}
 
 	@Transactional(readOnly = true)
@@ -346,9 +351,10 @@ public class TransactionService {
 		boolean money = request.operation() == BulkRequest.Operation.PAID || request.operation() == BulkRequest.Operation.UNPAID
 			|| request.operation() == BulkRequest.Operation.DELETE;
 		int count = request.ids().size();
+		// One read of the selection, reused by the removal below.
+		List<Transaction> loaded = money && !ids.isEmpty() ? transactions.ofIds(ids) : List.of();
 		if (money && !ids.isEmpty()) {
-			Set<UUID> linked = transactions.ofIds(ids).stream().filter(t -> t.investmentMoveId != null).map(t -> t.id)
-				.collect(Collectors.toSet());
+			Set<UUID> linked = loaded.stream().filter(t -> t.investmentMoveId != null).map(t -> t.id).collect(Collectors.toSet());
 			ids = ids.stream().filter(i -> !linked.contains(i)).toList();
 			count = ids.size();
 		}
@@ -363,7 +369,14 @@ public class TransactionService {
 				BudgetRule rule = place == null ? null : place.free() ? BudgetRule.FREE : BudgetRule.PART;
 				transactions.setBudget(ids, rule, place == null ? null : place.partId(), TransactionType.EXPENSE);
 			}
-			case DELETE -> remove(ids.stream().map(this::find).toList());
+			case DELETE -> {
+				Set<UUID> chosen = Set.copyOf(ids);
+				List<Transaction> rows = loaded.stream().filter(t -> chosen.contains(t.id)).toList();
+				if (rows.size() != chosen.size()) {
+					throw ProblemException.notFound(NOT_FOUND);
+				}
+				remove(rows);
+			}
 		}
 		return new BulkResponse(count);
 	}

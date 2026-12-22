@@ -21,6 +21,7 @@ import com.yelvo.plannu.ledger.internal.services.DailyBalanceService;
 import com.yelvo.plannu.ledger.internal.services.TransactionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import com.yelvo.plannu.shared.web.ProblemException;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -51,6 +52,8 @@ import org.springframework.web.bind.annotation.RestController;
 	content = @Content(mediaType = "application/problem+json"))
 class TransactionController {
 
+	private static final int MAX_IDS = 200;
+
 	private final TransactionService transactions;
 	private final BalanceService balances;
 	private final BudgetTransactionService budgetTransactions;
@@ -65,19 +68,32 @@ class TransactionController {
 	}
 
 	@GetMapping
-	@Operation(summary = "List transactions of a period",
+	@Operation(summary = "List transactions of a period, or read some by id",
 		description = "Newest first, with the totals bar. Bill payments are left out unless the list is filtered by "
 			+ "accounts alone (a bank statement). Text search ignores case and matches description and notes. "
-			+ "Filtering by a category includes its subcategories.")
+			+ "Filtering by a category includes its subcategories. With `ids` (at most 200) the period and the filters are "
+			+ "ignored: it answers those transactions in full, in one call, and an id that is not in the workspace is simply absent.")
+	@ApiResponse(responseCode = "400", description = "Neither `start` and `end` nor `ids`, or more than 200 ids",
+		content = @Content(mediaType = "application/problem+json"))
 	TransactionListResponse list(
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
-			@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate start,
+			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+			@RequestParam(required = false) @Parameter(description = "Transactions to read by id, instead of a period; at most 200") List<UUID> ids,
 			@RequestParam(required = false) @Parameter(description = "Accounts (source or destination of a transfer)") List<UUID> accountIds,
 			@RequestParam(required = false) @Parameter(description = "Cards (their items, not their bill payments)") List<UUID> cardIds,
 			@RequestParam(required = false) List<EntryKind> kinds,
 			@RequestParam(required = false) List<UUID> categoryIds,
 			@RequestParam(required = false) List<UUID> tagIds,
 			@RequestParam(required = false) String search) {
+		if (ids != null && !ids.isEmpty()) {
+			if (ids.size() > MAX_IDS) {
+				throw ProblemException.invalid("ids", "Informe até " + MAX_IDS + " lançamentos por vez.");
+			}
+			return transactions.listByIds(ids);
+		}
+		if (start == null || end == null) {
+			throw ProblemException.invalid(start == null ? "start" : "end", "Informe o período.");
+		}
 		return transactions.list(new TransactionFilter(start, end, orEmpty(accountIds), orEmpty(cardIds), orEmpty(kinds),
 			orEmpty(categoryIds), orEmpty(tagIds), search));
 	}

@@ -4,9 +4,7 @@ import com.yelvo.plannu.accounts.AccountDirectory;
 import com.yelvo.plannu.accounts.AccountRef;
 import com.yelvo.plannu.accounts.CardRef;
 import com.yelvo.plannu.catalog.CategoryLookup;
-import com.yelvo.plannu.ledger.internal.dto.CreateTransactionRequest;
 import com.yelvo.plannu.ledger.internal.dto.CsvMappingRequest;
-import com.yelvo.plannu.ledger.internal.dto.EntryKind;
 import com.yelvo.plannu.ledger.internal.dto.StatementBatchResponse;
 import com.yelvo.plannu.ledger.internal.dto.StatementCommitRequest;
 import com.yelvo.plannu.ledger.internal.dto.StatementCommitResponse;
@@ -17,6 +15,7 @@ import com.yelvo.plannu.ledger.internal.entities.StatementSource;
 import com.yelvo.plannu.ledger.internal.entities.Transaction;
 import com.yelvo.plannu.ledger.internal.entities.TransactionType;
 import com.yelvo.plannu.ledger.internal.repositories.CsvPresetRepository;
+import com.yelvo.plannu.ledger.internal.repositories.StatementImportLock;
 import com.yelvo.plannu.ledger.internal.repositories.StatementImportRepository;
 import com.yelvo.plannu.ledger.internal.repositories.TransactionRepository;
 import com.yelvo.plannu.ledger.internal.rules.CardCycle;
@@ -77,17 +76,19 @@ public class StatementImportService {
 	private final CsvPresetRepository presets;
 	private final TransactionRepository transactions;
 	private final TransactionService transactionService;
+	private final StatementImportLock lock;
 	private final AccountDirectory accounts;
 	private final CategoryLookup categories;
 	private final ObjectMapper json;
 	private final Clock clock;
 
 	StatementImportService(StatementImportRepository batches, CsvPresetRepository presets, TransactionRepository transactions,
-			TransactionService transactionService, AccountDirectory accounts, CategoryLookup categories, ObjectMapper json, Clock clock) {
+			TransactionService transactionService, StatementImportLock lock, AccountDirectory accounts, CategoryLookup categories, ObjectMapper json, Clock clock) {
 		this.batches = batches;
 		this.presets = presets;
 		this.transactions = transactions;
 		this.transactionService = transactionService;
+		this.lock = lock;
 		this.accounts = accounts;
 		this.categories = categories;
 		this.json = json;
@@ -281,10 +282,15 @@ public class StatementImportService {
 		return new StatementPreviewResponse.Invoice(span <= 35 && latest != null ? latest.toString() : null, months.stream().map(YearMonth::toString).toList());
 	}
 
-	/** Creates the kept rows as transactions of one batch. Rows dated up to today are paid. */
+	/**
+	 * Creates the kept rows as transactions of one batch. Rows dated up to today are paid. Commits to the same account or
+	 * card take turns, and the keys are checked again inside the turn: a double submit finds the first one's rows and is
+	 * refused instead of importing the statement twice.
+	 */
 	public StatementCommitResponse commit(StatementCommitRequest in) {
 		Target target = new Target(in.accountId(), in.cardId());
-		checkTarget(target);
+		// The account or card, and its cycle, are checked once for every row.
+		CardCycle cycle = checkTarget(target);
 		String invoice = target.card() ? in.invoiceMonth() : null;
 		Set<UUID> incomeIds = categories.activeIds(true);
 		Set<UUID> expenseIds = categories.activeIds(false);
@@ -320,21 +326,44 @@ public class StatementImportService {
 			}
 		}
 
+		lock.acquire(target.card() ? target.cardId() : target.accountId());
+		if (alreadyImported(target, keys)) {
+			throw ProblemException.conflict("Este extrato já foi importado nesta " + (target.card() ? "fatura." : "conta."));
+		}
 		StatementImport batch = batches.saveAndFlush(new StatementImport(in.source(), cleanName(in.fileName()), in.accountId(), in.cardId()));
 		LocalDate today = LocalDate.now(clock);
+		List<Transaction> created = new ArrayList<>(rows.size());
 		for (Clean r : rows) {
-			CreateTransactionRequest request = new CreateTransactionRequest(r.amountCents() < 0 ? EntryKind.EXPENSE : EntryKind.INCOME,
-				r.description(), Math.abs(r.amountCents()), r.date(), !r.date().isAfter(today), in.accountId(), in.cardId(), null,
-				r.categoryId(), null, null, null, null, invoice, null);
-			UUID id = transactionService.create(request).get(0).id();
-			Transaction created = transactions.findById(id).orElseThrow();
-			created.importBatchId = batch.id;
-			created.importKey = r.key();
+			Transaction t = new Transaction(r.amountCents() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME, r.description(),
+				r.amountCents(), r.date());
+			t.purchaseDate = r.date();
+			t.accountId = in.accountId();
+			t.cardId = in.cardId();
+			// A card purchase is paid by the bill; it goes to the chosen bill, or to the one of its own date.
+			t.paid = cycle != null || !r.date().isAfter(today);
+			t.invoiceMonth = cycle == null ? null : invoice != null ? invoice : Invoices.monthFor(r.date(), cycle).toString();
+			t.categoryId = r.categoryId();
+			t.importBatchId = batch.id;
+			t.importKey = r.key();
+			created.add(t);
 		}
+		transactions.saveAll(created);
 		if (in.mapping() != null && in.source() == StatementSource.CSV) {
 			keepPreset(target, in.mapping());
 		}
 		return new StatementCommitResponse(batch.id, rows.size());
+	}
+
+	/** Whether every key of the request is already on the account or card: the same statement sent again. */
+	private boolean alreadyImported(Target target, Set<String> keys) {
+		List<String> all = List.copyOf(keys);
+		Set<String> found = new HashSet<>();
+		for (int i = 0; i < all.size(); i += KEY_CHUNK) {
+			List<String> chunk = all.subList(i, Math.min(all.size(), i + KEY_CHUNK));
+			found.addAll(target.card() ? transactions.importedKeysOfCard(target.cardId(), chunk)
+				: transactions.importedKeysOfAccount(target.accountId(), chunk));
+		}
+		return found.containsAll(keys);
 	}
 
 	private void keepPreset(Target target, CsvMappingRequest mapping) {

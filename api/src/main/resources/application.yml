@@ -26,6 +26,9 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${AUTH_ISSUER_URI:http://localhost:8180/realms/plannu}
+          # A token of the realm is for this API only when Keycloak put its name in "aud" (a mapper on plannu-web and
+          # plannu-mobile in infra/keycloak/realm-plannu.json). Spring adds the check next to the issuer one.
+          audiences: ${AUTH_AUDIENCE:plannu-api}
 
 plannu:
   files:
@@ -40,7 +43,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,modulith
+        include: health,info
   endpoint:
     health:
       probes:

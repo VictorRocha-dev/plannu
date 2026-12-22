@@ -171,7 +171,7 @@ public final class OfxParser {
 		int skipped = 0;
 		for (int i = 0; i < raw.size(); i++) {
 			Raw r = raw.get(i);
-			String described = describe(r.name(), r.memo());
+			String described = StatementText.boundDescription(describe(r.name(), r.memo()));
 			String description = !described.isEmpty() ? described : r.checknum() != null ? "Cheque " + r.checknum() : r.type() == null ? "" : r.type();
 			if (r.date() == null || r.amount() == null || Statements.isBalanceLine(description, r.amount())) {
 				skipped++;
