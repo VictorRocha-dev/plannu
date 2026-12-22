@@ -1,31 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { formatCpf, isValidCpf } from "@/features/billing/cpf";
 import { bannerOf, statusSummary } from "@/features/billing/labels";
-import { monthlyYearCents, PLANS, planOfCharge, TRIAL_DAYS, yearlySavingsCents, yearlySavingsPercent } from "@/features/billing/pricing";
+import { PLANS, planOfCharge, TRIAL_DAYS } from "@/features/billing/pricing";
 import { centsToValue, valueToCents } from "@/server/billing/asaas";
 import type { BillingOverview } from "@/server/billing/service";
 
 describe("pricing", () => {
-  it("has the owner's prices in cents", () => {
+  it("has the owner's price in cents: R$ 19,90 a month", () => {
     expect(TRIAL_DAYS).toBe(7);
-    expect(PLANS.monthly).toMatchObject({ chargeCents: 2600, monthlyCents: 2600, months: 1 });
-    expect(PLANS.yearly).toMatchObject({ chargeCents: 23880, monthlyCents: 1990, months: 12 });
+    expect(PLANS.monthly).toMatchObject({ chargeCents: 1990, monthlyCents: 1990, months: 1 });
   });
 
-  it("the yearly charge is twelve months at R$ 19,90", () => {
-    expect(PLANS.yearly.monthlyCents * 12).toBe(PLANS.yearly.chargeCents);
-  });
-
-  it("yearly saves R$ 73,20 a year, about 23%", () => {
-    expect(monthlyYearCents()).toBe(31200);
-    expect(yearlySavingsCents()).toBe(7320);
-    expect(yearlySavingsPercent()).toBe(23);
+  it("keeps the old yearly plan only so earlier subscriptions still resolve", () => {
+    expect(PLANS.yearly).toMatchObject({ chargeCents: 23880, months: 12 });
   });
 
   it("finds the plan of a charge by its amount", () => {
-    expect(planOfCharge(2600)).toBe("monthly");
+    expect(planOfCharge(1990)).toBe("monthly");
     expect(planOfCharge(23880)).toBe("yearly");
-    expect(planOfCharge(1990)).toBeNull();
+    expect(planOfCharge(2600)).toBeNull();
   });
 
   it("converts cents to Asaas values and back without float drift", () => {

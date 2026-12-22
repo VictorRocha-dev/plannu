@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { XIcon } from "@/components/icons";
 import { cx } from "@/lib/cx";
+import { SELF_HOST_HREF } from "@/config/public-links";
 import { BANNER_COOKIE, type BannerKind } from "./labels";
 
 /** The visible bar of <TrialBanner/>: the message, "Assinar" and a close button. */
@@ -29,6 +30,10 @@ export function TrialBannerBar({ kind, text, dismissKey }: { kind: BannerKind; t
         <span aria-hidden="true"> · </span>
         <Link href="/assinatura" className="font-semibold underline underline-offset-2 hover:no-underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Assinar
+        </Link>
+        <span aria-hidden="true"> · </span>
+        <Link href={SELF_HOST_HREF} className="font-semibold underline underline-offset-2 hover:no-underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
+          Hospedar por conta própria
         </Link>
       </p>
       <button

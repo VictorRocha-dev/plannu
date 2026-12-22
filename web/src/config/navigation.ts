@@ -11,6 +11,7 @@ export const settingsTabs = [
   { href: "/cartoes", label: "Cartões" },
   { href: "/categorias", label: "Categorias" },
   { href: "/tags", label: "Tags" },
+  { href: "/open-finance", label: "Open Finance" },
   { href: "/configuracoes", label: "Gerais" },
 ];
 

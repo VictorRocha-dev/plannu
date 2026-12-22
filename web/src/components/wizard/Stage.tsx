@@ -1,10 +1,11 @@
 import { YelActor, type YelScene } from "@/components/brand/YelActor";
+import { YelScene as YelLoop, type YelSceneVariant } from "@/components/brand/YelScene";
 import { cx } from "@/lib/cx";
 import { Confetti } from "./Confetti";
 import css from "./wizard.module.css";
 
 /** Yel and his speech bubble: above the step on phones, beside it on wide screens. He stays mounted from start to end. */
-export function Stage({ scene, line, lineId, celebrating }: { scene: YelScene; line: string; lineId: string; celebrating: boolean }) {
+export function Stage({ scene, line, lineId, celebrating, loop }: { scene: YelScene; line: string; lineId: string; celebrating: boolean; /** Yel in a lively loop (the shared scene) instead of a single gesture. */ loop?: YelSceneVariant }) {
   return (
     <div className="bg-accent-soft px-4 py-4 sm:px-8 lg:p-8">
       <div className="flex items-center gap-3 sm:gap-5 lg:sticky lg:top-8 lg:min-h-[min(560px,calc(100dvh-9rem))] lg:flex-col-reverse lg:justify-center lg:gap-6">
@@ -14,7 +15,11 @@ export function Stage({ scene, line, lineId, celebrating }: { scene: YelScene; l
               <Confetti />
             </div>
           ) : null}
-          <YelActor scene={scene} size={190} className="relative h-[110px] w-[137px] lg:h-[190px] lg:w-[237px]" />
+          {loop ? (
+            <YelLoop variant={loop} size={190} className="relative h-[110px] w-[137px] lg:h-[190px] lg:w-[237px]" />
+          ) : (
+            <YelActor scene={scene} size={190} className="relative h-[110px] w-[137px] lg:h-[190px] lg:w-[237px]" />
+          )}
         </div>
         {/* Room for the longest line, so neither Yel nor the step below moves from one to the next. */}
         <div className="flex min-h-32 min-w-0 items-center lg:h-40 lg:items-end">

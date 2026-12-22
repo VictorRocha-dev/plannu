@@ -9,6 +9,7 @@
 
 .figure {
   transform-origin: 66px 152px;
+  transition: transform 0.5s cubic-bezier(0.3, 0, 0.2, 1);
 }
 
 .breath {
@@ -81,6 +82,68 @@
 
 .spark {
   animation: spark 0.7s 0.2s ease-out both;
+}
+
+/* On his way: a small bounce, arms and feet swinging opposite to each other. */
+.walking {
+  animation: stride 0.56s ease-in-out infinite;
+}
+
+.swingLeft {
+  transform-origin: 28px 104px;
+  animation: swing-left 0.56s ease-in-out infinite alternate;
+}
+
+.swingRight {
+  transform-origin: 104px 104px;
+  animation: swing-right 0.56s ease-in-out infinite alternate;
+}
+
+.stepLeft {
+  animation: step 1.12s ease-in-out infinite;
+}
+
+.stepRight {
+  animation: step 1.12s -0.56s ease-in-out infinite;
+}
+
+@keyframes stride {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(1.2deg);
+  }
+}
+
+@keyframes swing-left {
+  from {
+    transform: rotate(14deg);
+  }
+  to {
+    transform: rotate(-14deg);
+  }
+}
+
+@keyframes swing-right {
+  from {
+    transform: rotate(-14deg);
+  }
+  to {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes step {
+  0%,
+  50%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-5px);
+  }
 }
 
 @keyframes breath {

@@ -115,6 +115,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/preferences/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get where the workspace stands with the first-use guide
+         * @description PENDING until it is finished or dismissed.
+         */
+        get: operations["onboardingPreferences"];
+        /**
+         * Save where the workspace stands with the first-use guide
+         * @description Independent of the display preferences: saving one never changes the other.
+         */
+        put: operations["saveOnboardingPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/investments/accounts": {
         parameters: {
             query?: never;
@@ -745,6 +769,66 @@ export interface paths {
         put?: never;
         /** Pay (part of) an invoice from an account */
         post: operations["payInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive an Asaas event
+         * @description Public route for Asaas only: it needs the header `asaas-access-token`, not a bearer token. Events are delivered at least once; the event id makes a redelivery harmless.
+         */
+        post: operations["receiveAsaasWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/subscribe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Subscribe to a plan
+         * @description Answers the Asaas invoice URL, where the person picks Pix, boleto or card. The CPF is needed only the first time and is never stored. Works even when the access is read only.
+         */
+        post: operations["subscribeBilling"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel the subscription
+         * @description No new charges. The paid period (or the trial) stays usable until its end.
+         */
+        post: operations["cancelBilling"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1468,6 +1552,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The subscription of the account
+         * @description Status, what it allows now (access), dates, the next charge and the plans on offer. With `enabled` false the server does not charge and nothing is blocked.
+         */
+        get: operations["getBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/billing/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payment history
+         * @description The charges in Asaas, newest first.
+         */
+        get: operations["paymentsBilling"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{id}": {
         parameters: {
             query?: never;
@@ -1480,6 +1604,66 @@ export interface paths {
          * @description Shown inline; `download=1` makes the browser save it.
          */
         get: operations["fileAttachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The people of this server
+         * @description One page, searchable by name or e-mail and sortable. Counts, bytes and dates only. Needs the realm role plannu-admin.
+         */
+        get: operations["listAdminUser"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Subscriptions at a glance
+         * @description Accounts per status, the expected monthly revenue, trials ending in 7 days and new accounts per day. Needs the realm role plannu-admin.
+         */
+        get: operations["summaryAdminSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/server": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How the server is doing
+         * @description CPU, memory, disk, database, connection pool, requests and uptime. Needs the realm role plannu-admin.
+         */
+        get: operations["serverAdminServer"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1639,6 +1823,14 @@ export interface components {
             transactionsOrder: "ASC" | "DESC";
             /** @description Shows the balance at the end of each day in the transactions list. */
             dailyBalance: boolean;
+        };
+        /** @description Where the workspace stands with the first-use guide. */
+        OnboardingRequest: {
+            /**
+             * @description PENDING (not started), DISMISSED (left for later) or DONE (finished).
+             * @enum {string}
+             */
+            status: "PENDING" | "DISMISSED" | "DONE";
         };
         /** @description The accounts that hold investments. Replaces the list. */
         InvestmentAccountsRequest: {
@@ -2279,6 +2471,15 @@ export interface components {
             /** Format: int32 */
             position: number;
         };
+        SubscribeRequest: {
+            /**
+             * @description A plan listed in GET /billing; one that is not offered answers 400
+             * @enum {string}
+             */
+            plan: "MONTHLY" | "YEARLY";
+            /** @description Needed only the first time (to create the customer in Asaas). Sent to Asaas, never stored. */
+            cpf?: string | null;
+        };
         /** @description An appointment: one row per series, its occurrences are worked out when listed. */
         AppointmentResponse: {
             /** Format: uuid */
@@ -2419,6 +2620,76 @@ export interface components {
              */
             months: number;
         };
+        /** @description The subscription of the signed-in account. On a server you host yourself (enabled false) there is no subscription: access is always FULL and the other fields are empty. */
+        BillingResponse: {
+            /** @description false: this server does not charge, and nothing is blocked */
+            enabled: boolean;
+            /** @enum {string|null} */
+            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
+            /** @enum {string} */
+            access: "FULL" | "READ_ONLY";
+            /** @enum {string|null} */
+            plan: "MONTHLY" | "YEARLY" | null;
+            /**
+             * Format: date
+             * @description Brasília day the trial ends
+             */
+            trialEndsOn: string | null;
+            /** Format: int32 */
+            trialDaysLeft: number | null;
+            /**
+             * Format: date
+             * @description Last day of the paid period
+             */
+            periodEndsOn: string | null;
+            /** @description The next charge Asaas will make, when the subscription is on */
+            nextCharge: components["schemas"]["NextCharge"];
+            /** @description The CPF was already given (an Asaas customer exists) */
+            hasCustomer: boolean;
+            canCancel: boolean;
+            /** @description The plans that can be subscribed to, with their prices */
+            plans: components["schemas"]["PlanOption"][];
+        };
+        NextCharge: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            cents: number;
+        };
+        /** @description A plan and its price, in cents */
+        PlanOption: {
+            /** @enum {string} */
+            id: "MONTHLY" | "YEARLY";
+            label: string;
+            /** Format: int32 */
+            months: number;
+            /** Format: int64 */
+            chargeCents: number;
+            /** Format: int64 */
+            monthlyCents: number;
+        };
+        Entry: {
+            id: string;
+            /** Format: date */
+            dueDate: string;
+            /** Format: date */
+            paidOn: string | null;
+            /** Format: int64 */
+            cents: number;
+            /** @description The Asaas status: PENDING, RECEIVED, CONFIRMED, OVERDUE, REFUNDED... */
+            status: string;
+            /** @description The Asaas billing type: UNDEFINED, PIX, BOLETO, CREDIT_CARD... */
+            method: string;
+            description: string | null;
+            /** @description The Asaas invoice: pay it, or see it */
+            invoiceUrl: string | null;
+            receiptUrl: string | null;
+        };
+        /** @description The charges of the account in Asaas, newest first. available false when Asaas cannot be asked now. */
+        PaymentHistoryResponse: {
+            available: boolean;
+            payments: components["schemas"]["Entry"][];
+        };
         /** @description An investment with what it is worth today. */
         HoldingResponse: {
             /** Format: uuid */
@@ -2484,6 +2755,16 @@ export interface components {
             valuedOn: string | null;
             /** @description Newest first. */
             moves: components["schemas"]["InvestmentMoveResponse"][];
+        };
+        Memory: {
+            /** Format: int64 */
+            heapUsedBytes: number;
+            /** Format: int64 */
+            heapMaxBytes: number;
+            /** Format: int64 */
+            hostTotalBytes: number;
+            /** Format: int64 */
+            hostFreeBytes: number;
         };
         PartResponse: {
             /** Format: uuid */
@@ -2566,6 +2847,28 @@ export interface components {
             stale: boolean;
             close: components["schemas"]["Close"];
         };
+        Pool: {
+            /** Format: int32 */
+            active: number;
+            /** Format: int32 */
+            idle: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            max: number;
+            /** Format: int32 */
+            waiting: number;
+        };
+        TableSize: {
+            name: string;
+            /** Format: int64 */
+            bytes: number;
+        };
+        WebhookResponse: {
+            received: boolean;
+            /** @description APPLIED, IGNORED (not about a subscription of ours) or DUPLICATE (already handled) */
+            outcome: string;
+        };
         /** @description What was saved at the end of a month. */
         ReserveMonthResponse: {
             /** @example 2026-12 */
@@ -2578,6 +2881,12 @@ export interface components {
             date: string;
             /** Format: double */
             price: number;
+        };
+        DailyAccounts: {
+            /** Format: date */
+            day: string;
+            /** Format: int64 */
+            accounts: number;
         };
         PartStatus: {
             /** Format: uuid */
@@ -2853,6 +3162,17 @@ export interface components {
             items: components["schemas"]["TransactionResponse"][];
             totals: components["schemas"]["TransactionTotals"];
         };
+        StatusCount: {
+            /** @enum {string} */
+            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP";
+            /** Format: int64 */
+            accounts: number;
+        };
+        /** @description Where the workspace stands with the first-use guide. PENDING until it is changed. */
+        OnboardingResponse: {
+            /** @enum {string} */
+            status: "PENDING" | "DISMISSED" | "DONE";
+        };
         SeriesSectionResponse: {
             /** @enum {string} */
             kind: "EXPENSE" | "INCOME";
@@ -2912,8 +3232,32 @@ export interface components {
             /** @enum {string} */
             role: "OWNER" | "MEMBER";
         };
+        AdminUserPage: {
+            items: components["schemas"]["AdminUserResponse"][];
+            /** Format: int64 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+        };
         AssetListResponse: {
             assets: components["schemas"]["MarketAsset"][];
+        };
+        /** @description How the server is doing right now. Request numbers are since the process started, except the 95th percentile, which looks at the last 30 minutes. */
+        ServerResponse: {
+            /** Format: date-time */
+            at: string;
+            version: string;
+            javaVersion: string;
+            /** Format: int64 */
+            uptimeSeconds: number;
+            cpu: components["schemas"]["Cpu"];
+            memory: components["schemas"]["Memory"];
+            disk: components["schemas"]["Disk"];
+            database: components["schemas"]["Database"];
+            pool: components["schemas"]["Pool"];
+            requests: components["schemas"]["Requests"];
         };
         BulkResponse: {
             /** Format: int32 */
@@ -3048,6 +3392,11 @@ export interface components {
             totalCents: number;
             /** Format: int64 */
             count: number;
+        };
+        Database: {
+            /** Format: int64 */
+            sizeBytes: number;
+            biggestTables: components["schemas"]["TableSize"][];
         };
         /** @description A fixed expense that is still to be paid, by its next occurrence. */
         FixedExpenseResponse: {
@@ -3206,6 +3555,39 @@ export interface components {
             /** Format: date */
             maturity: string | null;
         };
+        /** @description A person and how much they use Plannu. Counts and bytes only: never an amount, a balance, a description or a file name. */
+        AdminUserResponse: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description Updated at most once an hour
+             */
+            lastSeenAt: string | null;
+            /** @enum {string|null} */
+            plan: "MONTHLY" | "YEARLY" | null;
+            /** @enum {string|null} */
+            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
+            /**
+             * Format: date-time
+             * @description When the trial or the paid period ends
+             */
+            endsAt: string | null;
+            /**
+             * Format: int64
+             * @description Transactions in the personal workspace
+             */
+            transactions: number;
+            /**
+             * Format: int64
+             * @description Size of the attachments in the personal workspace
+             */
+            attachmentBytes: number;
+        };
         TagReportResponse: {
             expenses: components["schemas"]["ReportSectionResponse"];
             incomes: components["schemas"]["ReportSectionResponse"];
@@ -3230,6 +3612,35 @@ export interface components {
             /** Format: date */
             occurrenceDate: string;
             done: boolean;
+        };
+        Cpu: {
+            /** Format: int32 */
+            cores: number;
+            /**
+             * Format: double
+             * @description Share of the CPU used by this process, 0 to 1
+             */
+            processLoad: number | null;
+            /**
+             * Format: double
+             * @description Share of the CPU used by the whole host, 0 to 1
+             */
+            hostLoad: number | null;
+        };
+        Requests: {
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            errors: number;
+            /**
+             * Format: double
+             * @description Server errors (5xx) over all requests, 0 to 1
+             */
+            errorRate: number;
+            /** Format: double */
+            meanMillis: number;
+            /** Format: double */
+            p95Millis: number | null;
         };
         /** @description Categories of the second month against the first month, or against the mean of the six months before it. */
         ComparisonReportResponse: {
@@ -3291,6 +3702,12 @@ export interface components {
             totalCents: number;
             groups: components["schemas"]["ReportGroupResponse"][];
         };
+        Disk: {
+            /** Format: int64 */
+            totalBytes: number;
+            /** Format: int64 */
+            freeBytes: number;
+        };
         Dividend: {
             /** Format: date */
             date: string;
@@ -3308,6 +3725,23 @@ export interface components {
             text: string;
             warn: boolean;
         };
+        /** @description How many accounts are in each subscription status and what the paying ones are worth. Counts, cents and dates only. */
+        SubscriptionSummaryResponse: {
+            /** @description Every status, with zero for the empty ones */
+            byStatus: components["schemas"]["StatusCount"][];
+            /**
+             * Format: int64
+             * @description What the ACTIVE accounts pay per month, in cents (a yearly plan counts as a twelfth)
+             */
+            expectedMonthlyRevenueCents: number;
+            /**
+             * Format: int64
+             * @description Trials that end in the next 7 days
+             */
+            trialsEndingInSevenDays: number;
+            /** @description New accounts per Brasília day, the last 30 days ending today, oldest first */
+            newAccounts: components["schemas"]["DailyAccounts"][];
+        };
         Favorite: {
             /** Format: uuid */
             id: string;
@@ -3324,6 +3758,10 @@ export interface components {
             periods: components["schemas"]["PeriodResponse"][];
             expenses: components["schemas"]["SeriesSectionResponse"];
             incomes: components["schemas"]["SeriesSectionResponse"];
+        };
+        /** @description Where to send the person to pay: the Asaas invoice, where they pick Pix, boleto or card */
+        CheckoutResponse: {
+            url: string;
         };
         /** @description What a statement file says, row by row: what is new, what the app already has and the category it would give. Nothing is saved. */
         StatementPreviewResponse: {
@@ -3803,6 +4241,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PreferencesResponse"];
+                };
+            };
+            /** @description Invalid body; field errors under "errors" */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    onboardingPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingResponse"];
+                };
+            };
+            /** @description Invalid body; field errors under "errors" */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    saveOnboardingPreferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OnboardingResponse"];
                 };
             };
             /** @description Invalid body; field errors under "errors" */
@@ -5963,6 +6469,148 @@ export interface operations {
             };
         };
     };
+    receiveAsaasWebhook: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The webhook Auth Token */
+                "asaas-access-token"?: string;
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookResponse"];
+                };
+            };
+            /** @description Wrong, missing or unconfigured token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Billing is off on this server */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    subscribeBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscribeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutResponse"];
+                };
+            };
+            /** @description Invalid CPF or a plan that is not offered; field errors under "errors" */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Already active, or billing is off on this server */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Payments unavailable (no Asaas key) or Asaas did not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    cancelBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingResponse"];
+                };
+            };
+            /** @description There is nothing to cancel, or billing is off on this server */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Asaas did not answer */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     listAppointment: {
         parameters: {
             query: {
@@ -7659,6 +8307,52 @@ export interface operations {
             };
         };
     };
+    getBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BillingResponse"];
+                };
+            };
+        };
+    };
+    paymentsBilling: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaymentHistoryResponse"];
+                };
+            };
+        };
+    };
     fileAttachment: {
         parameters: {
             query?: {
@@ -7686,6 +8380,111 @@ export interface operations {
             };
             /** @description No such attachment in the workspace */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    listAdminUser: {
+        parameters: {
+            query?: {
+                /** @description Part of the name or e-mail */
+                search?: string;
+                sort?: "name" | "email" | "createdAt" | "lastSeenAt" | "plan" | "status" | "endsAt" | "transactions" | "attachmentBytes";
+                order?: "ASC" | "DESC";
+                /** @description Starts at 0 */
+                page?: number;
+                /** @description 1 to 100 */
+                size?: number;
+            };
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            /** @description The token does not carry the plannu-admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    summaryAdminSubscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionSummaryResponse"];
+                };
+            };
+            /** @description The token does not carry the plannu-admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    serverAdminServer: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerResponse"];
+                };
+            };
+            /** @description The token does not carry the plannu-admin role */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

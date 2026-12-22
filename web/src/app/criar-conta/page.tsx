@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { signOutAction } from "@/server/auth-actions";
 import { authBypassed, safeCallbackUrl } from "@/server/auth-mode";
 import { currentAccount, pageUser } from "@/server/session";
-import { AuthFrame } from "../login/AuthFrame";
+import { CenteredCard } from "@/components/layout/CenteredCard";
 import { SignUpForm } from "./SignUpForm";
 
 export const metadata: Metadata = { title: "Criar conta" };
@@ -17,7 +17,7 @@ export default async function CreateAccountPage({ searchParams }: { searchParams
   if (account.termsAccepted) redirect(callbackUrl);
 
   return (
-    <AuthFrame>
+    <CenteredCard>
       <h2 className="text-[24px] font-semibold tracking-tight text-ink">Criar conta</h2>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">Falta pouco. Confirme como quer ser chamado e aceite os termos para começar.</p>
       <SignUpForm defaultName={account.name ?? ""} email={account.email} callbackUrl={callbackUrl} />
@@ -26,6 +26,6 @@ export default async function CreateAccountPage({ searchParams }: { searchParams
           Entrar com outra conta
         </button>
       </form>
-    </AuthFrame>
+    </CenteredCard>
   );
 }

@@ -12,7 +12,7 @@
 // Prints one line `E2E_API_READY {json}` with the URLs when the API is healthy (and the Next app, unless skipped).
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
@@ -146,7 +146,7 @@ async function main() {
 
   // 2. Token issuer.
   started.issuer = await startTokenIssuer({ port: Number(process.env.E2E_TOKEN_PORT ?? 0) });
-  // The market data: a local server with fixed data, in place of brapi, Yahoo and the Banco Central (same data as stub-market.cjs).
+  // The market data: a local server with fixed data, in place of brapi, Yahoo and the Banco Central (the data of the API tests).
   started.market = await startMarketServer();
 
   // 3. API. Its cwd is a temp folder so no ../infra/.env is imported; the secrets above go in through the environment.
@@ -178,7 +178,15 @@ async function main() {
 
   const ready = { apiUrl, issuer: started.issuer.issuer, tokenUrl: started.issuer.tokenUrl };
 
-  // 4. Next app, like serve.mjs but with its own build folder and no SQLite: it reads API_URL and gets its token from E2E_TOKEN_URL.
+  // The local user comes without data, so the first-use guide would take every screen of the suite: its state starts as DONE (the
+  // feature stays on; e2e/00-onboarding.spec.ts puts it back to PENDING for itself). The specs reach the API through harness.json.
+  const { access_token: token } = await (await fetch(started.issuer.tokenUrl)).json();
+  const seeded = await fetch(`${apiUrl}/preferences/onboarding`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ status: "DONE" }) });
+  if (!seeded.ok) throw new Error(`could not seed the first-use guide: ${seeded.status}`);
+  mkdirSync(resolve(root, ".e2e"), { recursive: true });
+  writeFileSync(resolve(root, ".e2e", `harness-${process.env.E2E_PORT ?? "5176"}.json`), JSON.stringify({ apiUrl, tokenUrl: started.issuer.tokenUrl }));
+
+  // 4. Next app, with its own build folder: it reads API_URL and gets its token from E2E_TOKEN_URL.
   if (process.env.E2E_SKIP_WEB !== "1") {
     const webPort = process.env.E2E_PORT ?? "5176";
     const dir = resolve(root, ".e2e");
@@ -194,7 +202,7 @@ async function main() {
         PLANNU_DB: resolve(dir, "plannu-api-mode.db"),
         CONTROL_DATABASE_URL: resolve(dir, "control-api-mode.db"),
         TURSO_DATABASE_URL: "", TURSO_AUTH_TOKEN: "", OWNER_EMAIL: "",
-        NEXT_DIST_DIR: ".e2e/next-api",
+        NEXT_DIST_DIR: process.env.E2E_DIST_DIR ?? ".e2e/next-api",
         NEXT_TELEMETRY_DISABLED: "1",
         NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --require=${resolve(root, "e2e/stub-market.cjs").replaceAll("\\", "/")}`.trim(),
       },

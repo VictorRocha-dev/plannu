@@ -16,7 +16,7 @@ export function WelcomeView() {
     <AuthFrame>
       <h2 className="text-[24px] font-semibold tracking-tight text-ink">Bem-vindo ao Plannu</h2>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">
-        Teste grátis por {TRIAL_DAYS} dias, sem cartão. Depois, {formatBRL(PLANS.monthly.monthlyCents)}/mês ou {formatBRL(PLANS.yearly.monthlyCents)}/mês no plano anual.
+        Teste grátis por {TRIAL_DAYS} dias, sem cartão. Depois, {formatBRL(PLANS.monthly.chargeCents)} por mês. Se preferir, hospede no seu próprio servidor, de graça.
       </p>
       <div className="mt-7 flex flex-col gap-3">
         <Link href="/login" className={buttonClasses("primary", "lg", "w-full")}>

@@ -28,6 +28,7 @@ describe("settings", () => {
       ["Cartões", "/cartoes"],
       ["Categorias", "/categorias"],
       ["Tags", "/tags"],
+      ["Open Finance", "/open-finance"],
       ["Gerais", "/configuracoes"],
     ]);
     expect(navigation.find((item) => item.key === "settings")?.href).toBe("/contas");

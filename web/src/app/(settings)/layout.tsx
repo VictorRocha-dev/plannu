@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { pageClasses, pageTitleClasses } from "@/components/layout/Page";
 import { SettingsTabs } from "@/features/settings/SettingsTabs";
 
-/** Frame of the five pages of Configurações. Their detail pages live outside this group: they have a back link instead. */
+/** Frame of the pages of Configurações. Their detail pages live outside this group: they have a back link instead. */
 export default function SettingsLayout({ children }: { children: ReactNode }) {
   return (
     <div className={pageClasses}>

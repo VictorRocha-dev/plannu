@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
-import { CalendarDaysIcon, CalendarIcon, CircleAlertIcon, CreditCardIcon, HistoryIcon, ReceiptTextIcon, type IconType } from "@/components/icons";
+import { CalendarIcon, CircleAlertIcon, CreditCardIcon, HistoryIcon, ReceiptTextIcon, type IconType } from "@/components/icons";
 import { Page } from "@/components/layout/Page";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Tag } from "@/components/ui/Chip";
@@ -10,14 +11,14 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextField } from "@/components/ui/Field";
 import { notify } from "@/components/ui/Toaster";
-import { ChoiceCard } from "@/components/wizard/ChoiceCard";
 import { brDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { cancelSubscriptionAction, subscribeAction } from "@/server/billing/actions";
 import type { BillingOverview, PaymentEntry } from "@/server/billing/service";
 import { formatCpf, isValidCpf } from "./cpf";
 import { accessUntil, PAYMENT_METHOD, PAYMENT_STATUS, planText, statusSummary } from "./labels";
-import { PLANS, PRODUCT_NAME, yearlySavingsPercent, type PlanId } from "./pricing";
+import { SELF_HOST_HREF } from "@/config/public-links";
+import { PLANS, PRODUCT_NAME } from "./pricing";
 
 type Props = {
   overview: BillingOverview;
@@ -63,6 +64,11 @@ export function SubscriptionView({ overview, history, historyUnavailable }: Prop
               <Button variant="primary" onClick={() => setDialog("subscribe")}>
                 Assinar
               </Button>
+            ) : null}
+            {canSubscribe ? (
+              <Link href={SELF_HOST_HREF} className={buttonClasses("ghost")}>
+                Hospedar por conta própria
+              </Link>
             ) : null}
             {overview.canCancel ? (
               <Button variant="dangerOutline" onClick={() => setDialog("cancel")}>
@@ -142,7 +148,6 @@ function HistoryPanel({ history, unavailable }: { history: PaymentEntry[]; unava
 }
 
 function SubscribeDialog({ open, onClose, overview }: { open: boolean; onClose: () => void; overview: BillingOverview }) {
-  const [plan, setPlan] = useState<PlanId>(overview.plan ?? "yearly");
   const [cpf, setCpf] = useState("");
   const [cpfError, setCpfError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -155,7 +160,7 @@ function SubscribeDialog({ open, onClose, overview }: { open: boolean; onClose: 
       return;
     }
     start(async () => {
-      const r = await subscribeAction(plan, askCpf ? cpf : null);
+      const r = await subscribeAction("monthly", askCpf ? cpf : null);
       if (!r.ok) {
         notify.error(r.error);
         return;
@@ -183,26 +188,10 @@ function SubscribeDialog({ open, onClose, overview }: { open: boolean; onClose: 
       }
     >
       <form id="subscribe-form" onSubmit={submit} className="flex flex-col gap-3" noValidate>
-        <fieldset className="flex flex-col gap-3">
-          <legend className="sr-only">Plano</legend>
-          <ChoiceCard
-            name="plan"
-            icon={CalendarIcon}
-            title="Mensal"
-            description={`${formatBRL(PLANS.monthly.chargeCents)} por mês`}
-            checked={plan === "monthly"}
-            onSelect={() => setPlan("monthly")}
-          />
-          <ChoiceCard
-            name="plan"
-            icon={CalendarDaysIcon}
-            title="Anual"
-            tag={`Economize ${yearlySavingsPercent()}%`}
-            description={`${formatBRL(PLANS.yearly.chargeCents)} por ano (${formatBRL(PLANS.yearly.monthlyCents)}/mês)`}
-            checked={plan === "yearly"}
-            onSelect={() => setPlan("yearly")}
-          />
-        </fieldset>
+        <p className="rounded-2xl bg-surface-muted px-4 py-3.5 text-[15px] text-ink">
+          <span className="font-semibold">{PRODUCT_NAME} mensal</span>
+          <span className="text-ink-muted">: {formatBRL(PLANS.monthly.chargeCents)} por mês, cancele quando quiser.</span>
+        </p>
         {overview.status === "trialing" && overview.access === "full" && overview.trialEndsOn ? (
           <p className="text-[13.5px] text-ink-muted">A primeira cobrança vence em {brDate(overview.trialEndsOn)}, quando o teste termina.</p>
         ) : null}

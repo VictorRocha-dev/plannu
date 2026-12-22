@@ -19,6 +19,10 @@ export type YelScene =
   | 'withdraw' /* a bill comes out of the cash machine, 0.6 s after it starts */
   | 'care' /* hands the money over with a heart */
   | 'cheer' /* got there */
+  | 'point' /* shows something with the arm up and to the side */
+  | 'walk' /* arms and feet swing, for when he is on his way */
+  | 'sit' /* low and relaxed, waiting */
+  | 'peek' /* quiet, eyes down at what is going on */
   | 'idle'
   | 'sleep';
 
@@ -38,7 +42,7 @@ const DOWN = 58;
 
 type Face = 'open' | 'happy' | 'asleep';
 type Mouth = 'smile' | 'grin' | 'open' | 'small';
-type Act = { left?: number; right?: number; greet?: boolean; gaze?: [x: number, y: number]; eyes?: Face; mouth?: Mouth; prop?: ReactNode };
+type Act = { walk?: boolean; squat?: boolean; left?: number; right?: number; greet?: boolean; gaze?: [x: number, y: number]; eyes?: Face; mouth?: Mouth; prop?: ReactNode };
 
 /** Money box with a slot on top. What falls in it goes behind its front. */
 const Box = ({ children, catches = false }: { children?: ReactNode; catches?: boolean }) => (
@@ -97,6 +101,10 @@ const CashMachine = () => {
 
 const ACTS: Record<YelScene, Act> = {
   idle: {},
+  point: { right: -26, gaze: [5, -2], mouth: 'grin' },
+  walk: { walk: true, gaze: [5, 0], mouth: 'smile' },
+  sit: { squat: true, left: 66, right: 66, mouth: 'smile' },
+  peek: { gaze: [3, 5], mouth: 'small' },
   wave: { right: -52, greet: true, mouth: 'grin' },
   explain: { right: -8, gaze: [5, 0] },
   think: {
@@ -213,11 +221,12 @@ const JUMP: Keyframe[] = [
 const BOX = { x: -24, y: -16, width: 214, height: 176 };
 
 /** Every scene takes the same box, so changing it never moves the layout. Decorative. */
-export function YelActor({ scene, size = 160, className }: { scene: YelScene; /** Height in px. */ size?: number; className?: string }) {
+export function YelActor({ scene, size = 160, className, look }: { scene: YelScene; /** Height in px. */ size?: number; className?: string; /** Where the eyes go, overriding the pose's own (x, y in the face's units, about -6 to 6). */ look?: [x: number, y: number] }) {
   const figure = useRef<SVGGElement>(null);
   const shadow = useRef<SVGEllipseElement>(null);
   const last = useRef<YelScene | null>(null);
-  const { left = DOWN, right = DOWN, greet, gaze = [0, 0], eyes = 'open', mouth = 'smile', prop } = ACTS[scene];
+  const { left = DOWN, right = DOWN, greet, walk, squat, gaze: poseGaze = [0, 0], eyes = 'open', mouth = 'smile', prop } = ACTS[scene];
+  const gaze = look ?? poseGaze;
 
   useEffect(() => {
     const first = last.current === null;
@@ -234,15 +243,17 @@ export function YelActor({ scene, size = 160, className }: { scene: YelScene; /*
   return (
     <svg viewBox={`${BOX.x} ${BOX.y} ${BOX.width} ${BOX.height}`} height={size} width={Math.round((size * BOX.width) / BOX.height)} aria-hidden="true" className={cx('shrink-0 overflow-visible', css.yel, className)}>
       <ellipse ref={shadow} cx="66" cy="154" rx="46" ry="4.5" fill={INK} opacity="0.12" className={css.shadow} />
-      <g ref={figure} className={css.figure}>
-        <g className={css.breath}>
-          <path d={LEFT_ARM} fill={ORANGE} className={cx(css.arm, css.left)} style={{ transform: `rotate(${-left}deg)` }} />
-          <g key={greet ? 'greet' : 'still'} className={greet ? css.greet : undefined}>
+      <g ref={figure} className={css.figure} style={squat ? { transform: 'scale(1.04, 0.9)' } : undefined}>
+        <g className={cx(css.breath, walk && css.walking)}>
+          <g className={walk ? css.swingLeft : undefined}>
+            <path d={LEFT_ARM} fill={ORANGE} className={cx(css.arm, css.left)} style={{ transform: `rotate(${-left}deg)` }} />
+          </g>
+          <g key={greet ? 'greet' : 'still'} className={greet ? css.greet : walk ? css.swingRight : undefined}>
             <path d={ARM} fill={ORANGE} className={cx(css.arm, css.right)} style={{ transform: `rotate(${right}deg)` }} />
           </g>
           <path d={BODY} fill={ORANGE} />
-          <rect x="39" y="138" width="19" height="15" rx="8" fill={ORANGE} />
-          <rect x="80" y="138" width="19" height="15" rx="8" fill={ORANGE} />
+          <rect x="39" y="138" width="19" height="15" rx="8" fill={ORANGE} className={walk ? css.stepLeft : undefined} />
+          <rect x="80" y="138" width="19" height="15" rx="8" fill={ORANGE} className={walk ? css.stepRight : undefined} />
           <g className={css.gaze} style={{ transform: `translate(${gaze[0]}px, ${gaze[1]}px)` }}>
             <Eyes look={eyes} />
             {MOUTHS[mouth]}

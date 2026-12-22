@@ -6,6 +6,7 @@ import {
   CardReceiveIcon,
   CardSendIcon,
   ChevronDownIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   CirclePlusIcon,
   DislikeIcon,
@@ -59,6 +60,8 @@ import { WidgetFrame, type Fold } from "./WidgetFrame";
 
 type Props = {
   firstName: string;
+  /** The first-use guide was left for later: a quiet line leads back to it. */
+  resumeGuide?: boolean;
   month: YearMonth;
   today: string;
   totals: { income: number; expense: number };
@@ -177,6 +180,15 @@ export function OverviewView(props: Props) {
           <SquareButton label={compact ? "Expandir conteúdo" : "Compactar conteúdo"} icon={compact ? MaximizeIcon : MinimizeIcon} pressed={compact} onClick={() => setCompact(!compact)} />
         </div>
       </section>
+
+      {props.resumeGuide ? (
+        <p className="px-1 text-[14px] text-ink-muted">
+          <Link href="/comecar" className="inline-flex items-center gap-1.5 font-medium text-accent-text underline-offset-2 hover:underline">
+            Continuar a configuração
+            <ChevronRightIcon aria-hidden="true" className="size-4" />
+          </Link>
+        </p>
+      ) : null}
 
       <section aria-label="Resumo do mês" className={cx("flex flex-wrap items-center justify-between gap-x-6 gap-y-5 rounded-3xl border border-line bg-surface", compact ? "px-4 py-4" : "px-5 py-6 sm:px-7 sm:py-8")}>
         <div className="flex items-center gap-3.5 max-[350px]:gap-2 sm:gap-5">

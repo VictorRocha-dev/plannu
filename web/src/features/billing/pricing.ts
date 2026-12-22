@@ -12,6 +12,7 @@ export const PAST_DUE_GRACE_DAYS = 3;
 /** Trials that ended this many days ago without any payment are listed for deletion. */
 export const ABANDONED_TRIAL_DAYS = 30;
 
+/** "yearly" is no longer sold: it stays only so subscriptions and webhooks created earlier keep resolving. No screen offers it. */
 export type PlanId = "monthly" | "yearly";
 
 export interface Plan {
@@ -26,22 +27,14 @@ export interface Plan {
 }
 
 export const PLANS: Record<PlanId, Plan> = {
-  monthly: { id: "monthly", label: "Mensal", months: 1, chargeCents: 2600, monthlyCents: 2600 },
+  // R$ 19,90 a month: "ajuda de custo" for the hosted server (owner's decision of 21/12/2026).
+  monthly: { id: "monthly", label: "Mensal", months: 1, chargeCents: 1990, monthlyCents: 1990 },
   yearly: { id: "yearly", label: "Anual", months: 12, chargeCents: 23880, monthlyCents: 1990 },
 };
 
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
 
 export const isPlanId = (value: unknown): value is PlanId => value === "monthly" || value === "yearly";
-
-/** What a year of the monthly plan costs. */
-export const monthlyYearCents = () => PLANS.monthly.chargeCents * 12;
-
-/** Money saved in a year by paying yearly: 312,00 - 238,80 = 73,20. */
-export const yearlySavingsCents = () => monthlyYearCents() - PLANS.yearly.chargeCents;
-
-/** Share saved by paying yearly, rounded to a whole percent (23). */
-export const yearlySavingsPercent = () => Math.round((yearlySavingsCents() / monthlyYearCents()) * 100);
 
 /** The plan of a charge, from its amount in cents (webhooks that arrive before the plan was stored). */
 export const planOfCharge = (cents: number): PlanId | null => PLAN_IDS.find((id) => PLANS[id].chargeCents === cents) ?? null;

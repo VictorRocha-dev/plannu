@@ -28,3 +28,16 @@ export async function savePreferences({ transactionsOrder, dailyBalance }: Prefe
     json: { transactionsOrder: transactionsOrder.toUpperCase() as PreferencesPayload["transactionsOrder"], dailyBalance } satisfies Partial<Schemas["PreferencesRequest"]>,
   });
 }
+
+/** Where the workspace stands with the first-use guide (OnboardingResponse in preferences/internal/dto). */
+export type OnboardingStatus = "pending" | "dismissed" | "done";
+
+const toOnboarding = (p: Schemas["OnboardingResponse"]): OnboardingStatus => p.status.toLowerCase() as OnboardingStatus;
+
+export async function readOnboarding(): Promise<OnboardingStatus> {
+  return toOnboarding(await apiFetch<Schemas["OnboardingResponse"]>("/preferences/onboarding"));
+}
+
+export async function saveOnboarding(status: OnboardingStatus): Promise<void> {
+  await apiFetch("/preferences/onboarding", { method: "PUT", json: { status: status.toUpperCase() as Schemas["OnboardingRequest"]["status"] } satisfies Schemas["OnboardingRequest"] });
+}

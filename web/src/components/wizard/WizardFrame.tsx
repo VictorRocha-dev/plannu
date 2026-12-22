@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type CSSProperties, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import type { YelScene } from "@/components/brand/YelActor";
+import type { YelSceneVariant } from "@/components/brand/YelScene";
 import { pageClasses, panelClasses } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
@@ -10,6 +11,8 @@ type Props = {
   /** What the wizard makes, in small above the question. */
   name: string;
   scene: YelScene;
+  /** A lively loop of the shared Yel scene in place of `scene` (the last screen of a flow). */
+  loop?: YelSceneVariant;
   line: string;
   /** Where the person is in the sequence. Null while editing, which has none. */
   progress: { number: number; total: number } | null;
@@ -27,11 +30,15 @@ type Props = {
   onSubmit: () => void;
   /** Ghost button at the start of the footer. */
   back: { label: string; onClick: () => void } | null;
+  /** Ghost button beside the main one: goes on without answering this step. */
+  skip?: { label: string; onClick: () => void } | null;
+  /** Small button in the header that leaves the whole sequence. */
+  leave?: { label: string; onClick: () => void } | null;
   children: ReactNode;
 };
 
 /** The frame of every step by step with Yel: him on one side, one question at a time on the other. */
-export function WizardFrame({ name, scene, line, progress, screen, direction, focusFirst, title, done, error, pending, valid, submitLabel, onSubmit, back, children }: Props) {
+export function WizardFrame({ name, scene, loop, line, progress, screen, direction, focusFirst, title, done, error, pending, valid, submitLabel, onSubmit, back, skip, leave, children }: Props) {
   const panelRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lineId = useId();
@@ -58,17 +65,24 @@ export function WizardFrame({ name, scene, line, progress, screen, direction, fo
   return (
     <div className={pageClasses}>
       <section ref={panelRef} className={cx(panelClasses, "grid scroll-mt-5 overflow-clip p-0! lg:scroll-mt-7 lg:grid-cols-[minmax(320px,2fr)_3fr]")}>
-        <Stage scene={scene} line={line} lineId={lineId} celebrating={done} />
+        <Stage scene={scene} line={line} lineId={lineId} celebrating={done} loop={loop} />
         <form noValidate onSubmit={submit} className="flex min-w-0 flex-col px-5 pt-5 sm:px-8 sm:pb-8 lg:min-h-[624px] lg:px-12 lg:pt-9 lg:pb-9">
           <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
             <header>
               <div className="flex items-center justify-between gap-4 text-[14px] leading-5 text-ink-muted">
                 <h1 className="font-medium">{name}</h1>
-                {progress && !done ? (
-                  <p className="num whitespace-nowrap">
-                    Passo {progress.number} de {progress.total}
-                  </p>
-                ) : null}
+                <div className="flex items-center gap-3">
+                  {progress && !done ? (
+                    <p className="num whitespace-nowrap">
+                      Passo {progress.number} de {progress.total}
+                    </p>
+                  ) : null}
+                  {leave && !done ? (
+                    <button type="button" disabled={pending} onClick={leave.onClick} className="-my-2 rounded-lg px-2 py-2 font-medium text-ink-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50">
+                      {leave.label}
+                    </button>
+                  ) : null}
+                </div>
               </div>
               {progress ? (
                 <div aria-hidden="true" className="mt-3 flex gap-1.5">
@@ -101,10 +115,22 @@ export function WizardFrame({ name, scene, line, progress, screen, direction, fo
                   {error}
                 </p>
               ) : null}
+              {/* Phones have no room for three buttons in a row: the skip goes above them. */}
+              {skip ? (
+                <button type="button" disabled={pending} onClick={skip.onClick} className="mx-auto mb-2 flex h-10 items-center rounded-lg px-3 text-[14.5px] font-semibold text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-50 sm:hidden">
+                  {skip.label}
+                </button>
+              ) : null}
               <div className="flex items-center justify-between gap-3">
                 {back ? (
                   <Button size="lg" variant="ghost" className="sm:-ml-6" disabled={pending} onClick={back.onClick}>
                     {back.label}
+                  </Button>
+                ) : null}
+                <div className={cx("flex items-center gap-2 max-sm:flex-1", !back && "max-sm:w-full")}>
+                {skip ? (
+                  <Button size="lg" variant="ghost" className="max-sm:hidden" disabled={pending} onClick={skip.onClick}>
+                    {skip.label}
                   </Button>
                 ) : null}
                 {/* The second click of a double click would answer the next step. */}
@@ -112,7 +138,7 @@ export function WizardFrame({ name, scene, line, progress, screen, direction, fo
                   type="submit"
                   variant="primary"
                   size="lg"
-                  className="max-sm:flex-1 sm:min-w-44"
+                  className="max-sm:min-w-0 max-sm:flex-1 sm:min-w-44"
                   loading={pending}
                   disabled={!valid}
                   onClick={(e) => {
@@ -121,6 +147,7 @@ export function WizardFrame({ name, scene, line, progress, screen, direction, fo
                 >
                   {submitLabel}
                 </Button>
+                </div>
               </div>
             </footer>
           </div>
