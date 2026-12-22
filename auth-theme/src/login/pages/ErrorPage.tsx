@@ -17,7 +17,7 @@ export default function ErrorPage(props: Props) {
   return (
     <Template kcContext={kcContext} i18n={i18n} doUseDefaultCss={doUseDefaultCss} displayMessage={false} headerNode={msg("errorTitle")}>
       <div id="kc-error-message">
-        <p className="text-[14.5px] leading-relaxed text-ink-muted" dangerouslySetInnerHTML={{ __html: kcSanitize(localizeServerMessage(message.summary, i18n)) }} />
+        <p className="text-center text-[15px] leading-relaxed text-ink-muted" dangerouslySetInnerHTML={{ __html: kcSanitize(localizeServerMessage(message.summary, i18n)) }} />
         {skipLink ? null : (
           <a id="backToApplication" href={loginUrl} className={buttonClasses("primary", "lg", "mt-7 w-full")}>
             {msg("plannuBackToLogin")}

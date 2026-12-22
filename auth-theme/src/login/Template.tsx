@@ -5,12 +5,16 @@ import { kcSanitize } from "keycloakify/lib/kcSanitize";
 import { MoonIcon, SunIcon } from "@/components/icons";
 import { brand } from "@/config/brand";
 import { writeThemeCookie } from "@/lib/theme-cookie";
-import { Logo, Mascot } from "./Brand";
+import { cx } from "@/lib/cx";
+import { Scene } from "./scene/Scene";
+import { PeekYel } from "./scene/PeekYel";
+import { ResultYel, type ResultTone } from "./scene/ResultYel";
+import { Wordmark } from "./Wordmark";
 import { localizeServerMessage } from "./serverMessages";
 import type { KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
 
-// Full-screen frame of web/src/app/login/AuthFrame.tsx (brand panel on wide screens, centered card), as the one Template of every page.
+// One centered card over the animated scene, as the one Template of every page. Yel peeks over the card on forms and plays on result pages.
 
 type PlannuTemplateProps = TemplateProps<KcContext, I18n> & { subtitle?: ReactNode };
 
@@ -38,35 +42,30 @@ export default function Template(props: PlannuTemplateProps) {
   const showAttempted = auth !== undefined && auth.showUsername && !auth.showResetCredentials;
   const visibleMessage = displayMessage && message !== undefined && (message.type !== "warning" || !isAppInitiatedAction) ? message : null;
 
+  const tone = resultTone(kcContext.pageId, message?.type);
+
   return (
-    <div className="flex min-h-dvh gap-4 bg-page text-ink lg:p-4">
-      <aside className="relative hidden w-[44%] max-w-[620px] shrink-0 flex-col justify-between overflow-hidden rounded-3xl bg-nav p-12 text-nav-text lg:flex">
-        <Logo height={64} className="self-start" />
-        <div className="relative z-10 max-w-md">
-          <p className="text-[14px] font-medium text-nav-muted">Finanças pessoais</p>
-          <h1 className="mt-3 text-[40px] leading-[1.12] font-semibold tracking-tight">Cada real da sua vida, no lugar certo.</h1>
-          <p className="mt-5 text-[16px] leading-relaxed text-nav-muted">{brand.description}</p>
-        </div>
-        <Mascot height={190} className="absolute right-10 bottom-10" />
-        <p className="relative z-10 text-xs text-nav-muted">{brand.maker}</p>
-      </aside>
-      <main className="relative flex flex-1 items-center justify-center px-5 py-10">
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
-          title={dark ? "Usar tema claro" : "Usar tema escuro"}
-          className="absolute top-4 right-4 grid size-10 place-items-center rounded-lg text-ink-muted outline-none transition-colors hover:bg-surface-muted hover:text-ink focus-visible:ring-4 focus-visible:ring-focus/25 lg:top-2 lg:right-2"
-        >
-          {dark ? <SunIcon aria-hidden="true" className="size-[22px]" /> : <MoonIcon aria-hidden="true" className="size-[22px]" />}
-        </button>
-        <div className="w-full max-w-[400px]">
-          <div className="mb-8 flex items-center gap-2.5 rounded-lg bg-nav px-4 py-3 text-nav-text lg:hidden">
-            <Logo height={50} />
-          </div>
-          <div className="rounded-3xl border border-line bg-surface p-7 sm:p-8">
+    <div className="relative isolate min-h-dvh text-ink">
+      <Scene />
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={dark ? "Usar tema claro" : "Usar tema escuro"}
+        title={dark ? "Usar tema claro" : "Usar tema escuro"}
+        className="fixed top-4 right-4 z-20 grid size-11 place-items-center rounded-xl border border-line bg-surface text-ink-muted outline-none transition-colors hover:bg-surface-muted hover:text-ink focus-visible:ring-4 focus-visible:ring-focus/25"
+      >
+        {dark ? <SunIcon aria-hidden="true" className="size-[22px]" /> : <MoonIcon aria-hidden="true" className="size-[22px]" />}
+      </button>
+      <main className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-20 sm:py-24">
+        <div className={cx("relative w-full max-w-[480px]", tone ? undefined : "mt-[88px]")}>
+          {tone ? null : <PeekYel />}
+          <div className="scn-card relative z-[1] rounded-3xl border border-line bg-surface p-7 shadow-popover sm:p-10">
+            <div className="flex justify-center">
+              <Wordmark height={30} />
+            </div>
+            {tone ? <div className="mt-5"><ResultYel tone={tone} /></div> : null}
             {showAttempted ? (
-              <p className="mb-3 flex items-center justify-between gap-3 text-[14px] text-ink-muted">
+              <p className="mt-6 flex items-center justify-between gap-3 text-[14px] text-ink-muted">
                 <span id="kc-attempted-username" className="break-all">
                   {auth.attemptedUsername}
                 </span>
@@ -76,11 +75,11 @@ export default function Template(props: PlannuTemplateProps) {
               </p>
             ) : null}
             {headerNode ? (
-              <h2 id="kc-page-title" className="text-[24px] font-semibold tracking-tight text-ink">
+              <h1 id="kc-page-title" className="mt-7 text-center text-[26px] leading-tight font-semibold tracking-tight text-ink">
                 {headerNode}
-              </h2>
+              </h1>
             ) : null}
-            {subtitle ? <p className="mt-1.5 text-[14.5px] text-ink-muted">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-2 text-center text-[15px] leading-relaxed text-balance text-ink-muted">{subtitle}</p> : null}
             {visibleMessage ? (
               <p
                 role={visibleMessage.type === "error" ? "alert" : "status"}
@@ -92,7 +91,7 @@ export default function Template(props: PlannuTemplateProps) {
                 dangerouslySetInnerHTML={{ __html: kcSanitize(localizeServerMessage(visibleMessage.summary, i18n)) }}
               />
             ) : null}
-            <div className={headerNode ? "mt-6" : undefined}>{children}</div>
+            <div className={tone && !headerNode ? "mt-4" : "mt-6"}>{children}</div>
             {socialProvidersNode}
             {displayInfo ? <div id="kc-info" className="mt-6 text-center text-[14px] text-ink-muted">{infoNode}</div> : null}
           </div>
@@ -102,3 +101,19 @@ export default function Template(props: PlannuTemplateProps) {
   );
 }
 
+/** Pages that report an outcome get the lively Yel; the forms get the one that peeks over the card. */
+function resultTone(pageId: KcContext["pageId"], messageType: string | undefined): ResultTone | null {
+  switch (pageId) {
+    case "view-email.ftl":
+    case "login-verify-email.ftl":
+    case "login-idp-link-email.ftl":
+      return "waiting";
+    case "error.ftl":
+    case "login-page-expired.ftl":
+      return "problem";
+    case "info.ftl":
+      return messageType === "error" || messageType === "warning" ? "problem" : "success";
+    default:
+      return null;
+  }
+}

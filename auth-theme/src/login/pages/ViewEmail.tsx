@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { MailIcon } from "@/components/icons";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import type { KcContext } from "../KcContext";
 import type { I18n } from "../i18n";
@@ -24,17 +23,14 @@ export default function ViewEmail(props: Props) {
       documentTitle={`${msgStr("plannuCheckEmailTitle")} · Plannu`}
     >
       <div role="status" className="flex flex-col items-center text-center">
-        <span aria-hidden="true" className="grid size-12 place-items-center rounded-full bg-accent-soft text-accent-text">
-          <MailIcon variant="bold" className="size-6" />
-        </span>
-        <h2 className="mt-5 text-[24px] font-semibold tracking-tight text-ink">{msg("plannuCheckEmailTitle")}</h2>
-        <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted">
+        <h1 className="text-[26px] leading-tight font-semibold tracking-tight text-ink">{msg("plannuCheckEmailTitle")}</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-ink-muted">
           {msgStr("plannuCheckEmailBody", "%EMAIL%")
             .split("%EMAIL%")
             .flatMap((part, index, parts) => [
               part,
               index < parts.length - 1 ? (
-                <strong key={index} className="font-semibold break-all text-ink">
+                <strong key={index} className="font-semibold break-words text-ink">
                   {auth?.attemptedUsername}
                 </strong>
               ) : null,

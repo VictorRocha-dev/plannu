@@ -4,7 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f06424" />
     <title>Plannu</title>
+    <link rel="icon" href="/favicon/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon/favicon-16.png" type="image/png" sizes="16x16" />
+    <link rel="icon" href="/favicon/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="icon" href="/favicon/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/favicon/apple-touch-icon.png" />
+    <link rel="manifest" href="/favicon/site.webmanifest" />
+    <!-- Theme before the first paint (the shared plannu_theme cookie, light by default), so the page never flashes the wrong one. -->
+    <script>
+      try {
+        var match = document.cookie.match(/(?:^|;\s*)plannu_theme=(dark|light)/);
+        if (match && match[1] === "dark") document.documentElement.classList.add("dark");
+      } catch (error) {}
+    </script>
+    <style>
+      html { background: #f6f7fa; color-scheme: light; }
+      html.dark { background: #0c1225; color-scheme: dark; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

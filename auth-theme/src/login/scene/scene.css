@@ -1,0 +1,215 @@
+/*
+ * Background of every login page: chart paper, with bars, lines and coins from the brand drifting slowly in three depths.
+ * Only transform and opacity move (compositor only), the pointer sets two variables, and nothing runs while the tab is hidden
+ * (data-paused) or when the person asks for less motion.
+ */
+.scene {
+  --scene-base: var(--yv-surface-muted);
+  --scene-glow: #ffffff;
+  --scene-ink: 16 30 76;
+  --scene-support: 92 116 214;
+  --scene-orange: 240 100 36;
+  --scene-grid: 16 30 76;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 38%, var(--scene-glow) 0%, var(--scene-base) 62%);
+  contain: strict;
+}
+
+:where(.dark) .scene {
+  --scene-base: #0c1225;
+  --scene-glow: #17214a;
+  --scene-ink: 174 189 243;
+  --scene-support: 142 164 240;
+  --scene-orange: 244 116 59;
+  --scene-grid: 174 189 243;
+}
+
+/* Chart paper: horizontal rules that fade out toward the edges. */
+.scn-grid {
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(to bottom, rgb(var(--scene-grid) / 0.07) 0 1px, transparent 1px 72px);
+  -webkit-mask-image: radial-gradient(70% 65% at 50% 45%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(70% 65% at 50% 45%, #000 20%, transparent 100%);
+}
+
+.scn-layer {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  transform: translate3d(calc(var(--px, 0) * var(--reach) * 1px), calc(var(--py, 0) * var(--reach) * 1px), 0);
+}
+
+.far {
+  --reach: 8;
+  opacity: 0.55;
+}
+.mid {
+  --reach: 18;
+  opacity: 0.8;
+}
+.near {
+  --reach: 34;
+}
+
+.item {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: auto;
+  overflow: visible;
+  animation: drift var(--dur) ease-in-out var(--delay) infinite alternate;
+  will-change: transform;
+}
+
+.item .stroke {
+  fill: none;
+  stroke: rgb(var(--scene-ink) / 0.2);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.item .bar {
+  fill: rgb(var(--scene-ink) / 0.1);
+}
+.item .bar.hot {
+  fill: rgb(var(--scene-orange) / 0.55);
+}
+.item .coin {
+  fill: rgb(var(--scene-orange) / 0.5);
+}
+.item .coin.quiet {
+  fill: rgb(var(--scene-support) / 0.2);
+}
+.item .coin-ring {
+  fill: none;
+  stroke: rgb(var(--scene-ink) / 0.35);
+  stroke-width: 2;
+}
+.item .dot {
+  fill: rgb(var(--scene-ink) / 0.3);
+}
+
+/* The big trend line along the bottom draws itself once when the page opens, then rests. */
+.trend {
+  position: absolute;
+  left: -6%;
+  bottom: 4%;
+  width: 112%;
+  height: 34%;
+  overflow: visible;
+  animation: reveal 3.2s cubic-bezier(0.3, 0, 0.2, 1) 0.2s backwards;
+}
+.trend .line {
+  fill: none;
+  stroke: rgb(var(--scene-support) / 0.4);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.trend .area {
+  fill: url(#trend-fade);
+}
+.trend .stop-top {
+  stop-color: rgb(var(--scene-support));
+  stop-opacity: 0.16;
+}
+.trend .stop-bottom {
+  stop-color: rgb(var(--scene-support));
+  stop-opacity: 0;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) rotate(var(--r0, 0deg));
+  }
+  to {
+    transform: translate3d(var(--dx, 0px), var(--dy, -18px), 0) rotate(var(--r1, 0deg));
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+
+.scene[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
+/* Small phones: fewer pieces, same scene. */
+@media (max-width: 640px) {
+  .item.wide {
+    display: none;
+  }
+  .scn-grid {
+    background-image: repeating-linear-gradient(to bottom, rgb(var(--scene-grid) / 0.07) 0 1px, transparent 1px 56px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene {
+    animation: none !important;
+    transition: none !important;
+  }
+  .scn-layer {
+    transform: none;
+    will-change: auto;
+  }
+}
+
+/* Yel of the result pages: stops with the tab too. */
+.scn-result[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+
+/* Peeking Yel: the box clips him, so he rises from behind the card edge. */
+.scn-peek {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  width: 130px;
+  height: 98px;
+  margin-left: -65px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+.scn-peek-body {
+  display: block;
+  animation: peek-rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.35s backwards;
+}
+.scn-eyes {
+  transition: transform 0.5s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.scn-lids {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes peek-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scn-peek-body,
+  .scn-eyes {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+/* The paws are outlined in the card color so they read as holding the edge. */
+.scn-paw {
+  stroke: var(--yv-surface);
+  stroke-width: 2.5;
+}
