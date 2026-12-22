@@ -216,6 +216,8 @@ async function main() {
       env: {
         ...process.env,
         AUTH_DISABLED: "true",
+        // Not the address of whoever runs the suite (.env.local): the specs expect no public repository.
+        NEXT_PUBLIC_SOURCE_URL: "",
         API_URL: apiUrl,
         E2E_TOKEN_URL: started.issuer.tokenUrl,
         NEXT_DIST_DIR: process.env.E2E_DIST_DIR ?? ".e2e/next-api",
