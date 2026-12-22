@@ -58,12 +58,16 @@ const waited = (ms: number) => {
 
 /**
  * The portfolio for a page; null until there is an account or an investment. With `wait` it gives the market a moment;
- * without, the prices already stored are shown and new ones are fetched after the page is sent.
+ * without, the prices already stored are shown and new ones are fetched without holding the page.
  */
 export async function loadPortfolio({ wait }: { wait: boolean }): Promise<Portfolio | null> {
   if (!wait) {
     const portfolio = toPortfolio(await apiFetch<PortfolioPayload>("/investments"));
-    if (portfolio) after(() => apiFetch(`/investments${query({ refresh: true })}`).catch((err: unknown) => console.warn("Market refresh failed", err)));
+    if (portfolio) {
+      // Started here, not inside after(): the session is read from the request headers, which after() cannot reach.
+      const refreshing = apiFetch(`/investments${query({ refresh: true })}`).catch((err: unknown) => console.warn("Market refresh failed", err));
+      after(() => refreshing);
+    }
     return portfolio;
   }
   const running = apiFetch<PortfolioPayload>(`/investments${query({ refresh: true })}`);

@@ -146,7 +146,7 @@ describe("loadPortfolio", () => {
     expect(fixed).toMatchObject({ class: "fixed", product: "cdb", terms: { index: "cdi", rate: 1.1, maturity: "2028-01-10" }, price_state: "none", valued_on: "2026-12-01", day_cents: null });
   });
 
-  it("is null until there is an account or an investment, and refreshes after the page is sent", async () => {
+  it("is null until there is an account or an investment, and asks for new prices without holding the page", async () => {
     mocks.apiFetch.mockResolvedValue({ ...portfolioPayload, accounts: [], holdings: [] });
     expect(await loadPortfolio({ wait: false })).toBeNull();
     expect(mocks.afterTasks).toHaveLength(0);
@@ -154,9 +154,9 @@ describe("loadPortfolio", () => {
     mocks.apiFetch.mockResolvedValue(portfolioPayload);
     await loadPortfolio({ wait: false });
     expect(mocks.afterTasks).toHaveLength(1);
-    mocks.apiFetch.mockClear();
-    await mocks.afterTasks[0]!();
+    // Asked while the request is still there: inside after() the session cannot be read.
     expect(mocks.apiFetch).toHaveBeenCalledWith("/investments?refresh=true");
+    await mocks.afterTasks[0]!();
   });
 
   it("never fails the page because the refresh failed", async () => {
