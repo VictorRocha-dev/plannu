@@ -40,7 +40,7 @@ class McpAccessTests extends McpTestBase {
 
 		assertThat(response.statusCode()).isEqualTo(401);
 		assertThat(response.headers().firstValue("WWW-Authenticate").orElseThrow())
-			.isEqualTo("Bearer resource_metadata=\"" + baseUrl() + "/.well-known/oauth-protected-resource/mcp\", scope=\"mcp:tools\"");
+			.isEqualTo("Bearer resource_metadata=\"" + baseUrl() + "/.well-known/oauth-protected-resource/mcp\", scope=\"openid profile email mcp:tools\"");
 	}
 
 	@Test
@@ -97,7 +97,7 @@ class McpAccessTests extends McpTestBase {
 
 		assertThat(response.statusCode()).isEqualTo(403);
 		assertThat(response.headers().firstValue("WWW-Authenticate").orElseThrow()).startsWith("Bearer error=\"insufficient_scope\"")
-			.contains("scope=\"mcp:tools\"");
+			.contains("scope=\"openid profile email mcp:tools\"");
 	}
 
 	@Test
@@ -118,7 +118,8 @@ class McpAccessTests extends McpTestBase {
 		JsonNode metadata = json.readTree(response.body());
 		assertThat(metadata.path("resource").asText()).isEqualTo(baseUrl() + "/mcp");
 		assertThat(metadata.path("authorization_servers").get(0).asText()).isEqualTo(ISSUER);
-		assertThat(metadata.path("scopes_supported").get(0).asText()).isEqualTo("mcp:tools");
+		// Only what the client of the assistants has: Claude asks for all of these, and one it lacks fails the whole login.
+		assertThat(metadata.path("scopes_supported").valueStream().map(JsonNode::asText)).containsExactly("openid", "profile", "email", "mcp:tools");
 		assertThat(metadata.path("bearer_methods_supported").get(0).asText()).isEqualTo("header");
 		assertThat(metadata.path("tls_client_certificate_bound_access_tokens").asBoolean(true)).isFalse();
 	}

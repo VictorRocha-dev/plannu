@@ -82,6 +82,8 @@ plannu:
     # Scope a token must carry to open /mcp. Empty (default): none asked, the audience is checked anyway. Set it (for example
     # mcp:tools) only after creating a client scope with that name in the realm; see docs/mcp.md.
     scope: ${PLANNU_MCP_SCOPE:}
+    # Scopes a client is told to ask for. Only what the client plannu-mcp has: one it lacks makes Keycloak refuse the login.
+    request-scopes: ${PLANNU_MCP_REQUEST_SCOPES:openid,profile,email}
     # Public URL of the endpoint, the "resource" of the OAuth metadata. Empty derives it from the request.
     resource-url: ${PLANNU_MCP_RESOURCE_URL:}
 

@@ -24,11 +24,6 @@ No campo de endereço, coloque a URL do servidor MCP. No Plannu Cloud, ela apare
 </Step>
 <Step>
 
-Em **Configurações avançadas**, preencha o **OAuth Client ID** com `plannu-mcp` e deixe o secret vazio.
-
-</Step>
-<Step>
-
 Conecte. O Claude abre o login do Plannu e depois uma tela de consentimento que diz, em português, o que o assistente poderá ler e alterar. Autorize e volte.
 
 </Step>
@@ -37,10 +32,12 @@ Conecte. O Claude abre o login do Plannu e depois uma tela de consentimento que 
 No Claude Code:
 
 ```bash
-claude mcp add --transport http plannu https://<sua-api>/mcp --client-id plannu-mcp
+claude mcp add --transport http plannu https://<sua-api>/mcp
 ```
 
 Depois, rode `/mcp` para autenticar.
+
+Numa instalação própria sem o proxy de login de `infra/production`, o assistente não consegue se registrar sozinho. Nesse caso, informe o **OAuth Client ID** `plannu-mcp` nas configurações avançadas do conector e deixe o secret vazio. No Claude Code, acrescente `--client-id plannu-mcp` ao comando.
 
 Para começar, peça: "Use o plannu_overview e me diga o que falta configurar".
 

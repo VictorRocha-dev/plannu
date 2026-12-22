@@ -59,6 +59,7 @@ services:
     volumes:
       - ./login-proxy/nginx.conf:/etc/nginx/nginx.conf:ro
       - ../proxy/login-limit.js:/etc/nginx/njs/login-limit.js:ro
+      - ../proxy/assistant-registration.conf:/etc/nginx/assistant-registration.conf:ro
     networks: [edge, auth]
     read_only: true
     tmpfs: ["/tmp:uid=101,gid=101"]

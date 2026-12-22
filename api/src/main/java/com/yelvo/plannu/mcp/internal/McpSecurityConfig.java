@@ -42,7 +42,7 @@ class McpSecurityConfig {
 	SecurityFilterChain mcpSecurity(HttpSecurity http, McpProperties properties,
 			@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuer,
 			@Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri:}") String jwkSetUri) throws Exception {
-		McpAuthentication authentication = new McpAuthentication(properties.scope(), properties.resourceUrl());
+		McpAuthentication authentication = new McpAuthentication(String.join(" ", properties.scopesToRequest()), properties.resourceUrl());
 		return http
 			.securityMatcher(MCP_PATH, MCP_PATH + "/**", McpAuthentication.METADATA_PATH + "/**")
 			.authorizeHttpRequests(auth -> auth
@@ -56,9 +56,7 @@ class McpSecurityConfig {
 				.accessDeniedHandler(authentication)
 				.protectedResourceMetadata(metadata -> metadata.protectedResourceMetadataCustomizer(builder -> {
 					builder.authorizationServer(issuer).resourceName("Plannu").tlsClientCertificateBoundAccessTokens(false);
-					if (!properties.scope().isBlank()) {
-						builder.scope(properties.scope().trim());
-					}
+					properties.scopesToRequest().forEach(builder::scope);
 					if (!properties.resourceUrl().isBlank()) {
 						builder.resource(properties.resourceUrl().trim());
 					}

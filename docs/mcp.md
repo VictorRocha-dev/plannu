@@ -23,13 +23,22 @@ O token é validado como no REST (assinatura e emissor), mas com **audiência pr
 
 1. Em Claude, abra **Configurações > Conectores > Adicionar conector personalizado**.
 2. URL do servidor: `https://<api>/mcp`.
-3. Em **Configurações avançadas**, preencha **OAuth Client ID** com `plannu-mcp` e deixe o secret vazio. Esse cliente é público, usa PKCE S256 e já vem no realm (`infra/keycloak/realm-plannu.json`) com os redirects `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback` e `http://localhost/callback` / `http://127.0.0.1/callback` (Claude Code, qualquer porta).
+3. Não preencha mais nada: o assistente se registra sozinho e recebe o cliente `plannu-mcp` (veja abaixo). Sem o proxy de login (desenvolvimento local), preencha **OAuth Client ID** com `plannu-mcp` e deixe o secret vazio. Esse cliente é público, usa PKCE S256 e já vem no realm (`infra/keycloak/realm-plannu.json`) com os redirects `https://claude.ai/api/mcp/auth_callback`, `https://claude.com/api/mcp/auth_callback` e `http://localhost/callback` / `http://127.0.0.1/callback` (Claude Code, qualquer porta).
 4. Clique em conectar: o Claude abre o login do Plannu (Google ou e-mail) e, em seguida, a **tela de consentimento** do Keycloak, que diz em português o que o assistente poderá ler e alterar. A pessoa autoriza e volta.
-5. No Claude Code: `claude mcp add --transport http plannu https://<api>/mcp --client-id plannu-mcp` e depois `/mcp` para autenticar.
+5. No Claude Code: `claude mcp add --transport http plannu https://<api>/mcp` e depois `/mcp` para autenticar.
 
 Para começar, peça: "Use o plannu_overview e me diga o que falta configurar". Essa ferramenta devolve a data de hoje, o workspace e um resumo de cada área (contas com saldo, cartões com fatura e limite, mês, orçamento, reserva, investimentos, agenda e a situação do guia de primeiro uso).
 
-### Por que um cliente pré-registrado e não registro dinâmico
+### Como o assistente se registra sozinho
+
+O Claude tenta o registro dinâmico (DCR, RFC 7591) quando ninguém informa um Client ID. Quem responde é o proxy de login (`infra/proxy/assistant-registration.conf`), sempre com o mesmo cliente `plannu-mcp`. O pedido não chega ao Keycloak. Assim:
+
+- ninguém de fora cria clientes no Keycloak, e cada conexão não deixa um cliente novo para trás (o Claude registra um por conexão);
+- continuam valendo a tela de consentimento, o PKCE, a audiência própria e a lista fechada de endereços de retorno. Um assistente com outro endereço de retorno é barrado pelo Keycloak no login: para aceitá-lo, acrescente o endereço ao cliente no realm e à resposta do proxy.
+
+A API anuncia os escopos que o assistente deve pedir (`PLANNU_MCP_REQUEST_SCOPES`, por padrão `openid,profile,email`), no `401` e nos metadados. Sem isso, o Claude pede todos os escopos que o Keycloak anuncia, e o login falha com `invalid_scope`, porque o `plannu-mcp` não tem todos.
+
+### Por que um cliente pré-registrado e não registro dinâmico no Keycloak
 
 A especificação MCP (2025-11-25) aceita três jeitos de o cliente se identificar: cliente pré-registrado, Client ID Metadata Document (CIMD) e Dynamic Client Registration (DCR). No Keycloak 26.8, CIMD é recurso experimental (`--features=cimd`, exige perfil de cliente com executor e política de domínios confiáveis) e a audiência por `resource` (RFC 8707) também é experimental (`--features=resource-indicators`). Sem isso, o Keycloak ignora o parâmetro `resource`, e por isso o `plannu-mcp` tem um mapper fixo de audiência `plannu-mcp`. Pré-registrado é o jeito estável hoje e não pede nenhuma flag.
 

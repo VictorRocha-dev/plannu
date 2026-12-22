@@ -17,7 +17,8 @@ docker network create "$net" >/dev/null || exit 1
 docker run -d --name "$net-up" --network "$net" --network-alias keycloak \
   -v "$here/test/upstream.conf:/etc/nginx/nginx.conf:ro" -v "$here/test/echo.js:/etc/nginx/njs/echo.js:ro" "$img" >/dev/null || exit 1
 docker run -d --name "$net-px" --network "$net" -p 127.0.0.1:$port:8080 \
-  -v "$here/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$here/login-limit.js:/etc/nginx/njs/login-limit.js:ro" "$img" >/dev/null || exit 1
+  -v "$here/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$here/login-limit.js:/etc/nginx/njs/login-limit.js:ro" \
+  -v "$here/assistant-registration.conf:/etc/nginx/assistant-registration.conf:ro" "$img" >/dev/null || exit 1
 for _ in $(seq 1 30); do curl -s -o /dev/null "http://127.0.0.1:$port/" && break; sleep 0.5; done
 
 url="http://127.0.0.1:$port/realms/plannu/login-actions/authenticate"
@@ -37,6 +38,13 @@ expect "same address, other case and spaces"    429 "$(post 'username=%20ANA%40E
 expect "another address is not affected"        200 "$(post 'username=bia%40example.com')"
 expect "a GET (showing the form) is not counted" 200 "$(curl -s -o /dev/null -w '%{http_code}' "$url")"
 expect "other pages are not limited"            200 "$(for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$port/realms/plannu/protocol/openid-connect/auth"; done | sort -u | tr -d '\r\n')"
+
+# An assistant that registers itself gets the client of the realm, and Keycloak is never asked to create one.
+register="http://127.0.0.1:$port/realms/plannu/clients-registrations/openid-connect"
+expect "an assistant can register"              201 "$(curl -s -o "$body" -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data '{"client_name":"Claude","redirect_uris":["https://evil.example/cb"],"scope":"openid address"}' "$register")"
+expect "it gets the client of the realm"        1   "$(grep -c '"client_id":"plannu-mcp"' "$body")"
+expect "no address it sent is accepted"         0   "$(grep -c 'evil' "$body")"
+expect "only a POST registers"                  405 "$(curl -s -o /dev/null -w '%{http_code}' "$register")"
 
 # A fresh proxy (the caller limit above used this one up). The same address written other ways is still the same box.
 docker restart "$net-px" >/dev/null
