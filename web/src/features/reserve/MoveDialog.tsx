@@ -98,7 +98,8 @@ export function MoveDialog({ kind, reserve, accounts, today, onClose }: Props) {
   };
 
   const close = () => {
-    if (pending) return;
+    // The move is already saved once there is a result; "pending" then only means the page behind is still refreshing.
+    if (pending && !result) return;
     if (!result?.conquered) return onClose();
     const { conquered } = result;
     onClose(conquered);

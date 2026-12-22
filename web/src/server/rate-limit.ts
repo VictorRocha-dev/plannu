@@ -15,7 +15,12 @@ export function memoryRateLimiter({ limit, windowMs, maxKeys = 10_000 }: { limit
       if (!current || now - current.start >= windowMs) {
         if (!current && windows.size >= maxKeys) {
           for (const [k, w] of windows) if (now - w.start >= windowMs) windows.delete(k);
-          if (windows.size >= maxKeys) windows.delete(windows.keys().next().value!);
+          if (windows.size >= maxKeys) {
+            // Full: a key already at its limit is never forgotten, or flooding with new keys would reset one's own limit.
+            const spare = [...windows].find(([, w]) => w.count < limit)?.[0];
+            if (spare === undefined) return false;
+            windows.delete(spare);
+          }
         }
         windows.set(key, { start: now, count: 1 });
         return true;
@@ -27,7 +32,7 @@ export function memoryRateLimiter({ limit, windowMs, maxKeys = 10_000 }: { limit
   };
 }
 
-export type LimitKind = "login" | "upload" | "import" | "market";
+export type LimitKind = "login" | "upload" | "import" | "market" | "demo";
 
 const MINUTE = 60_000;
 const g = globalThis as unknown as { plannuLimits?: Record<LimitKind, RateLimiter> };
@@ -36,6 +41,8 @@ const limiters = (g.plannuLimits ??= {
   upload: memoryRateLimiter({ limit: 60, windowMs: 10 * MINUTE }),
   import: memoryRateLimiter({ limit: 30, windowMs: 10 * MINUTE }),
   market: memoryRateLimiter({ limit: 240, windowMs: MINUTE }),
+  // Each /demo mints a token at Keycloak: a visitor needs one a visit.
+  demo: memoryRateLimiter({ limit: 20, windowMs: 10 * MINUTE }),
 });
 
 /** Takes one use for each key (a user id, an e-mail, an address); false when any of them is over its limit. */

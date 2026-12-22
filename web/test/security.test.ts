@@ -1,3 +1,4 @@
+import { safeCallbackUrl } from "../src/server/auth-mode";
 import { describe, expect, it, vi } from "vitest";
 import { CONTROL_MIGRATIONS } from "@/server/control/schema";
 import { memoryRateLimiter } from "@/server/rate-limit";
@@ -53,6 +54,14 @@ describe("rate limit", () => {
     expect(limiter.take("c", 2000)).toBe(true);
     expect(limiter.take("a", 2000)).toBe(true);
   });
+
+  it("never forgets a key at its limit to make room for new ones", () => {
+    const limiter = memoryRateLimiter({ limit: 2, windowMs: 1000, maxKeys: 2 });
+    limiter.take("me", 0);
+    limiter.take("me", 0);
+    for (let i = 0; i < 50; i++) limiter.take(`flood-${i}`, 1);
+    expect(limiter.take("me", 2)).toBe(false);
+  });
 });
 
 describe("content security policy", () => {
@@ -62,5 +71,15 @@ describe("content security policy", () => {
     expect(policy).not.toContain("unsafe-eval");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(contentSecurityPolicy("abc", true)).toContain("'unsafe-eval'");
+  });
+});
+
+describe("the address to go to after signing in", () => {
+  it("stays on this site", () => {
+    for (const path of ["/", "/contas", "/lancamentos?mes=2026-12#fim"]) expect(safeCallbackUrl(path)).toBe(path);
+  });
+
+  it("refuses what a browser would read as another site", () => {
+    for (const evil of ["//evil.com", "/\\evil.com", "/\t/evil.com", "/\n/evil.com", "\\\\evil.com", "https://evil.com", "javascript:alert(1)", "", undefined, null]) expect(safeCallbackUrl(evil)).toBe("/");
   });
 });
