@@ -40,7 +40,7 @@ describe("links of the landing page", () => {
 });
 
 describe("the footer", () => {
-  const entity: LegalEntity = { razaoSocial: "Empresa Exemplo LTDA", cnpj: "{{CNPJ}}", emailContato: "oi@exemplo.dev", emailEncarregado: "{{EMAIL_ENCARREGADO}}", endereco: "{{ENDERECO}}" };
+  const entity: LegalEntity = { razaoSocial: "Empresa Exemplo LTDA", cnpj: "{{CNPJ}}", emailContato: "oi@exemplo.dev", emailEncarregado: "{{EMAIL_ENCARREGADO}}", endereco: "{{ENDERECO}}", telefone: "{{TELEFONE}}" };
 
   it("hides every value that is still a placeholder", () => {
     expect(footerFacts(entity).map((f) => f.label)).toEqual(["Razão social", "Contato"]);
@@ -48,7 +48,8 @@ describe("the footer", () => {
   });
 
   it("shows nothing when nothing is set, and everything when all is", () => {
-    expect(footerFacts({ razaoSocial: "{{RAZAO_SOCIAL}}", cnpj: "{{CNPJ}}", emailContato: "{{EMAIL_CONTATO}}", emailEncarregado: "{{X}}", endereco: "{{ENDERECO}}" })).toEqual([]);
+    expect(footerFacts({ razaoSocial: "{{RAZAO_SOCIAL}}", cnpj: "{{CNPJ}}", emailContato: "{{EMAIL_CONTATO}}", emailEncarregado: "{{X}}", endereco: "{{ENDERECO}}", telefone: "{{TELEFONE}}" })).toEqual([]);
+    expect(footerFacts({ ...entity, telefone: "+55 11 90000-0000" }).at(-1)).toEqual({ label: "Telefone", value: "+55 11 90000-0000", href: "tel:+5511900000000" });
     expect(footerFacts({ ...entity, cnpj: "00.000.000/0001-00", endereco: "Rua A, 1" })).toHaveLength(4);
     expect(isPlaceholder("{{CNPJ}}")).toBe(true);
     expect(isPlaceholder("00.000.000/0001-00")).toBe(false);

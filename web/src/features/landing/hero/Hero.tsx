@@ -9,7 +9,7 @@ import "./hero.css";
  * The first screen: the headline, one sentence and two buttons near the middle of the window, with pieces of the real app floating
  * at both sides. Below 1280 px there is no room at the sides: two of the pieces sit below the buttons instead.
  */
-export function Hero() {
+export function Hero({ demo }: { demo: string | null }) {
   return (
     <section aria-labelledby="hero-title" className="hero relative overflow-x-clip">
       <FloatField className="pointer-events-none absolute inset-0 max-xl:hidden">
@@ -36,7 +36,7 @@ export function Hero() {
           {HERO.title}
         </h1>
         <p className="mx-auto mt-5 max-w-[35rem] text-[17px] leading-[1.55] text-balance text-ink-muted sm:text-[18px]">{HERO.lead}</p>
-        <Actions className="mt-7 sm:mt-8" />
+        <Actions demo={demo} className="mt-7 sm:mt-8" />
       </div>
 
       <div aria-hidden="true" className="hero-fan relative h-[300px] w-full xl:hidden">

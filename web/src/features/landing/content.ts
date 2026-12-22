@@ -83,7 +83,6 @@ export const DEMO = {
   lead: "A demo abre uma conta completa, com dados de exemplo. Sem cadastro.",
   soon: "A demo é uma conta completa, com dados de exemplo e sem cadastro. Ela entra no ar em breve.",
   cta: "Abrir demo ao vivo",
-  opening: "Abrindo a demo…",
   pill: "Sem cadastro · dados de exemplo",
   soonPill: "Entra no ar em breve",
   address: "Visão geral · conta de exemplo",

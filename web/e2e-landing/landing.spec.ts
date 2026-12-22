@@ -48,9 +48,19 @@ test("the prices fit in one window, and the switch changes month and year", asyn
   await expect(self.getByRole("button", { name: "Código em breve" })).toHaveAttribute("aria-disabled", "true");
   const [a, b] = await Promise.all([cloud.boundingBox(), self.boundingBox()]);
   expect(Math.abs(a!.height - b!.height)).toBeLessThan(2);
-  // One under the other, and the two together below the header and the title.
-  expect(b!.y).toBeGreaterThan(a!.y + a!.height);
-  expect(b!.y + b!.height - a!.y).toBeLessThan(768 - 72 - 90);
+  // Upright and side by side.
+  expect(b!.x).toBeGreaterThan(a!.x + a!.width);
+  expect(Math.abs(a!.y - b!.y)).toBeLessThan(2);
+  expect(a!.height).toBeGreaterThan(a!.width);
+  // From the title to the last line, all of it below the header in one window, on a small notebook too.
+  for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }]) {
+    await page.setViewportSize(size);
+    const tall = await page.locator("#precos").evaluate((el) => [...el.querySelectorAll("li")].at(-1)!.getBoundingClientRect().bottom - el.querySelector("h2")!.getBoundingClientRect().top);
+    expect(tall).toBeLessThan(size.height - 72);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  const [c, d] = await Promise.all([cloud.boundingBox(), self.boundingBox()]);
+  expect(d!.y).toBeGreaterThan(c!.y + c!.height);
 });
 
 test("/precos leads to the prices of the landing page", async ({ page, request }) => {
@@ -69,6 +79,10 @@ test("the footer hides what is not set", async ({ page }) => {
   await expect(footer.getByRole("link", { name: /Licença AGPL-3.0/ })).toBeVisible();
   await expect(footer.getByText("{{")).toHaveCount(0);
   await expect(footer.getByText("CNPJ")).toHaveCount(0);
+  // Who makes it, small: the name alone.
+  const maker = footer.getByRole("img", { name: "Yelvo" });
+  await expect(maker).toHaveAttribute("src", "/brand/yelvo-wordmark-white.svg");
+  expect((await maker.boundingBox())!.width).toBeLessThan(60);
 });
 
 test("the map: one island at a time, by chip or click, changing by itself until chosen, and a way to stop it", async ({ page }) => {
@@ -114,6 +128,82 @@ test("the month goes by with the scroll and ends on day 31", async ({ page }) =>
   await jump(page, top + height - 900);
   await expect(section.getByText("Os R$ 700 deste mês já estão guardados.")).toBeVisible();
   await expect(section.getByText("Corrida de aplicativo")).toBeVisible();
+});
+
+test.describe("the sound of day 31", () => {
+  /** A browser with an autoplay policy of its own, every note started counted in `window.notes`, and the page already open. */
+  const listen = async (playwright: typeof import("@playwright/test"), baseURL: string, policy: string) => {
+    const browser = await playwright.chromium.launch({ executablePath: test.info().project.use.launchOptions?.executablePath, args: [`--autoplay-policy=${policy}`] });
+    const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } });
+    await context.addCookies([{ name: "plannu_cookies", value: "1", url: baseURL }]);
+    const page = await context.newPage();
+    await page.addInitScript(() => {
+      const counter = window as unknown as { notes: number };
+      counter.notes = 0;
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...when) {
+        if (this.context.state === "running") counter.notes++;
+        return start.apply(this, when);
+      };
+    });
+    await page.goto("/");
+    // `page.evaluate` and the locators count as a gesture of the person and would unlock the sound, so the page is read and moved without them.
+    const devtools = await context.newCDPSession(page);
+    const read = async <T>(expression: string): Promise<T> => (await devtools.send("Runtime.evaluate", { expression, userGesture: false, returnByValue: true })).result.value as T;
+    const track = `document.querySelector("#mes .lp-pin")`;
+    const top = await read<number>(`${track}.getBoundingClientRect().top + scrollY`);
+    const height = await read<number>(`${track}.offsetHeight`);
+    const go = (y: number) => read<void>(`scrollTo({ top: ${y}, behavior: "instant" })`);
+    return {
+      browser,
+      page,
+      sound: page.locator("[data-sound]"),
+      read,
+      notes: () => read<number>("notes"),
+      middle: () => go(top + 500),
+      lastDay: () => go(top + height - 900),
+    };
+  };
+  const BLOCKED = "document-user-activation-required";
+  // Five notes, each with its overtone.
+  const ONCE = 10;
+
+  for (const [name, policy, click] of [["after a click anywhere", BLOCKED, true], ["without a click, where the browser allows it", "no-user-gesture-required", false]] as const) {
+    test(`plays ${name}, and again when the person comes back`, async ({ playwright, baseURL }) => {
+      const { browser, page, sound, notes, middle, lastDay } = await listen(playwright as never, baseURL!, policy);
+      if (click) await page.mouse.click(20, 450);
+      await middle();
+      await page.waitForTimeout(1_000);
+      await lastDay();
+      await expect.poll(notes, { timeout: 15_000 }).toBe(ONCE);
+      await expect(sound).toContainText("Som ligado");
+      await middle();
+      await page.waitForTimeout(2_500);
+      await lastDay();
+      await expect.poll(notes, { timeout: 15_000 }).toBe(ONCE * 2);
+      await browser.close();
+    });
+  }
+
+  test("is silent before any click where the browser blocks it, and the switch says so and turns it on and off", async ({ playwright, baseURL }) => {
+    const { browser, page, sound, read, notes, middle, lastDay } = await listen(playwright as never, baseURL!, BLOCKED);
+    await lastDay();
+    await expect.poll(() => read(`document.querySelectorAll(".lp-confetti").length`), { timeout: 15_000 }).toBe(1);
+    await page.waitForTimeout(1_000);
+    expect(await read(`document.querySelector("[data-sound]").textContent`)).toContain("Som desligado");
+    expect(await notes()).toBe(0);
+    await sound.click();
+    await expect(sound).toContainText("Som ligado");
+    await expect.poll(notes).toBe(ONCE);
+    await sound.click();
+    await expect(sound).toContainText("Som desligado");
+    await middle();
+    await page.waitForTimeout(2_500);
+    await lastDay();
+    await page.waitForTimeout(6_000);
+    expect(await notes()).toBe(ONCE);
+    await browser.close();
+  });
 });
 
 test("there is one Yel, he never leaps, and he never takes a click", async ({ page }) => {

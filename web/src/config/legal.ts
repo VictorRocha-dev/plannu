@@ -6,10 +6,10 @@ export const TERMS_VERSION = "2026-12-23";
 /** Date shown on the documents. */
 export const TERMS_UPDATED_AT = "22 de dezembro de 2026";
 
-export type LegalEntity = { razaoSocial: string; cnpj: string; emailContato: string; emailEncarregado: string; endereco: string };
+export type LegalEntity = { razaoSocial: string; cnpj: string; emailContato: string; emailEncarregado: string; endereco: string; telefone: string };
 
 /**
- * Who answers for the service, from COMPANY_RAZAO_SOCIAL, COMPANY_CNPJ, COMPANY_EMAIL_CONTATO, COMPANY_EMAIL_ENCARREGADO and COMPANY_ENDERECO.
+ * Who answers for the service, from COMPANY_RAZAO_SOCIAL, COMPANY_CNPJ, COMPANY_EMAIL_CONTATO, COMPANY_EMAIL_ENCARREGADO, COMPANY_ENDERECO and COMPANY_TELEFONE.
  * Unset values stay as the {{PLACEHOLDER}} of the draft, so nothing is made up.
  */
 export function legalEntity(): LegalEntity {
@@ -20,13 +20,14 @@ export function legalEntity(): LegalEntity {
     emailContato: env("COMPANY_EMAIL_CONTATO", "EMAIL_CONTATO"),
     emailEncarregado: env("COMPANY_EMAIL_ENCARREGADO", "EMAIL_ENCARREGADO"),
     endereco: env("COMPANY_ENDERECO", "ENDERECO"),
+    telefone: env("COMPANY_TELEFONE", "TELEFONE"),
   };
 }
 
 /** True while a value is still the {{PLACEHOLDER}} of the draft: screens that are not legal text hide it instead of showing it. */
 export const isPlaceholder = (value: string) => /^\{\{.*\}\}$/.test(value);
 
-const hasAddress = (email: string) => Boolean(email.trim()) && !isPlaceholder(email);
+const isSet = (value: string) => Boolean(value.trim()) && !isPlaceholder(value);
 
 /**
  * How the documents say to reach us, as the end of a sentence ("fale conosco ..."): "por e-mail, em x@y.com" when the
@@ -35,11 +36,15 @@ const hasAddress = (email: string) => Boolean(email.trim()) && !isPlaceholder(em
  * BEFORE THE PUBLIC LAUNCH a real contact channel must exist (COMPANY_EMAIL_CONTATO and COMPANY_EMAIL_ENCARREGADO, or a
  * form on the site): the LGPD asks for a way to reach the data protection officer, and the 7-day refund is asked through it.
  */
-export const reach = (email: string): string => (hasAddress(email) ? `por e-mail, em ${email}` : "pelos canais de contato informados no site");
+export const reach = (email: string): string => (isSet(email) ? `por e-mail, em ${email}` : "pelos canais de contato informados no site");
 
-/** "Suporte: a@x. Encarregado de dados: b@x." with the addresses set; one sentence about the site's channels without them. */
-export function contactsLine(entity: Pick<LegalEntity, "emailContato" | "emailEncarregado">): string {
-  const parts = [hasAddress(entity.emailContato) && `Suporte: ${entity.emailContato}.`, hasAddress(entity.emailEncarregado) && `Encarregado de dados: ${entity.emailEncarregado}.`].filter(Boolean);
+/** "Suporte: a@x. Telefone: +55... Encarregado de dados: b@x." with what is set; one sentence about the site's channels without them. */
+export function contactsLine(entity: Pick<LegalEntity, "emailContato" | "emailEncarregado" | "telefone">): string {
+  const parts = [
+    isSet(entity.emailContato) && `Suporte: ${entity.emailContato}.`,
+    isSet(entity.telefone) && `Telefone: ${entity.telefone}.`,
+    isSet(entity.emailEncarregado) && `Encarregado de dados: ${entity.emailEncarregado}.`,
+  ].filter(Boolean);
   return parts.length ? parts.join(" ") : "Suporte e encarregado de dados: pelos canais de contato informados no site.";
 }
 

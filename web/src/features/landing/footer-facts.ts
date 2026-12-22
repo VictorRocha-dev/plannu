@@ -9,6 +9,7 @@ export function footerFacts(entity: LegalEntity): FooterFact[] {
     { label: "CNPJ", value: entity.cnpj },
     { label: "Endereço", value: entity.endereco },
     { label: "Contato", value: entity.emailContato, href: `mailto:${entity.emailContato}` },
+    { label: "Telefone", value: entity.telefone, href: `tel:${entity.telefone.replace(/[^+\d]/g, "")}` },
   ];
   return facts.filter((fact) => fact.value && !isPlaceholder(fact.value));
 }

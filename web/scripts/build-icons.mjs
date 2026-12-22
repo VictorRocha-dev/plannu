@@ -21,7 +21,7 @@ const ICONS = {
   PawPrint: "paw-print", Pencil: "pen", PiggyBank: "piggy-bank", Pizza: "pizza", Plane: "airplane", Plus: "add", Printer: "printer", ReceiptText: "bill-list",
   Repeat: "repeat", Rows: "layout-list", Search: "magnifier", Settings: "settings", Shapes: "widget-4", Shirt: "t-shirt", ShoppingBag: "bag-4", ShieldCheck: "shield-check", ShoppingCart: "cart-large-2",
   SlidersHorizontal: "tuning-2", Smartphone: "smartphone", Sparkles: "hand-stars", Star: "star", Store: "shop-2", Sun: "sun-2", Tag: "tag-horizontal", Tags: "tag",
-  Trash: "trash-bin-minimalistic", TrendingUp: "graph-up", Trophy: "cup-star", Users: "users-group-two-rounded", Family: "users-group-rounded", User: "user-circle", Utensils: "fork-knife", Vault: "safe-square", Wallet: "wallet",
+  Trash: "trash-bin-minimalistic", TrendingUp: "graph-up", Trophy: "cup-star", Users: "users-group-two-rounded", Family: "users-group-rounded", User: "user-circle", Utensils: "fork-knife", Vault: "safe-square", Volume: "volume-loud", VolumeOff: "volume-cross", Wallet: "wallet",
   Warehouse: "garage", Wifi: "wi-fi-router-minimalistic", Wine: "wineglass", Wrench: "wrench", X: "close", Zap: "bolt",
 };
 

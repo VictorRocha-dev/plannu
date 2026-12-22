@@ -9,8 +9,10 @@ test.describe("launch screens", () => {
     await expect(hosted).toContainText("R$ 19,90");
     await expect(page.getByText(/dias grátis|teste grátis/i)).toHaveCount(0);
     const self = page.getByRole("article", { name: "No seu servidor" });
-    await expect(hosted.getByText("O que está incluído")).toBeVisible();
-    await expect(self.getByText("O que está incluído")).toBeVisible();
+    // Each card lists its own points; what both have is said once, below them.
+    await expect(hosted.getByRole("listitem").first()).toBeVisible();
+    await expect(self.getByRole("listitem").first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nos dois, o app inteiro" })).toBeVisible();
     await expect(self).toContainText("Grátis");
     // No repository yet: the button is there, says so and goes nowhere.
     await expect(self.getByRole("button", { name: "Código em breve" })).toHaveAttribute("aria-disabled", "true");

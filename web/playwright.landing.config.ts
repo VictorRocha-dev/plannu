@@ -46,6 +46,7 @@ export default defineConfig({
       NEXT_DIST_DIR: ".e2e/next-lp",
       NEXT_PUBLIC_SOURCE_URL: "",
       NEXT_PUBLIC_DEMO_URL: "",
+      DEMO_CLIENT_SECRET: "",
       NEXT_PUBLIC_SITE_URL: "",
       COMPANY_RAZAO_SOCIAL: "",
       COMPANY_CNPJ: "",

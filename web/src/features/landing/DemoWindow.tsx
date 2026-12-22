@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState, type MouseEvent } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { cx } from "@/lib/cx";
 import { AppScreen } from "./AppScreen";
@@ -9,37 +6,13 @@ import { DEMO } from "./content";
 import { SCREENS } from "./screens";
 import "./demo.css";
 
-/** If the demo has not opened by then, the button is given back: whatever slowed it down, the visitor can try again. */
-const PENDING_LIMIT = 15_000;
-
 const DESKTOP = "(min-width: 1150px) 1080px, 94vw";
 
 /**
- * The real overview screen, dimmed and out of focus, behind the button that opens the demo. The whole window is the link, in the
- * same tab: /demo signs the visit in and goes on to the app, so it is the next page of the visit and not a side reference, the
- * back button returns here, and nothing can be blocked as a pop-up. Without an address the window stays and says "em breve".
+ * The real overview screen, dimmed and out of focus, behind the button that opens the demo. The whole window is a link to
+ * /demo in a new tab, so the landing page stays open behind it. Without an address the window stays and says "em breve".
  */
 export function DemoWindow({ demo }: { demo: string | null }) {
-  const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setTimeout(() => setPending(false), PENDING_LIMIT);
-    return () => clearTimeout(timer);
-  }, [pending]);
-  // Coming back with the back button restores the page as it was left, pending included.
-  useEffect(() => {
-    const restore = (event: PageTransitionEvent) => event.persisted && setPending(false);
-    window.addEventListener("pageshow", restore);
-    return () => window.removeEventListener("pageshow", restore);
-  }, []);
-
-  const open = (event: MouseEvent<HTMLAnchorElement>) => {
-    const plain = event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-    if (pending) event.preventDefault();
-    else if (plain) setPending(true);
-  };
-
   const shot = (
     <>
       <div className="lp-demo-sharp" aria-hidden="true">
@@ -62,8 +35,8 @@ export function DemoWindow({ demo }: { demo: string | null }) {
         {demo ? (
           <>
             <span className={buttonClasses("primary", "lg", "lp-demo-cta gap-2.5 px-7")}>
-              {pending ? <Spinner /> : <PlayMark />}
-              {pending ? DEMO.opening : DEMO.cta}
+              <PlayMark />
+              {DEMO.cta}
             </span>
             <span className="lp-demo-note">{DEMO.pill}</span>
           </>
@@ -98,12 +71,10 @@ export function DemoWindow({ demo }: { demo: string | null }) {
     );
   }
   return (
-    <a href={demo} onClick={open} aria-busy={pending} aria-describedby="demo-about" className={cx(frame, "block")} data-cta="demo" data-pending={pending ? "" : undefined}>
+    <a href={demo} target="_blank" rel="noopener" aria-describedby="demo-about" className={cx(frame, "block")} data-cta="demo">
       {chrome}
       <div className="lp-demo-shot">{shot}</div>
-      <span role="status" className="sr-only">
-        {pending ? DEMO.opening : ""}
-      </span>
+      <span className="sr-only"> (abre em outra aba)</span>
     </a>
   );
 }
@@ -112,14 +83,6 @@ function PlayMark() {
   return (
     <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
       <path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2Z" />
-    </svg>
-  );
-}
-
-function Spinner() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true" className="animate-spin motion-reduce:animate-none">
-      <path d="M12 3a9 9 0 1 0 9 9" />
     </svg>
   );
 }

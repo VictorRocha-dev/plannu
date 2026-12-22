@@ -20,15 +20,16 @@ import "./landing.css";
 /** What a signed-out visitor sees at "/". */
 export function LandingPage({ nonce }: { nonce?: string }) {
   const source = sourceUrl();
+  const demo = demoUrl() ?? (demoEnabled() ? "/demo" : null);
   const data = landingGraph({ siteUrl: publicSiteUrl(), sourceUrl: source, description: LANDING_DESCRIPTION });
   return (
     <div id="topo" className="lp relative min-h-dvh bg-page text-ink">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Header source={source} />
       <main id="conteudo">
-        <Hero />
+        <Hero demo={demo} />
         <MapSection />
-        <Demo demo={demoUrl() ?? (demoEnabled() ? "/demo" : null)} />
+        <Demo demo={demo} />
         <Organize />
         <Month />
         <Prices source={source} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMotionValueEvent } from "motion/react";
+import { useInView, useMotionValueEvent } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Highlight } from "@/components/common/Card";
 import { Amount } from "@/components/finance/Amount";
@@ -16,6 +16,7 @@ import { TYPE, WRAP } from "./layout";
 import { closingLine } from "./month-content";
 import { DAYS, dayAt, ENTRIES, leftOver, monthAt, START } from "./month-data";
 import { usePin } from "./pin";
+import { SoundSwitch } from "./SoundSwitch";
 import "./month.css";
 import { tell, watch } from "./yel/director";
 import { Perch } from "./yel/Perch";
@@ -46,35 +47,47 @@ export function Month() {
     else tell("month", { to: (day - 0.5) / DAYS, act: cents > 500_000 ? "cheer" : cents ? "nod" : undefined, mood: "calm" });
   }, [day]);
   // The confetti goes up with his first jump, not with the day: after a fast scroll he still has the walk to do.
-  // The success sound of the app goes with it. Browsers only allow sound after a click, a tap or a key, and scrolling is none of them,
-  // so the first one anywhere on the page gets it ready.
+  // The success sound of the app goes with it, every time.
   useEffect(
     () =>
       watch((id, act) => {
         if (id !== "month" || act !== "celebrate") return;
         setBurst((n) => n + 1);
+        primeFeedback();
         playFeedback("created");
       }),
     [],
   );
+  // Most browsers only allow sound after a click, a tap or a key, and scrolling is none of them: the first one anywhere on the page
+  // gets it ready. Some allow it without any (a site the person often visits), so it is also tried when the month comes into view.
+  // The press counts as well as the release: dragging something ends without one.
+  const seen = useInView(track, { once: true });
   useEffect(() => {
-    const events = ["pointerup", "keydown"] as const;
-    events.forEach((name) => addEventListener(name, primeFeedback));
-    return () => events.forEach((name) => removeEventListener(name, primeFeedback));
+    if (seen) primeFeedback();
+  }, [seen]);
+  useEffect(() => {
+    const events = ["pointerdown", "pointerup", "keydown"] as const;
+    const prime = (event: Event) => {
+      // The switch decides for itself: readied by its own press, it would already be on when the click comes, and turn off.
+      if (!(event.target instanceof Element && event.target.closest("[data-sound]"))) primeFeedback();
+    };
+    events.forEach((name) => addEventListener(name, prime, true));
+    return () => events.forEach((name) => removeEventListener(name, prime, true));
   }, []);
   const { balance, reserve, latest, parts } = monthAt(day);
 
   return (
     <section id={SECTION_IDS.month} aria-labelledby="month-title" className="border-t border-line">
       <div ref={track} className="lp-pin" style={{ "--pin": "380vh" } as React.CSSProperties}>
-        <div className="lp-pin-stage py-20">
+        <div className="lp-pin-stage py-20 lg:[@media(max-height:680px)]:pt-[72px] lg:[@media(max-height:680px)]:pb-0">
           <div className={WRAP}>
             <div className="flex items-end justify-between gap-x-6 sm:gap-x-10">
-              <div className="max-w-[640px]">
+              <div className="max-w-[640px] lg:[@media(max-height:680px)]:flex lg:[@media(max-height:680px)]:max-w-none lg:[@media(max-height:680px)]:items-center lg:[@media(max-height:680px)]:gap-5">
                 <h2 id="month-title" className={cx(TYPE.h2, "max-sm:text-[27px]")}>
                   {MONTH.title}
                 </h2>
                 <p className={cx(TYPE.lead, "mt-3 text-ink-muted max-sm:hidden lg:[@media(max-height:780px)]:hidden")}>{MONTH.lead}</p>
+                <SoundSwitch className="mt-2.5 max-sm:[@media(max-height:800px)]:mt-1.5 sm:mt-3 lg:[@media(max-height:680px)]:mt-1" />
               </div>
               <p className="flex items-baseline gap-2.5" aria-hidden="true">
                 <span className="text-[17px] text-ink-muted sm:text-[19px]">Dia</span>
@@ -82,7 +95,7 @@ export function Month() {
               </p>
             </div>
 
-            <div className="mt-6 grid gap-3 sm:mt-9 lg:[@media(max-height:780px)]:mt-5 sm:gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,0.9fr)]">
+            <div className="mt-6 grid gap-3 max-sm:[@media(max-height:800px)]:mt-3 sm:mt-9 lg:[@media(max-height:780px)]:mt-5 lg:[@media(max-height:680px)]:mt-3 sm:gap-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1.15fr)_minmax(0,0.9fr)]">
               <div className={CARD}>
                 <Highlight label="Saldo geral">
                   <span className="num">
@@ -90,7 +103,7 @@ export function Month() {
                     {formatAmount(balance)}
                   </span>
                 </Highlight>
-                <ul className="mt-5 grid gap-3.5 border-t border-line pt-5 max-md:hidden lg:h-[238px] lg:content-start lg:overflow-hidden lg:[@media(max-height:780px)]:h-[178px]">
+                <ul className="mt-5 grid gap-3.5 border-t border-line pt-5 max-md:hidden lg:h-[238px] lg:content-start lg:overflow-hidden lg:[@media(max-height:780px)]:h-[178px] lg:[@media(max-height:680px)]:h-[124px]">
                   {latest.map((entry) => (
                     <li key={`${entry.day}-${entry.name}`} className="lp-arrive flex items-center gap-3">
                       <CategoryMark color={entry.color} icon={entry.icon} size={40} />
@@ -106,9 +119,9 @@ export function Month() {
 
               <div className={CARD}>
                 <h3 className="text-[17px] font-semibold tracking-tight text-ink">Orçamento</h3>
-                <ul className="mt-4 grid gap-3 sm:mt-5 sm:gap-[18px] lg:[@media(max-height:780px)]:gap-2">
+                <ul className="mt-4 grid gap-3 max-sm:[@media(max-height:800px)]:mt-3 max-sm:[@media(max-height:800px)]:gap-2 sm:mt-5 sm:gap-[18px] lg:[@media(max-height:780px)]:gap-2">
                   {parts.map((part) => (
-                    <li key={part.id} className="flex items-center gap-3 max-sm:last:hidden">
+                    <li key={part.id} className="flex items-center gap-3 max-sm:last:hidden max-sm:[@media(max-height:740px)]:nth-last-2:hidden lg:[@media(max-height:680px)]:last:hidden">
                       <PartMark icon={part.icon} color={part.color} size={34} />
                       <span className="min-w-0 flex-1">
                         <span className="mb-1.5 flex items-baseline justify-between gap-3 text-[14.5px]">

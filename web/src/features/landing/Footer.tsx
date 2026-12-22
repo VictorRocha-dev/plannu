@@ -7,13 +7,11 @@ import { NAV, SOURCE_SOON } from "./content";
 import { footerFacts } from "./footer-facts";
 import { WRAP } from "./layout";
 import { Perch } from "./yel/Perch";
-import { YelvoSignature } from "./YelvoLogo";
+import { YelvoNameWhite } from "./YelvoLogo";
 
 const link = "rounded text-nav-text underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 /** `brand.maker` without the name, which the logo says. */
 const MADE_BY = brand.maker.replace(/ Yelvo$/, "");
-/** The signature line of the brand manual. */
-const MOTTO = "O futuro se constrói junto.";
 const LICENCE_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
 
 function Column({ title, children }: { title: string; children: ReactNode }) {
@@ -25,7 +23,7 @@ function Column({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Plannu and its links, then who makes it, then the company that answers for the service. A value that is not set is not shown. */
+/** Plannu and its links, then one quiet line: the company that answers for the service and who makes it. A value that is not set is not shown. */
 export function Footer({ source }: { source: string | null }) {
   const facts = footerFacts(legalEntity());
   return (
@@ -62,6 +60,11 @@ export function Footer({ source }: { source: string | null }) {
               )}
             </li>
             <li>
+              <Link href="/docs" className={link}>
+                Documentação
+              </Link>
+            </li>
+            <li>
               <a href={LICENCE_URL} target="_blank" rel="noopener noreferrer" className={link}>
                 Licença AGPL-3.0<span className="sr-only"> (abre em outra aba)</span>
               </a>
@@ -80,23 +83,22 @@ export function Footer({ source }: { source: string | null }) {
             </li>
           </Column>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 border-t border-nav-border py-8">
-          <p className="flex flex-wrap items-center gap-x-5 gap-y-3 text-[16px] text-nav-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-nav-border py-5 text-[13px] leading-[1.5] text-nav-muted">
+          {facts.length ? (
+            <dl aria-label="Dados da empresa" className="flex flex-1 basis-[280px] flex-wrap gap-x-5 gap-y-1.5">
+              {facts.map((fact) => (
+                <div key={fact.label} className="flex flex-wrap gap-x-1.5">
+                  <dt>{fact.label}:</dt>
+                  <dd>{fact.href ? <a href={fact.href} className={link}>{fact.value}</a> : fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          <p className="flex items-center gap-2">
             {MADE_BY}
-            <YelvoSignature width={176} />
+            <YelvoNameWhite width={44} />
           </p>
-          <p className="text-[16px] text-nav-muted">{MOTTO}</p>
         </div>
-        {facts.length ? (
-          <dl aria-label="Dados da empresa" className="flex flex-wrap gap-x-7 gap-y-1.5 border-t border-nav-border py-5 text-[13px] leading-[1.5] text-nav-muted">
-            {facts.map((fact) => (
-              <div key={fact.label} className="flex flex-wrap gap-x-1.5">
-                <dt>{fact.label}:</dt>
-                <dd>{fact.href ? <a href={fact.href} className={link}>{fact.value}</a> : fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
       </div>
     </footer>
   );

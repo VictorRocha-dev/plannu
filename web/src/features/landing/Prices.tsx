@@ -12,78 +12,91 @@ import { YelvoName } from "./YelvoLogo";
 
 type Plan = typeof PRICES.cloud | typeof PRICES.self;
 
-/** A wide, slim card: the drawing, what it is, and the price with its button. On a phone the three are stacked. */
-function Card({ id, plan, art, by, children }: { id: string; plan: Plan; art: ReactNode; by?: ReactNode; children: ReactNode }) {
+/** The height of the drawing: a slim band, slimmer still on a low window so the two cards fit in it. */
+const BAND = "h-[136px] lg:[@media(max-height:800px)]:h-[112px]";
+const AMOUNT = "text-[40px] leading-none font-semibold tracking-[-0.035em] text-ink";
+
+/** An upright card: the drawing, the name, the price, a short list and the button. Its rows line up with the ones of the card beside it. */
+function Card({ id, plan, art, by, price, children }: { id: string; plan: Plan; art: ReactNode; by?: ReactNode; price: ReactNode; children: ReactNode }) {
   return (
     <article
       id={id}
       aria-labelledby={`${id}-title`}
-      className="grid scroll-mt-24 overflow-hidden rounded-[24px] border border-line bg-surface md:grid-cols-[270px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)_260px] xl:grid-cols-[290px_minmax(0,1fr)_280px]"
+      className="scroll-mt-24 overflow-hidden rounded-[24px] border border-line bg-surface lg:row-span-6 lg:grid lg:grid-rows-subgrid lg:gap-0"
     >
-      <div className="max-md:h-[132px] md:row-span-2 lg:row-span-1">{art}</div>
-      <div className="flex flex-col justify-center p-5 sm:px-7 lg:py-5">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <h3 id={`${id}-title`} className="text-[23px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+      <div className={BAND}>{art}</div>
+      <div className="px-5 pt-5 sm:px-7 lg:[@media(max-height:800px)]:pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+          <h3 id={`${id}-title`} className="text-[22px] leading-[30px] font-semibold tracking-[-0.02em] text-ink">
             {plan.name}
           </h3>
           {by}
         </div>
-        <p className="mt-1 text-[15.5px] leading-[1.45] text-ink-muted">{plan.text}</p>
-        <ul className="mt-3.5 grid gap-x-4 gap-y-2 xl:grid-cols-2">
-          {plan.points.map((point) => (
-            <li key={point} className="flex items-start gap-2 text-[14.5px] leading-[1.4] text-ink">
-              <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-text" />
-              {point}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3.5 text-[13.5px] leading-[1.45] text-pretty text-ink-muted">{plan.note}</p>
+        <p className="mt-1 text-[15px] leading-[1.45] text-pretty text-ink-muted">{plan.text}</p>
       </div>
-      <div className="flex flex-col justify-center border-line p-5 max-lg:border-t sm:px-7 lg:my-5 lg:border-l lg:px-5 lg:py-0">{children}</div>
+      <div className="px-5 pt-5 sm:px-7 lg:[@media(max-height:800px)]:pt-3">{price}</div>
+      <ul className="mx-5 mt-[18px] grid content-start gap-2 border-t border-line pt-[18px] sm:mx-7 lg:[@media(max-height:800px)]:mt-3 lg:[@media(max-height:800px)]:gap-1.5 lg:[@media(max-height:800px)]:pt-3">
+        {plan.points.map((point) => (
+          <li key={point} className="flex items-start gap-2.5 text-[15px] leading-[1.4] text-ink">
+            <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-text" />
+            {point}
+          </li>
+        ))}
+      </ul>
+      <p className="px-5 pt-4 text-[13.5px] leading-[1.45] text-pretty text-ink-muted sm:px-7 lg:[@media(max-height:800px)]:pt-3">{plan.note}</p>
+      <div className="px-5 pt-5 pb-6 sm:px-7 lg:[@media(max-height:800px)]:pt-3 lg:[@media(max-height:800px)]:pb-4">{children}</div>
     </article>
   );
 }
 
-/** The two ways to use Plannu, one under the other, and once what both have. */
+/** The two ways to use Plannu, side by side, and once what both have. */
 export function Prices({ source }: { source: string | null }) {
   return (
     <section id={SECTION_IDS.prices} aria-labelledby="prices-title" className="pt-16 pb-16 sm:pt-[92px] sm:pb-20">
       <div className={WRAP}>
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-3">
-          <h2 id="prices-title" className={TYPE.h2}>
-            {PRICES.title}
-          </h2>
-          <p className={cx(TYPE.lead, "text-ink-muted")}>{PRICES.lead}</p>
-        </div>
-        <div className="mt-6 grid gap-4 lg:auto-rows-fr">
-          <Card
-            id="no-nosso-servidor"
-            plan={PRICES.cloud}
-            art={<CloudArt />}
-            by={
-              <p className="flex items-center gap-2.5 text-[13.5px] sm:ml-auto text-ink-muted">
-                {PRICES.cloud.by}
-                <YelvoName width={80} />
-              </p>
-            }
-          >
-            <CloudPrice />
-            <Link href="/login" className={buttonClasses("primary", "md", "mt-4 w-full")} data-cta="cloud">
-              {PRICES.cloud.cta}
-            </Link>
-          </Card>
-          <Card id="no-seu-servidor" plan={PRICES.self} art={<SelfArt />}>
-            <p className="text-[34px] leading-none font-semibold tracking-[-0.035em] text-ink">{PRICES.self.price}</p>
-            <p className="mt-1.5 text-[13px] text-ink-muted">{PRICES.self.under}</p>
-            <CodeButton url={source} what="source" place="prices" variant="secondary" size="md" className="mt-4 w-full" label={PRICES.self.cta} />
-          </Card>
-        </div>
-        <div className="mt-5 grid gap-x-8 gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-          <h3 className="text-[15px] font-semibold text-ink">{PRICES.both}</h3>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
+        <div className="mx-auto max-w-[1000px]">
+          <div className="lg:[@media(max-height:800px)]:flex lg:[@media(max-height:800px)]:items-baseline lg:[@media(max-height:800px)]:justify-between">
+            <h2 id="prices-title" className={cx(TYPE.h2, "lg:[@media(max-height:800px)]:text-[38px]")}>
+              {PRICES.title}
+            </h2>
+            <p className={cx(TYPE.lead, "mt-2 text-ink-muted")}>{PRICES.lead}</p>
+          </div>
+          <div className="mt-6 grid gap-5 lg:grid-cols-2 lg:gap-y-0 lg:[@media(max-height:800px)]:mt-4">
+            <Card
+              id="no-nosso-servidor"
+              plan={PRICES.cloud}
+              art={<CloudArt />}
+              by={
+                <p className="flex items-center gap-2 text-[13px] text-ink-muted">
+                  {PRICES.cloud.by}
+                  <YelvoName width={50} />
+                </p>
+              }
+              price={<CloudPrice amount={AMOUNT} />}
+            >
+              <Link href="/login" className={buttonClasses("primary", "md", "w-full")} data-cta="cloud">
+                {PRICES.cloud.cta}
+              </Link>
+            </Card>
+            <Card
+              id="no-seu-servidor"
+              plan={PRICES.self}
+              art={<SelfArt />}
+              price={
+                <>
+                  <p className={AMOUNT}>{PRICES.self.price}</p>
+                  <p className="mt-2 text-[13.5px] text-ink-muted">{PRICES.self.under}</p>
+                </>
+              }
+            >
+              <CodeButton url={source} what="source" place="prices" variant="secondary" size="md" className="w-full" label={PRICES.self.cta} />
+            </Card>
+          </div>
+          <h3 className="mt-5 text-[15px] font-semibold text-ink lg:[@media(max-height:800px)]:mt-3">{PRICES.both}</h3>
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
             {PRICES.self.included.items.map((item) => (
-              <li key={item} className="flex items-start gap-2 text-[14.5px] leading-[1.5] text-ink-muted">
-                <CheckIcon aria-hidden="true" className="mt-[3px] size-4 shrink-0 text-accent-text" />
+              <li key={item} className="flex items-start gap-2 text-[14px] leading-[1.45] text-ink-muted">
+                <CheckIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accent-text" />
                 {item}
               </li>
             ))}
