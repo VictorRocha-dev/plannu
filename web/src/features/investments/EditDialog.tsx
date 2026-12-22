@@ -48,7 +48,7 @@ export function EditDialog({ holding: h, onClose }: { holding: Holding; onClose:
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={() => !pending && onClose()}
       size={fixed ? "md" : "sm"}

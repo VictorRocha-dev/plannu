@@ -58,7 +58,7 @@ function DeleteTagDialog({ tag, onClose }: { tag: Tag; onClose: () => void }) {
       onClose();
     });
   return (
-    <Dialog
+    <Dialog writes
       open
       alert
       size="sm"
@@ -94,7 +94,7 @@ function TagDialog({ tag, onClose }: { tag: Tag | null; onClose: () => void }) {
       onClose();
     });
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="sm"

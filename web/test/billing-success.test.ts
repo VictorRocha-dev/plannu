@@ -6,13 +6,14 @@ describe("payment success screen", () => {
   it("celebrates only when the subscription is really active", () => {
     expect(successState("active", 0)).toBe("active");
     expect(successState("active", POLL_LIMIT + 5)).toBe("active");
-    for (const status of ["trialing", "past_due", "canceled", "expired", "comp"] as const) expect(successState(status, 0), status).toBe("confirming");
+    for (const status of ["none", "past_due", "canceled", "expired", "comp"] as const) expect(successState(status, 0), status).toBe("confirming");
   });
 
   it("keeps asking while the payment is confirmed, then admits it is taking long", () => {
-    expect(successState("trialing", POLL_LIMIT - 1)).toBe("confirming");
-    expect(successState("trialing", POLL_LIMIT)).toBe("late");
+    expect(successState("none", POLL_LIMIT - 1)).toBe("confirming");
+    expect(successState("none", POLL_LIMIT)).toBe("late");
   });
+
 });
 
 describe("Yel scene loops", () => {

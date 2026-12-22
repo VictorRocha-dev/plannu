@@ -153,7 +153,7 @@ export function HoldingDrawer({ holding, portfolio, accounts, today, onClose }: 
 
       {open?.type === "move" ? <MoveDialog kind={open.kind} holding={h} accounts={accounts} spare={h.account_id !== null ? spareOf(portfolio, h.account_id) : 0} today={today} onClose={() => setOpen(null)} /> : null}
       {open?.type === "edit" ? <EditDialog holding={h} onClose={() => setOpen(null)} /> : null}
-      <Dialog
+      <Dialog writes
         open={open?.type === "delete" || open?.type === "deleteMove"}
         alert
         onClose={() => !pending && setOpen(null)}

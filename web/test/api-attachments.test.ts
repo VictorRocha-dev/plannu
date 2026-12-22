@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), requireUser: vi.fn(), revalidatePath: vi.fn(), tokens: { accessToken: "at-1" } as { accessToken?: string; error?: string } | null }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
-vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, UnauthorizedError: class UnauthorizedError extends Error {} }));
 vi.mock("../src/server/session-token", () => ({ currentTokens: async () => mocks.tokens }));
 vi.mock("../src/server/api-client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/server/api-client")>()), apiFetch: mocks.apiFetch }));

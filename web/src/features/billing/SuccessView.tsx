@@ -8,7 +8,7 @@ import { pageClasses, panelClasses } from "@/components/layout/Page";
 import { buttonClasses } from "@/components/ui/Button";
 import { Confetti } from "@/components/wizard/Confetti";
 import { playFeedback, primeFeedback } from "@/lib/feedback";
-import type { BillingOverview } from "@/server/billing/service";
+import type { BillingOverview } from "@/server/api/billing";
 import { POLL_EVERY_MS, successState } from "./success";
 
 const TEXTS = {

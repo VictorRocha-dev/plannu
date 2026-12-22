@@ -35,7 +35,7 @@ export function AdjustMonthDialog({ budget, onClose }: { budget: BudgetView; onC
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={() => !pending && onClose()}
       title="Ajustar só este mês"

@@ -24,7 +24,7 @@ export function DeleteBudget({ disabled, onDeleted, onError }: { disabled: boole
       <Button variant="dangerOutline" icon={TrashIcon} disabled={disabled} onClick={() => setAsking(true)}>
         Excluir orçamento
       </Button>
-      <Dialog
+      <Dialog writes
         open={asking}
         alert
         onClose={() => setAsking(false)}

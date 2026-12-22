@@ -31,7 +31,7 @@ export function AdjustBalanceDialog({ account, onClose }: { account: Account; on
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title={`Ajuste de saldo · ${account.name}`}

@@ -125,7 +125,7 @@ export function BulkBar({ selection, rows, payable = true, placing = false }: { 
         )}
       </span>
 
-      <Dialog
+      <Dialog writes
         open={dialog === "category"}
         onClose={() => setDialog(null)}
         title="Alterar categoria"
@@ -142,7 +142,7 @@ export function BulkBar({ selection, rows, payable = true, placing = false }: { 
       >
         <Select label="Nova categoria" options={[...categoryOptions(categories, "expense"), ...categoryOptions(categories, "income")]} value={category} onChange={setCategory} search />
       </Dialog>
-      <Dialog
+      <Dialog writes
         open={dialog === "budget"}
         onClose={() => setDialog(null)}
         title="Colocar no orçamento"
@@ -159,7 +159,7 @@ export function BulkBar({ selection, rows, payable = true, placing = false }: { 
       >
         <Select label="Parte" options={placeOptions(budget?.parts ?? [], !placing)} value={place} onChange={setPlace} placeholder="Escolher parte" />
       </Dialog>
-      <Dialog
+      <Dialog writes
         open={dialog === "delete"}
         alert
         onClose={() => setDialog(null)}

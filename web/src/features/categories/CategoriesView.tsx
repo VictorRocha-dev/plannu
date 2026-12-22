@@ -143,7 +143,7 @@ function DeleteCategoryDialog({ category, categories, usage, onClose }: { catego
       onClose();
     });
   return (
-    <Dialog
+    <Dialog writes
       open
       alert
       onClose={onClose}

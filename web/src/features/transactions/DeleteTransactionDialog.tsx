@@ -41,7 +41,7 @@ function Confirm({ transaction, onClose, onDeleted }: Props & { transaction: Tra
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       alert
       size="sm"

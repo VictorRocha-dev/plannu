@@ -1,3 +1,4 @@
+import { brDate } from "@/domain/dates";
 import Link from "next/link";
 import { ArrowRightIcon, CreditCardIcon, DownloadIcon, LogOutIcon, ShieldCheckIcon, TrashIcon, UserIcon } from "@/components/icons";
 import { panelClasses } from "@/components/layout/Page";
@@ -9,7 +10,7 @@ import { DeleteAccountForm, NameForm } from "./AccountForms";
 export type AccountProfile = { name: string | null; email: string; image: string | null; owner: boolean; local: boolean };
 
 /** "Minha conta": who is signed in, the subscription, the export of every piece of data, leaving and deleting the account. */
-export function AccountView({ profile }: { profile: AccountProfile }) {
+export function AccountView({ profile, billing, freeAccess = null }: { profile: AccountProfile; /** The owner released this person's access: said once, quietly, instead of the subscription card. */ freeAccess?: { until: string | null } | null; /** The server charges (it does not when self-hosted): the subscription card only exists then. */ billing: boolean }) {
   const shown = profile.name ?? profile.email;
   return (
     <div className="space-y-5">
@@ -42,12 +43,19 @@ export function AccountView({ profile }: { profile: AccountProfile }) {
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Section title="Assinatura" description="Plano, teste grátis e pagamentos" icon={CreditCardIcon}>
-          <Link href="/assinatura" className={buttonClasses("soft")}>
-            Ver assinatura
-            <ArrowRightIcon aria-hidden="true" className="size-5" />
-          </Link>
-        </Section>
+        {freeAccess ? (
+          <Section title="Acesso gratuito" description="Liberado pelo dono do Plannu" icon={CreditCardIcon}>
+            <p className="text-[14px] leading-relaxed text-ink-muted">Você usa tudo sem pagar{freeAccess.until ? `, até ${brDate(freeAccess.until)}` : ""}.</p>
+          </Section>
+        ) : null}
+        {billing ? (
+          <Section title="Assinatura" description="Plano e pagamentos" icon={CreditCardIcon}>
+            <Link href="/assinatura" className={buttonClasses("soft")}>
+              Ver assinatura
+              <ArrowRightIcon aria-hidden="true" className="size-5" />
+            </Link>
+          </Section>
+        ) : null}
         <Section title="Seus dados" description="Uma cópia de tudo o que está na sua conta" icon={ShieldCheckIcon}>
           <p className="mb-4 text-[14px] leading-relaxed text-ink-muted">Arquivo ZIP com cada tabela em JSON e os anexos dos lançamentos.</p>
           <a href="/api/conta/exportar" className={buttonClasses("soft")} download>

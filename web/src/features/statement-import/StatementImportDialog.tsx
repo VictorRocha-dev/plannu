@@ -164,7 +164,7 @@ export function StatementImportDialog({ target: initial, onClose }: { target?: O
     );
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       variant="side"

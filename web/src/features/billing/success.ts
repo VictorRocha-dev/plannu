@@ -1,4 +1,4 @@
-import type { BillingOverview } from "@/server/billing/service";
+import type { BillingOverview } from "@/server/api/billing";
 
 // What /assinatura/sucesso says. It celebrates only when the subscription is really active (the Asaas webhook did its job),
 // never because the person came back from the payment page.

@@ -35,7 +35,7 @@ function PaymentForm({ payment, onClose }: { payment: Transaction; onClose: () =
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title="Editar pagamento"

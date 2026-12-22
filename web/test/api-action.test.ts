@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), revalidatePath: vi.fn(), requireWritable: vi.fn() }));
+const mocks = vi.hoisted(() => ({ requireUser: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, UnauthorizedError: class UnauthorizedError extends Error {
     constructor() {
@@ -8,26 +8,15 @@ vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, Unauth
     }
   },
 }));
-vi.mock("../src/server/billing/access", () => {
-  const SUBSCRIPTION_REQUIRED_MESSAGE = "Sua assinatura venceu. Assine para continuar editando.";
-  class SubscriptionRequired extends Error {
-    constructor() {
-      super(SUBSCRIPTION_REQUIRED_MESSAGE);
-    }
-  }
-  return { SUBSCRIPTION_REQUIRED_MESSAGE, SubscriptionRequired, requireWritable: mocks.requireWritable, subscriptionErrorMessage: (err: unknown) => (err instanceof SubscriptionRequired ? err.message : null) };
-});
 vi.mock("../src/server/session-token", () => ({ currentTokens: vi.fn() }));
 
-import { apiRead, apiWrite } from "../src/server/api/action";
-import { SUBSCRIPTION_REQUIRED_MESSAGE, SubscriptionRequired } from "../src/server/billing/access";
+import { apiRead, apiWrite, SUBSCRIPTION_REQUIRED_MESSAGE } from "../src/server/api/action";
 import { ApiError } from "../src/server/api-client";
 import { UnauthorizedError } from "../src/server/session";
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.requireUser.mockResolvedValue({});
-  mocks.requireWritable.mockResolvedValue(undefined);
 });
 
 describe("actions that call the API", () => {
@@ -53,13 +42,18 @@ describe("actions that call the API", () => {
     log.mockRestore();
   });
 
-  it("refuses a change when the subscription only allows reading, but still reads", async () => {
-    mocks.requireWritable.mockRejectedValue(new SubscriptionRequired());
-    const work = vi.fn(async () => 1);
-    expect(await apiWrite(work)).toEqual({ ok: false, error: SUBSCRIPTION_REQUIRED_MESSAGE });
-    expect(work).not.toHaveBeenCalled();
+  it("shows today's message when the API refuses a write with 402 subscription_required", async () => {
+    const refused = new ApiError(402, "Payment Required", "Sua assinatura venceu. Assine para continuar editando.", undefined, { code: "subscription_required" });
+    expect(await apiWrite(() => Promise.reject(refused))).toEqual({ ok: false, error: SUBSCRIPTION_REQUIRED_MESSAGE });
+    expect(await apiWrite(() => Promise.reject(new ApiError(402, "Payment Required")))).toEqual({ ok: false, error: SUBSCRIPTION_REQUIRED_MESSAGE });
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
-    expect(await apiRead(work, "Falhou")).toEqual({ ok: true, data: 1 });
+    expect(SUBSCRIPTION_REQUIRED_MESSAGE).toBe("Sua assinatura venceu. Assine para continuar editando.");
+  });
+
+  it("does not ask the API anything before the write itself (the API is what blocks)", async () => {
+    const work = vi.fn(async () => 1);
+    expect(await apiWrite(work)).toEqual({ ok: true, data: 1 });
+    expect(work).toHaveBeenCalledOnce();
   });
 
   it("does no work without a user", async () => {

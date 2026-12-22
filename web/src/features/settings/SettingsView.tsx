@@ -17,10 +17,10 @@ export type ProfileUser = { name: string; email: string; image: string | null };
 export type { DataStats };
 
 /** "Gerais", the last tab of Configurações: the signed-in user, the look, the list preferences, the budget and the data. */
-export function SettingsView({ user, preferences, budgetCents, stats, imports }: { user: ProfileUser | null; preferences: Preferences; budgetCents: number | null; stats: DataStats; imports: StatementBatch[] }) {
+export function SettingsView({ user, preferences, budgetCents, stats, imports, billing }: { user: ProfileUser | null; /** The server charges and this person pays: the Assinatura shortcut exists only then. */ billing: boolean; preferences: Preferences; budgetCents: number | null; stats: DataStats; imports: StatementBatch[] }) {
   return (
     <div className="space-y-5">
-      <Profile user={user} />
+      <Profile user={user} billing={billing} />
       <div className="grid gap-5 lg:grid-cols-2">
         <AppearanceSection />
         <div className="flex min-w-0 flex-col gap-5">
@@ -34,7 +34,7 @@ export function SettingsView({ user, preferences, budgetCents, stats, imports }:
   );
 }
 
-function Profile({ user }: { user: ProfileUser | null }) {
+function Profile({ user, billing }: { user: ProfileUser | null; billing: boolean }) {
   const name = user?.name ?? "Uso local";
   return (
     <section className={panelClasses}>
@@ -56,10 +56,12 @@ function Profile({ user }: { user: ProfileUser | null }) {
             <UserIcon aria-hidden="true" className="size-5" />
             Minha conta
           </Link>
-          <Link href="/assinatura" className={buttonClasses("secondary")}>
-            <CreditCardIcon aria-hidden="true" className="size-5" />
-            Assinatura
-          </Link>
+          {billing ? (
+            <Link href="/assinatura" className={buttonClasses("secondary")}>
+              <CreditCardIcon aria-hidden="true" className="size-5" />
+              Assinatura
+            </Link>
+          ) : null}
           {user ? (
             <form action={signOutAction}>
               <button type="submit" className={buttonClasses("secondary")}>

@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getToken: vi.fn(), withFreshTokens: vi.fn() }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+const mocks = vi.hoisted(() => ({ getToken: vi.fn(), withFreshTokens: vi.fn(), cookie: "", headersFail: false }));
+vi.mock("next/headers", () => ({
+  headers: async () => {
+    if (mocks.headersFail) throw new Error("headers() inside after()");
+    return new Headers(mocks.cookie ? { cookie: mocks.cookie } : {});
+  },
+}));
 vi.mock("next-auth/jwt", () => ({ getToken: mocks.getToken }));
 vi.mock("@/server/auth-keycloak", () => ({ withFreshTokens: mocks.withFreshTokens }));
 const { currentTokens } = await import("@/server/session-token");
@@ -11,6 +16,8 @@ const fetchMock = vi.fn(async () => Response.json({ access_token: "test-token" }
 
 beforeEach(() => {
   delete (globalThis as { plannuTestToken?: unknown }).plannuTestToken;
+  mocks.cookie = "";
+  mocks.headersFail = false;
   fetchMock.mockClear();
   mocks.getToken.mockReset().mockResolvedValue({ accessToken: "cookie-token", refreshToken: "r", expiresAt: 1 });
   mocks.withFreshTokens.mockReset().mockImplementation(async (t: unknown) => t);
@@ -50,6 +57,38 @@ describe("currentTokens", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith(URL_OF_ISSUER, { cache: "no-store" });
     expect(mocks.getToken).not.toHaveBeenCalled();
+  });
+
+  it("asks the issuer for the user the harness cookie names, each one with its own token", async () => {
+    vi.stubEnv("AUTH_DISABLED", "true");
+    mocks.cookie = "a=b; plannu-e2e-user=admin";
+    await currentTokens();
+    expect(fetchMock).toHaveBeenLastCalledWith(`${URL_OF_ISSUER}?user=admin`, { cache: "no-store" });
+    mocks.cookie = "plannu-e2e-user=unpaid";
+    await currentTokens();
+    expect(fetchMock).toHaveBeenLastCalledWith(`${URL_OF_ISSUER}?user=unpaid`, { cache: "no-store" });
+    mocks.cookie = "";
+    await currentTokens();
+    expect(fetchMock).toHaveBeenLastCalledWith(URL_OF_ISSUER, { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("still answers where headers() is not allowed (inside after(), as the market refresh runs), as the default user", async () => {
+    vi.stubEnv("AUTH_DISABLED", "true");
+    mocks.headersFail = true;
+    expect(await currentTokens()).toEqual({ accessToken: "test-token" });
+    expect(fetchMock).toHaveBeenLastCalledWith(URL_OF_ISSUER, { cache: "no-store" });
+  });
+
+  it("ignores a user it does not know, and the cookie when the sign-in is not bypassed", async () => {
+    vi.stubEnv("AUTH_DISABLED", "true");
+    mocks.cookie = "plannu-e2e-user=root";
+    await currentTokens();
+    expect(fetchMock).toHaveBeenLastCalledWith(URL_OF_ISSUER, { cache: "no-store" });
+    vi.stubEnv("AUTH_DISABLED", "");
+    mocks.cookie = "plannu-e2e-user=admin";
+    expect((await currentTokens())?.accessToken).toBe("cookie-token");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it("uses the cookie when bypassed without the variable", async () => {

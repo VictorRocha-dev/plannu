@@ -3,26 +3,25 @@ import { expect, test } from "@playwright/test";
 // Launch screens: the pricing page with its two paths, the payment success screen and Configurações > Open Finance.
 // The test stack sets neither NEXT_PUBLIC_SOURCE_URL nor NEXT_PUBLIC_MCP_URL, so it covers the "not available yet" states.
 test.describe("launch screens", () => {
-  test("/precos explains the two paths and answers the questions", async ({ page }) => {
+  test("/precos shows the two ways to someone signed in, whose home is the app", async ({ page }) => {
     await page.goto("/precos");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("nosso servidor ou no seu");
-    const hosted = page.getByRole("region", { name: "No nosso servidor" });
+    const hosted = page.getByRole("article", { name: "Plannu Cloud" });
     await expect(hosted).toContainText("R$ 19,90");
-    await expect(hosted).toContainText("7 dias grátis");
-    await expect(page.getByRole("region", { name: "No seu servidor" })).toContainText("Grátis");
-    // Only the monthly plan exists: no yearly choice anywhere.
-    await expect(page.getByText("Anual")).toHaveCount(0);
-    // No repository yet: no button, and the text says so.
-    await expect(page.getByRole("link", { name: /Hospedar por conta própria/ })).toHaveCount(0);
-    await expect(page.getByText("O código será publicado em breve")).toBeVisible();
-    await page.getByText("O que acontece com os meus dados depois do teste?").click();
+    await expect(page.getByText(/dias grátis|teste grátis/i)).toHaveCount(0);
+    const self = page.getByRole("article", { name: "No seu servidor" });
+    await expect(hosted.getByText("O que está incluído")).toBeVisible();
+    await expect(self.getByText("O que está incluído")).toBeVisible();
+    await expect(self).toContainText("Grátis");
+    // No repository yet: the button is there, says so and goes nowhere.
+    await expect(self.getByRole("button", { name: "Código em breve" })).toHaveAttribute("aria-disabled", "true");
+    await page.getByText("O que acontece com os meus dados se eu parar de pagar?").click();
     await expect(page.getByText("modo somente leitura")).toBeVisible();
   });
 
-  test("/assinatura/sucesso has nothing to confirm where the login is off, and goes back to /assinatura", async ({ page }) => {
-    // The test stack runs with the login off: there is no subscription row, so there is no payment to celebrate or wait for.
+  test("/assinatura/sucesso never celebrates a payment the API has not confirmed", async ({ page }) => {
+    // The test user is a courtesy account: its subscription is not an active paid one, so there is nothing to celebrate.
     await page.goto("/assinatura/sucesso");
-    await expect(page).toHaveURL(/\/assinatura$/);
+    await expect(page.getByText("Estamos confirmando o seu pagamento")).toBeVisible();
     await expect(page.getByText("Pagamento confirmado")).toHaveCount(0);
   });
 
@@ -39,7 +38,7 @@ test.describe("launch screens", () => {
 
   test("the terms and the privacy policy describe the product of today", async ({ page }) => {
     await page.goto("/termos");
-    await expect(page.getByText("versão 2026-12-21-preliminar")).toBeVisible();
+    await expect(page.getByText("versão 2026-12-22-preliminar")).toBeVisible();
     await expect(page.getByText("mesma proteção dos dados de quem assina")).toBeVisible();
     await page.goto("/privacidade");
     await expect(page.getByText("exatamente a mesma proteção")).toBeVisible();

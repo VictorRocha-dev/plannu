@@ -42,7 +42,7 @@ function CardForm({ onClose, card }: { onClose: () => void; card: Card | null })
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title={card ? "Editar cartão" : "Novo cartão manual"}

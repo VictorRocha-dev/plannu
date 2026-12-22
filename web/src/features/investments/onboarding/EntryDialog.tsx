@@ -34,7 +34,7 @@ export function EntryDialog({ entry: initial, isNew, bank, today, onSave, onRemo
     if (ready) onSave(entry);
   };
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="lg"

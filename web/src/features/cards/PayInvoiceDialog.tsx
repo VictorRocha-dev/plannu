@@ -33,7 +33,7 @@ export function PayInvoiceDialog({ open, onClose, cardId, month, owedCents }: { 
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title="Pagar fatura"

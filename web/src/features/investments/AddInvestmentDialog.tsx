@@ -96,7 +96,7 @@ export function AddInvestmentDialog({ prefill, portfolio, accounts, today, onClo
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={close}
       size="lg"

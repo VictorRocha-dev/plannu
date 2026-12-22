@@ -183,7 +183,7 @@ export function OverviewView(props: Props) {
 
       {props.resumeGuide ? (
         <p className="px-1 text-[14px] text-ink-muted">
-          <Link href="/comecar" className="inline-flex items-center gap-1.5 font-medium text-accent-text underline-offset-2 hover:underline">
+          <Link href="/onboarding" className="inline-flex items-center gap-1.5 font-medium text-accent-text underline-offset-2 hover:underline">
             Continuar a configuração
             <ChevronRightIcon aria-hidden="true" className="size-4" />
           </Link>

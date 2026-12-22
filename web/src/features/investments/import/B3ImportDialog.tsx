@@ -201,7 +201,7 @@ export function B3ImportDialog({ portfolio, onClose }: { portfolio: Portfolio; o
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={close}
       size="lg"

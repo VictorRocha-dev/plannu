@@ -12,12 +12,40 @@ export const TEST_USER = {
   name: "E2E Tester",
 };
 
+/** The owner of the server: the same token as everyone else's plus the realm role the API checks for /admin (the claim `roles`). */
+export const TEST_ADMIN = {
+  sub: "3f0c1d2e-0000-4000-8000-00000000e2a1",
+  email: "admin@plannu.test",
+  name: "Admin E2E",
+  roles: ["plannu-admin"],
+};
+
+/** Someone who signed up and never paid: it is not in PLANNU_BILLING_COMP_EMAILS, so the API gives it no access. */
+export const TEST_UNPAID = {
+  sub: "3f0c1d2e-0000-4000-8000-00000000e2b1",
+  email: "unpaid@plannu.test",
+  name: "Sem Assinatura E2E",
+};
+
+/** Users whose plan the fake of the payment endpoints controls (e2e/fake-billing.mjs). */
+export const TEST_PAYER = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c1", email: "payer@plannu.test", name: "Pessoa Pagante" };
+export const TEST_EXPIRED = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c2", email: "expired@plannu.test", name: "Plano Vencido" };
+export const TEST_GRANTED = { sub: "3f0c1d2e-0000-4000-8000-00000000e2c3", email: "granted@plannu.test", name: "Acesso Liberado" };
+
+const USERS = { admin: TEST_ADMIN, unpaid: TEST_UNPAID, payer: TEST_PAYER, expired: TEST_EXPIRED, granted: TEST_GRANTED };
+
+/** The client of the live demo (realm client `plannu-demo`): a service account, so its token has no e-mail and no name. */
+export const DEMO_CLIENT = { id: "plannu-demo", secret: "e2e-demo-secret" };
+
 const b64url = (input) => Buffer.from(input).toString("base64url");
 
 /**
  * Starts the issuer. `port` 0 picks a free one. Routes (127.0.0.1 only):
  *   /.well-known/openid-configuration, /jwks.json : what the API reads to validate tokens
- *   /token?aud=&expires_in=                        : a fresh signed token (defaults: plannu-api, 3600 s) as {access_token}
+ *   POST /protocol/openid-connect/token            : the demo client's client_credentials grant (what Keycloak answers for plannu-demo);
+ *                                                    a service account token with no e-mail, a new subject on every call
+ *   /token?aud=&expires_in=&user=                  : a fresh signed token (defaults: plannu-api, 3600 s, the test user) as {access_token};
+ *                                                    user=admin adds the plannu-admin role, user=unpaid is an account that never paid
  * The aud and expires_in parameters exist so a test can ask for a wrong-audience or expired token.
  */
 export async function startTokenIssuer({ port = 0, path = "/realms/plannu-e2e", audience = "plannu-api" } = {}) {
@@ -27,21 +55,20 @@ export async function startTokenIssuer({ port = 0, path = "/realms/plannu-e2e", 
   const key = createPrivateKey(privateKey.export({ type: "pkcs8", format: "pem" }));
   let issuer = "";
 
-  function sign({ aud = audience, expiresIn = 3600, user = TEST_USER } = {}) {
+  function sign({ aud = audience, expiresIn = 3600, user = TEST_USER, azp = "plannu-web" } = {}) {
     const now = Math.floor(Date.now() / 1000);
     const header = { alg: "RS256", typ: "JWT", kid };
     const payload = {
       iss: issuer,
       sub: user.sub,
       aud,
-      azp: "plannu-web",
+      azp,
       iat: now,
       exp: now + expiresIn,
       jti: randomUUID(),
-      email: user.email,
-      email_verified: true,
-      name: user.name,
-      preferred_username: user.email,
+      ...(user.email ? { email: user.email, email_verified: true, name: user.name, preferred_username: user.email } : {}),
+      // Like Keycloak's mapper, only when the user has realm roles. The API reads nothing else to decide who is an admin.
+      ...(user.roles ? { roles: user.roles } : {}),
     };
     const input = `${b64url(JSON.stringify(header))}.${b64url(JSON.stringify(payload))}`;
     const signature = createSign("RSA-SHA256").update(input).sign(key).toString("base64url");
@@ -66,10 +93,27 @@ export async function startTokenIssuer({ port = 0, path = "/realms/plannu-e2e", 
       });
     }
     if (url.pathname === `${path}/jwks.json`) return send({ keys: [jwk] });
+    if (url.pathname === `${path}/protocol/openid-connect/token` && req.method === "POST") {
+      let body = "";
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        const form = new URLSearchParams(body);
+        const ok = form.get("grant_type") === "client_credentials" && form.get("client_id") === DEMO_CLIENT.id && form.get("client_secret") === DEMO_CLIENT.secret;
+        if (!ok) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          return res.end(JSON.stringify({ error: "unauthorized_client" }));
+        }
+        const user = { sub: randomUUID() };
+        send({ access_token: sign({ expiresIn: 1800, user, azp: DEMO_CLIENT.id }), token_type: "Bearer", expires_in: 1800 });
+      });
+      return;
+    }
     if (url.pathname === `${path}/token`) {
       const aud = url.searchParams.get("aud") ?? undefined;
       const expiresIn = url.searchParams.has("expires_in") ? Number(url.searchParams.get("expires_in")) : undefined;
-      return send({ access_token: sign({ aud, expiresIn }), token_type: "Bearer", expires_in: expiresIn ?? 3600 });
+      const wanted = url.searchParams.get("user") ?? "";
+      const user = Object.hasOwn(USERS, wanted) ? USERS[wanted] : undefined;
+      return send({ access_token: sign({ aud, expiresIn, user }), token_type: "Bearer", expires_in: expiresIn ?? 3600 });
     }
     res.writeHead(404).end();
   });

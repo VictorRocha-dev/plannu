@@ -15,6 +15,18 @@ export const settingsTabs = [
   { href: "/configuracoes", label: "Gerais" },
 ];
 
+/** The plan, a tab of Configurações only where the server charges (hidden when self-hosted). */
+export const subscriptionTab = { href: "/assinatura", label: "Assinatura" };
+
+/** The tabs to show: with "Assinatura" (before the general ones) where the server charges. The demo has neither it nor "Open Finance" (nothing to connect, nothing to pay). */
+export const settingsTabsFor = (billing: boolean, demo = false) => {
+  if (demo) return settingsTabs.filter((tab) => tab.href !== "/open-finance");
+  return billing ? [...settingsTabs.slice(0, -1), subscriptionTab, settingsTabs[settingsTabs.length - 1]] : settingsTabs;
+};
+
+/** The owner's panel: outside the app's own pages, shown only to who carries the admin role. */
+export const adminLink = { href: "/admin", label: "Administração" };
+
 /** In the order of the sidebar and of the phone menu. */
 export const navigation: NavItem[] = [
   { key: "overview", href: "/", label: "Visão geral", short: "Início", group: "main" },
@@ -37,4 +49,4 @@ export const mobileNavigation = MOBILE_ORDER.map((key) => navigation.find((item)
 export const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
 /** Configurações covers every one of its tabs, not only the one it opens. */
-export const isCurrentItem = (pathname: string, item: NavItem) => (item.key === "settings" ? settingsTabs.some((tab) => isActive(pathname, tab.href)) : isActive(pathname, item.href));
+export const isCurrentItem = (pathname: string, item: NavItem) => (item.key === "settings" ? [...settingsTabs, subscriptionTab].some((tab) => isActive(pathname, tab.href)) : isActive(pathname, item.href));

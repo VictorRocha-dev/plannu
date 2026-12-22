@@ -51,7 +51,7 @@ export function CategoryDialog({ draft, parents, onClose, onPick }: { draft: Cat
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="md"

@@ -1,6 +1,8 @@
 'use client';
 
 import { Toast, Toaster as ArkToaster, createToaster } from '@ark-ui/react/toast';
+import { SUBSCRIPTION_REQUIRED_MESSAGE } from '@/features/billing/messages';
+import { DEMO_READ_ONLY_MESSAGE } from '@/features/demo/messages';
 import { CircleCheckIcon, InfoIcon, CircleAlertIcon, XIcon } from '@/components/icons';
 
 import { cx } from '../../lib/cx';
@@ -18,7 +20,8 @@ const toaster = createToaster({
 /** Short feedback that does not need to stay on screen (copied, saved, removed). */
 export const notify = {
   success: (title: string, description?: string) => toaster.create({ type: 'success', title, description }),
-  error: (title: string, description?: string) => toaster.create({ type: 'error', title, description, duration: 6500 }),
+  // The demo's refusal opens an invitation (DemoBar), and an inactive plan opens its dialog (PlanInactiveGate), instead of an error.
+  error: (title: string, description?: string) => (title === DEMO_READ_ONLY_MESSAGE || title === SUBSCRIPTION_REQUIRED_MESSAGE ? undefined : toaster.create({ type: 'error', title, description, duration: 6500 })),
   info: (title: string, description?: string) => toaster.create({ type: 'info', title, description }),
 };
 

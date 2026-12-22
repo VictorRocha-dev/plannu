@@ -69,7 +69,7 @@ export function ImportsSection({ batches }: { batches: StatementBatch[] }) {
       </div>
 
       {importing ? <StatementImportDialog onClose={() => setImporting(false)} /> : null}
-      <Dialog
+      <Dialog writes
         open={undoing !== null}
         alert
         onClose={() => setUndoing(null)}

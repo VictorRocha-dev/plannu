@@ -6,7 +6,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { readStorage, writeStorage } from "@/lib/storage";
 import { Toaster } from "../ui/Toaster";
 import { MobileBottomNav, MobileTopBar } from "./MobileNav";
-import { Sidebar, type ShellUser } from "./Sidebar";
+import { Sidebar, type ShellFeatures, type ShellUser } from "./Sidebar";
 
 const SIDEBAR_KEY = "yf-sidebar-collapsed";
 const SIDEBAR_EVENT = "yf-sidebar-change";
@@ -21,20 +21,20 @@ const toggleCollapsed = () => {
   window.dispatchEvent(new Event(SIDEBAR_EVENT));
 };
 
-/** Pages with a frame of their own: the sign-in, the "Criar conta" step, the terms and the prices. */
-const BARE = new Set(["/login", "/criar-conta", "/termos", "/privacidade", "/precos"]);
+/** Pages with a frame of their own: the sign-in, the "Criar conta" step, the first-use guide, the terms and the prices. */
+const BARE = new Set(["/login", "/criar-conta", "/onboarding", "/termos", "/privacidade", "/precos"]);
 
 /**
  * Side menu fixed to the left edge, full height, and the content scrolling beside it. Phones get a top bar and a bottom bar
  * instead. Visitors (not signed in) see the page alone.
  */
-export function AppShell({ children, user, signedIn, banner }: { children: ReactNode; user: ShellUser | null; signedIn: boolean; /** Above the content (trial and subscription notice). */ banner?: ReactNode }) {
+export function AppShell({ children, user, signedIn, features, banner }: { children: ReactNode; user: ShellUser | null; signedIn: boolean; features: ShellFeatures; /** Above the content (trial and subscription notice). */ banner?: ReactNode }) {
   const pathname = usePathname();
   const wide = useMediaQuery("(min-width: 1100px)", true);
   const userCollapsed = useSyncExternalStore(subscribe, readCollapsed, () => false);
   const collapsed = !wide || userCollapsed;
 
-  if (!signedIn || BARE.has(pathname)) return children;
+  if (!signedIn || features.focused || BARE.has(pathname)) return children;
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-page print:block print:h-auto print:overflow-visible print:bg-transparent">
@@ -43,7 +43,7 @@ export function AppShell({ children, user, signedIn, banner }: { children: React
       </div>
       <div className="flex min-h-0 flex-1 print:block">
         <div className="contents print:hidden">
-          <Sidebar pathname={pathname} collapsed={collapsed} onToggleCollapsed={wide ? toggleCollapsed : undefined} user={user} />
+          <Sidebar pathname={pathname} collapsed={collapsed} onToggleCollapsed={wide ? toggleCollapsed : undefined} user={user} features={features} />
         </div>
         <main id="content" className="yv-scroll min-w-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] print:overflow-visible">
           {banner}
@@ -51,7 +51,7 @@ export function AppShell({ children, user, signedIn, banner }: { children: React
         </main>
       </div>
       <div className="contents print:hidden">
-        <MobileBottomNav pathname={pathname} user={user} />
+        <MobileBottomNav pathname={pathname} user={user} features={features} />
         <Toaster />
       </div>
     </div>

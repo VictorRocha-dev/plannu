@@ -132,7 +132,7 @@ export function MoveDialog({ kind, reserve, accounts, today, onClose }: Props) {
   const otherAccount = <DetailSelect label={deposit ? "De" : "Para"} options={[...others.map(optionOf), outsideOption(deposit ? "De fora do app" : "Para fora do app")]} value={other} onChange={setOther} />;
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={close}
       size="sm"

@@ -826,7 +826,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel the subscription
-         * @description No new charges. The paid period (or the trial) stays usable until its end.
+         * @description No new charges. The paid period stays usable until its end.
          */
         post: operations["cancelBilling"];
         delete?: never;
@@ -1641,7 +1641,7 @@ export interface paths {
         };
         /**
          * Subscriptions at a glance
-         * @description Accounts per status, the expected monthly revenue, trials ending in 7 days and new accounts per day. Needs the realm role plannu-admin.
+         * @description Accounts per status, the expected monthly revenue, paid periods ending in 7 days and new accounts per day. Needs the realm role plannu-admin.
          */
         get: operations["summaryAdminSubscription"];
         put?: never;
@@ -2625,18 +2625,11 @@ export interface components {
             /** @description false: this server does not charge, and nothing is blocked */
             enabled: boolean;
             /** @enum {string|null} */
-            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
+            status: "NONE" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
             /** @enum {string} */
             access: "FULL" | "READ_ONLY";
             /** @enum {string|null} */
             plan: "MONTHLY" | "YEARLY" | null;
-            /**
-             * Format: date
-             * @description Brasília day the trial ends
-             */
-            trialEndsOn: string | null;
-            /** Format: int32 */
-            trialDaysLeft: number | null;
             /**
              * Format: date
              * @description Last day of the paid period
@@ -2647,6 +2640,8 @@ export interface components {
             /** @description The CPF was already given (an Asaas customer exists) */
             hasCustomer: boolean;
             canCancel: boolean;
+            /** @description A subscription was made and its first payment has not been seen yet: show the waiting state; the answer is refreshed from Asaas, so polling this endpoint every few seconds is enough */
+            awaitingPayment: boolean;
             /** @description The plans that can be subscribed to, with their prices */
             plans: components["schemas"]["PlanOption"][];
         };
@@ -3164,7 +3159,7 @@ export interface components {
         };
         StatusCount: {
             /** @enum {string} */
-            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP";
+            status: "NONE" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP";
             /** Format: int64 */
             accounts: number;
         };
@@ -3571,10 +3566,10 @@ export interface components {
             /** @enum {string|null} */
             plan: "MONTHLY" | "YEARLY" | null;
             /** @enum {string|null} */
-            status: "TRIALING" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
+            status: "NONE" | "ACTIVE" | "PAST_DUE" | "CANCELED" | "EXPIRED" | "COMP" | null;
             /**
              * Format: date-time
-             * @description When the trial or the paid period ends
+             * @description When the paid period ends
              */
             endsAt: string | null;
             /**
@@ -3736,9 +3731,9 @@ export interface components {
             expectedMonthlyRevenueCents: number;
             /**
              * Format: int64
-             * @description Trials that end in the next 7 days
+             * @description Paid accounts whose period ends in the next 7 days (a renewal due, or a canceled account about to lose access)
              */
-            trialsEndingInSevenDays: number;
+            periodsEndingInSevenDays: number;
             /** @description New accounts per Brasília day, the last 30 days ending today, oldest first */
             newAccounts: components["schemas"]["DailyAccounts"][];
         };

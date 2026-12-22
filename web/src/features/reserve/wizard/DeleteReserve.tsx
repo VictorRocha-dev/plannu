@@ -24,7 +24,7 @@ export function DeleteReserve({ disabled, onDeleted, onError }: { disabled: bool
       <Button variant="dangerOutline" icon={TrashIcon} disabled={disabled} onClick={() => setAsking(true)}>
         Excluir reserva
       </Button>
-      <Dialog
+      <Dialog writes
         open={asking}
         alert
         onClose={() => setAsking(false)}

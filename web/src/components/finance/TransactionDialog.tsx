@@ -307,7 +307,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   const invested = Boolean(transaction?.investment_kind);
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title={title}
@@ -479,7 +479,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
         ) : null}
       </div>
 
-      <Dialog
+      <Dialog writes
         open={scopeAsk !== null}
         onClose={() => setScopeAsk(null)}
         size="sm"

@@ -4,11 +4,6 @@ import { expect, test } from "@playwright/test";
 // so month-based screens (overview, Lançamentos, reports) are covered by text assertions instead of pixels.
 // This file runs first: it expects the untouched database of a new run.
 test.describe("visual baselines", () => {
-  test("pricing page", async ({ page }) => {
-    await page.goto("/precos");
-    await expect(page).toHaveScreenshot("pricing.png", { fullPage: true });
-  });
-
   test("budget introduction", async ({ page }) => {
     await page.goto("/orcamento");
     await expect(page.getByText("O que é o orçamento")).toBeVisible();

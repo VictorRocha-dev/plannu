@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import { Logo } from "../brand/Logo";
 import { MobileMenu } from "./MobileMenu";
 import { NavIcon } from "./NavIcon";
-import type { ShellUser } from "./Sidebar";
+import type { ShellFeatures, ShellUser } from "./Sidebar";
 import { ThemeToggle } from "./ThemeToggle";
 
 /** Phone top bar (brand and the theme switch). */
@@ -33,7 +33,7 @@ const slotClasses = (active: boolean) =>
   );
 
 /** Phone bottom bar: the main pages and "Menu", which opens all of them. */
-export function MobileBottomNav({ pathname, user }: { pathname: string; user: ShellUser | null }) {
+export function MobileBottomNav({ pathname, user, features }: { pathname: string; user: ShellUser | null; features: ShellFeatures }) {
   const [menu, setMenu] = useState(false);
   // On a page that is not in the bar, "Menu" is where it came from.
   const elsewhere = !mobileNavigation.some((item) => isCurrentItem(pathname, item));
@@ -60,7 +60,7 @@ export function MobileBottomNav({ pathname, user }: { pathname: string; user: Sh
           </li>
         </ul>
       </nav>
-      <MobileMenu open={menu} onClose={() => setMenu(false)} pathname={pathname} user={user} />
+      <MobileMenu open={menu} onClose={() => setMenu(false)} pathname={pathname} user={user} features={features} />
     </>
   );
 }

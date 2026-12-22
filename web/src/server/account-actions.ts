@@ -10,6 +10,8 @@ import { authBypassed, safeCallbackUrl } from "./auth-mode";
 import { getControl } from "./control/db";
 import { endKeycloakSession } from "./keycloak-session";
 import { currentAccount, forgetAccount, LOCAL_OWNER_ID, requireUser, UnauthorizedError } from "./session";
+import { DEMO_READ_ONLY_MESSAGE } from "@/features/demo/messages";
+import { DEMO_USER_ID } from "./demo";
 import { acceptTerms, OwnerProtectedError, renameUser } from "./tenancy/accounts";
 import { deleteUserAccount } from "./tenancy/service";
 
@@ -36,6 +38,7 @@ export async function completeSignUpAction(_previous: FormState, formData: FormD
     throw err;
   });
   const name = personName.safeParse(formData.get("name") ?? "");
+  if (user.userId === DEMO_USER_ID) return { error: DEMO_READ_ONLY_MESSAGE };
   if (!name.success) return { error: name.error.issues[0]?.message ?? "Informe seu nome." };
   if (formData.get("terms") !== "on") return { error: "Para continuar, aceite os Termos de uso e a Política de privacidade." };
   await acceptTerms(await getControl(), user.userId, { name: name.data, version: TERMS_VERSION });
@@ -46,6 +49,8 @@ export async function completeSignUpAction(_previous: FormState, formData: FormD
 export async function renameAccountAction(_previous: FormState, formData: FormData): Promise<FormState> {
   try {
     const user = await requireUser();
+    // The demo user is shared by every visitor: its row in the control database is never changed from a screen.
+    if (user.userId === DEMO_USER_ID) return { error: DEMO_READ_ONLY_MESSAGE };
     const name = personName.safeParse(formData.get("name") ?? "");
     if (!name.success) return { error: name.error.issues[0]?.message ?? "Informe seu nome." };
     if (user.userId === LOCAL_OWNER_ID) return { error: "Rode npm run tenancy:adopt para guardar o nome." };
@@ -65,6 +70,7 @@ export async function deleteAccountAction(_previous: FormState, formData: FormDa
   try {
     await requireUser();
     const account = await currentAccount();
+    if (account.userId === DEMO_USER_ID) return { error: DEMO_READ_ONLY_MESSAGE };
     if (account.owner) return { error: "A conta do dono não pode ser excluída." };
     if (String(formData.get("confirm") ?? "").trim().toUpperCase() !== DELETE_CONFIRMATION) return { error: `Digite ${DELETE_CONFIRMATION} para confirmar.` };
     await deleteUserAccount(account.userId);

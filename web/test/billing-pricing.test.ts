@@ -1,31 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { formatCpf, isValidCpf } from "@/features/billing/cpf";
 import { bannerOf, statusSummary } from "@/features/billing/labels";
-import { PLANS, planOfCharge, TRIAL_DAYS } from "@/features/billing/pricing";
-import { centsToValue, valueToCents } from "@/server/billing/asaas";
-import type { BillingOverview } from "@/server/billing/service";
+import { PLANS, planOfCharge } from "@/features/billing/pricing";
+import type { BillingOverview } from "@/server/api/billing";
 
 describe("pricing", () => {
   it("has the owner's price in cents: R$ 19,90 a month", () => {
-    expect(TRIAL_DAYS).toBe(7);
     expect(PLANS.monthly).toMatchObject({ chargeCents: 1990, monthlyCents: 1990, months: 1 });
   });
 
   it("keeps the old yearly plan only so earlier subscriptions still resolve", () => {
-    expect(PLANS.yearly).toMatchObject({ chargeCents: 23880, months: 12 });
+    expect(PLANS.yearly).toMatchObject({ chargeCents: 19900, months: 12 });
   });
 
   it("finds the plan of a charge by its amount", () => {
     expect(planOfCharge(1990)).toBe("monthly");
-    expect(planOfCharge(23880)).toBe("yearly");
+    expect(planOfCharge(19900)).toBe("yearly");
     expect(planOfCharge(2600)).toBeNull();
-  });
-
-  it("converts cents to Asaas values and back without float drift", () => {
-    expect(centsToValue(2600)).toBe(26);
-    expect(centsToValue(23880)).toBe(238.8);
-    expect(valueToCents(238.8)).toBe(23880);
-    expect(valueToCents(19.9)).toBe(1990);
   });
 });
 
@@ -55,24 +46,32 @@ describe("CPF", () => {
 
 describe("texts", () => {
   const base: BillingOverview = {
-    status: "trialing", access: "full", plan: null, trialEndsOn: "2026-12-20", trialDaysLeft: 5, periodEndsOn: null, nextCharge: null, hasCustomer: false, canCancel: false,
+    status: "active", access: "full", courtesy: null, courtesyEndsOn: null, plan: "monthly", method: "pix", card: null, periodEndsOn: "2027-01-15", nextCharge: null, nextPlan: null, hasCustomer: true, canCancel: true, awaitingPayment: false, plans: [], pending: null,
   };
 
   it("summarizes each state in pt-BR", () => {
-    expect(statusSummary(base).title).toBe("Teste grátis: faltam 5 dias");
-    expect(statusSummary({ ...base, trialDaysLeft: 1 }).title).toBe("Teste grátis: falta 1 dia");
-    expect(statusSummary({ ...base, trialDaysLeft: 0 }).title).toBe("Teste grátis: termina hoje");
-    expect(statusSummary({ ...base, status: "active", periodEndsOn: "2027-01-15" }).title).toBe("Ativa até 15/01");
+    expect(statusSummary(base).title).toBe("Ativa até 15/01");
+    expect(statusSummary({ ...base, periodEndsOn: null }).title).toBe("Ativa");
     expect(statusSummary({ ...base, status: "past_due" }).title).toBe("Pagamento pendente");
-    expect(statusSummary({ ...base, status: "canceled", periodEndsOn: "2027-01-15" }).detail).toContain("até 15/01/2027");
+    expect(statusSummary({ ...base, status: "canceled" }).detail).toContain("até 15/01/2027");
     expect(statusSummary({ ...base, status: "canceled", access: "read_only" }).badge).toBe("Somente leitura");
+    expect(statusSummary({ ...base, status: "comp" }).badge).toBe("Cortesia");
   });
 
-  it("builds the banner", () => {
-    expect(bannerOf(base)).toEqual({ kind: "trial", text: "Seu teste termina em 5 dias" });
-    expect(bannerOf({ ...base, trialDaysLeft: 1 })?.text).toBe("Seu teste termina em 1 dia");
-    expect(bannerOf({ ...base, access: "read_only" })).toEqual({ kind: "read_only", text: "Assinatura vencida: modo somente leitura" });
-    expect(bannerOf({ ...base, status: "active" })).toBeNull();
+  it("never speaks of a free trial", () => {
+    for (const status of ["active", "past_due", "canceled", "expired", "comp"] as const) {
+      const { badge, title, detail } = statusSummary({ ...base, status });
+      expect(`${badge} ${title} ${detail}`, status).not.toMatch(/teste|grátis/i);
+    }
+  });
+
+  it("builds the banner only for a subscription that ended", () => {
+    expect(bannerOf({ ...base, access: "read_only", status: "expired" })).toEqual({ kind: "read_only", text: "Assinatura vencida: modo somente leitura" });
+    expect(bannerOf(base)).toBeNull();
     expect(bannerOf({ ...base, status: "past_due" })).toBeNull();
+  });
+
+  it("gives an account that never paid no banner: it has a page of its own", () => {
+    expect(bannerOf({ ...base, status: "none", access: "read_only" })).toBeNull();
   });
 });

@@ -2,7 +2,6 @@ import { ATTACHMENT_ERRORS, MAX_ATTACHMENT_BYTES } from "@/domain/attachments";
 import { isId } from "@/domain/ids";
 import { addAttachment } from "@/server/api/attachments";
 import { apiFailure } from "@/server/api/route";
-import { requireWritable, subscriptionErrorMessage } from "@/server/billing/access";
 import { authorize } from "@/server/route-guard";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
@@ -30,13 +29,10 @@ export async function POST(request: Request) {
     // Malformed escape: the file gets the default name.
   }
   try {
-    await requireWritable();
     const content = new Uint8Array(await request.arrayBuffer());
     if (!Number.isNaN(declared) && declared !== content.length) return fail("O envio foi interrompido. Tente de novo.", 400);
     return Response.json(await addAttachment({ transaction_id: transaction, name, content, content_length: content.length }), { status: 201 });
   } catch (err) {
-    const subscription = subscriptionErrorMessage(err);
-    if (subscription) return fail(subscription, 403);
     return apiFailure(err, { notFound: "Lançamento inválido.", failed: { status: 500, error: "Não foi possível anexar o arquivo." } });
   }
 }

@@ -132,7 +132,7 @@ export function AccountDetailView({ account, recent }: { account: Account; recen
 
       <AccountDialog open={dialog === "edit"} account={account} onClose={close} />
       {dialog === "adjust" ? <AdjustBalanceDialog account={account} onClose={close} /> : null}
-      <Dialog
+      <Dialog writes
         open={dialog === "delete"}
         alert
         onClose={close}

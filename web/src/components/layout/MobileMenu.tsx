@@ -1,21 +1,22 @@
 "use client";
 
+import { PlanInactiveCard } from "@/features/billing/PlanInactiveCard";
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { CreditCardIcon, LogOutIcon, UserIcon } from "@/components/icons";
-import { isCurrentItem, navigation } from "@/config/navigation";
+import { LogOutIcon, ShieldCheckIcon, UserIcon } from "@/components/icons";
+import { adminLink, isCurrentItem, navigation } from "@/config/navigation";
 import { cx } from "@/lib/cx";
 import { readTheme, serverTheme, setTheme, subscribeTheme } from "@/lib/theme";
 import { signOutAction } from "@/server/auth-actions";
 import { Dialog } from "../ui/Dialog";
 import { Switch } from "../ui/Switch";
 import { NavIcon } from "./NavIcon";
-import type { ShellUser } from "./Sidebar";
+import type { ShellFeatures, ShellUser } from "./Sidebar";
 
-type MobileMenuProps = { open: boolean; onClose: () => void; pathname: string; user: ShellUser | null };
+type MobileMenuProps = { open: boolean; onClose: () => void; pathname: string; user: ShellUser | null; features: ShellFeatures };
 
 /** Every page of the app in a bottom sheet, for phones, with the settings across the last row. */
-export function MobileMenu({ open, onClose, pathname, user }: MobileMenuProps) {
+export function MobileMenu({ open, onClose, pathname, user, features }: MobileMenuProps) {
   const dark = useSyncExternalStore(subscribeTheme, readTheme, serverTheme) === "dark";
   return (
     <Dialog open={open} onClose={onClose} title="Menu">
@@ -43,23 +44,29 @@ export function MobileMenu({ open, onClose, pathname, user }: MobileMenuProps) {
           })}
         </ul>
       </nav>
+      {features.inactive ? <div className="mt-4"><PlanInactiveCard onNavigate={onClose} /></div> : null}
       <div className="mt-4 flex flex-col divide-y divide-line border-t border-line *:min-h-14 *:items-center">
         <div className="flex">
           <Switch className="w-full items-center!" checked={dark} onChange={(on) => setTheme(on ? "dark" : "light")} label="Modo escuro" />
         </div>
-        <Link href="/conta" onClick={onClose} className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
-          <UserIcon aria-hidden="true" className="size-6 text-ink-muted" />
-          Minha conta
-        </Link>
-        <Link href="/assinatura" onClick={onClose} className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
-          <CreditCardIcon aria-hidden="true" className="size-6 text-ink-muted" />
-          Assinatura
-        </Link>
+        {features.demo ? null : (
+          <Link href="/conta" onClick={onClose} className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
+            <UserIcon aria-hidden="true" className="size-6 text-ink-muted" />
+            Minha conta
+          </Link>
+        )}
+        {features.admin ? (
+          <Link href={adminLink.href} onClick={onClose} className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
+            <ShieldCheckIcon aria-hidden="true" className="size-6 text-ink-muted" />
+            {adminLink.label}
+          </Link>
+        ) : null}
+
         {user ? (
           <form action={signOutAction} className="flex">
             <button type="submit" className="flex min-h-14 w-full items-center gap-3 text-left text-[15px] font-medium text-ink">
               <LogOutIcon aria-hidden="true" className="size-6 text-ink-muted" />
-              Sair
+              {features.demo ? "Sair da demonstração" : "Sair"}
             </button>
           </form>
         ) : null}

@@ -43,7 +43,25 @@
     ".e2e/next-onb/types/**/*.ts",
     ".e2e/next-onb/dev/types/**/*.ts",
     ".e2e/next-lp/types/**/*.ts",
-    ".e2e/next-lp/dev/types/**/*.ts"
+    ".e2e/next-lp/dev/types/**/*.ts",
+    ".e2e/next-adm/types/**/*.ts",
+    ".e2e/next-adm/dev/types/**/*.ts",
+    ".e2e/next-lpb/types/**/*.ts",
+    ".e2e/next-lpb/dev/types/**/*.ts",
+    ".e2e/next-fix/types/**/*.ts",
+    ".e2e/next-fix/dev/types/**/*.ts",
+    ".e2e/next-demo-59929/types/**/*.ts",
+    ".e2e/next-demo-59929/dev/types/**/*.ts",
+    ".e2e/next-demo-64512/types/**/*.ts",
+    ".e2e/next-demo-64512/dev/types/**/*.ts",
+    ".e2e/next-demo-61117/types/**/*.ts",
+    ".e2e/next-demo-61117/dev/types/**/*.ts",
+    ".e2e/next-demo-50325/types/**/*.ts",
+    ".e2e/next-demo-50325/dev/types/**/*.ts",
+    ".e2e/next-demo-62171/types/**/*.ts",
+    ".e2e/next-demo-62171/dev/types/**/*.ts",
+    ".e2e/next-demo-52518/types/**/*.ts",
+    ".e2e/next-demo-52518/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

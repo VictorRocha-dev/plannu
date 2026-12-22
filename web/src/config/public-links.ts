@@ -20,6 +20,13 @@ export const demoUrl = (): string | null => clean(process.env.NEXT_PUBLIC_DEMO_U
 /** Where the product lives (NEXT_PUBLIC_SITE_URL, then AUTH_URL), for canonical, Open Graph and the sitemap. No trailing slash. */
 export const siteUrl = (): string => (clean(process.env.NEXT_PUBLIC_SITE_URL) ?? clean(process.env.AUTH_URL) ?? "http://localhost:5175").replace(/\/+$/, "");
 
+/**
+ * The address search engines and assistants should use for the public pages (NEXT_PUBLIC_SITE_URL only, no trailing slash).
+ * Null while it is not set: then nothing publishes an address (no canonical, no sitemap) and the pages ask not to be indexed,
+ * so a staging server or a forgotten variable never puts a wrong address in a search index. Unlike `siteUrl`, no fallback.
+ */
+export const publicSiteUrl = (): string | null => clean(process.env.NEXT_PUBLIC_SITE_URL)?.replace(/\/+$/, "") ?? null;
+
 /** The address of Plannu's MCP server (NEXT_PUBLIC_MCP_URL). Null until it is online. */
 export const mcpUrl = (): string | null => clean(process.env.NEXT_PUBLIC_MCP_URL);
 

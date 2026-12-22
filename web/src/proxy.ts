@@ -7,10 +7,9 @@ import { authBypassed } from "@/server/auth-mode";
 /**
  * Every page and /api route needs a session: pages go to /login (and come back through callbackUrl), /api answers 401 JSON.
  * A session whose user has not finished "Criar conta" only reaches that step. The data itself is checked again where it is
- * read (requireUser). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page and the payment provider's webhook
- * (which checks its own token). Pages also get a Content-Security-Policy with a fresh nonce.
+ * read (requireUser). Open: the home (it shows the welcome page to visitors), the login, Auth.js itself, the terms, the pricing page. Pages also get a Content-Security-Policy with a fresh nonce.
  */
-const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/api\/billing\/webhook\/?$/];
+const PUBLIC = [/^\/$/, /^\/login(\/start)?\/?$/, /^\/demo\/?$/, /^\/api\/auth(\/|$)/, /^\/termos\/?$/, /^\/privacidade\/?$/, /^\/precos\/?$/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/manifest\.webmanifest$/];
 const ONBOARDING = /^\/criar-conta\/?$/;
 
 const isApi = (pathname: string) => pathname === "/api" || pathname.startsWith("/api/");
@@ -49,6 +48,8 @@ function pass(request: NextRequest) {
   const policy = contentSecurityPolicy(nonce);
   const headers = new Headers(request.headers);
   headers.set("x-nonce", nonce);
+  // The root layout cannot see the URL: it needs the path to keep an account that never paid on its subscription page.
+  headers.set("x-pathname", request.nextUrl.pathname);
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
@@ -71,6 +72,12 @@ const guarded = auth((req: NextAuthRequest, _event: NextFetchEvent) => {
     return NextResponse.redirect(step);
   }
   if (isApi(pathname)) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  // A demo visit that ran out: a new one, not a login (the demo has no account to sign in to).
+  if (req.auth?.demo) {
+    const again = new URL("/demo", req.nextUrl.origin);
+    if (pathname !== "/") again.searchParams.set("callbackUrl", `${pathname}${search}`);
+    return NextResponse.redirect(again);
+  }
   const login = new URL("/login", req.nextUrl.origin);
   if (pathname !== "/") login.searchParams.set("callbackUrl", `${pathname}${search}`);
   return NextResponse.redirect(login);

@@ -1,7 +1,6 @@
 import { brDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
-import type { AsaasBillingType, AsaasPaymentStatus } from "@/server/billing/asaas";
-import type { BillingOverview } from "@/server/billing/service";
+import type { BillingOverview } from "@/server/api/billing";
 import { PLANS, type PlanId } from "./pricing";
 
 // pt-BR texts of the billing screens.
@@ -11,26 +10,12 @@ export type BillingTone = "accent" | "neutral" | "signal" | "danger";
 /** 15/01/2027 → 15/01. */
 export const dayMonth = (date: string) => brDate(date).slice(0, 5);
 
-/** The last day the user keeps full access after canceling: the paid period or the trial, whichever ends later. */
-export const accessUntil = (o: Pick<BillingOverview, "periodEndsOn" | "trialEndsOn">): string | null =>
-  [o.periodEndsOn, o.trialEndsOn].filter((d): d is string => Boolean(d)).sort().pop() ?? null;
+/** The last day the user keeps full access after canceling: the end of the paid period. */
+export const accessUntil = (o: Pick<BillingOverview, "periodEndsOn">): string | null => o.periodEndsOn;
 
-export const daysText = (days: number) => (days === 1 ? "1 dia" : `${days} dias`);
-
-/** "Teste grátis: faltam 5 dias", "Ativa até 15/01", "Pagamento pendente", "Cancelada"... */
+/** "Ativa até 15/01", "Pagamento pendente", "Cancelada"... */
 export function statusSummary(o: BillingOverview): { badge: string; title: string; detail: string; tone: BillingTone } {
   switch (o.status) {
-    case "trialing":
-      if (o.access === "full") {
-        const left = o.trialDaysLeft ?? 0;
-        return {
-          badge: "Teste grátis",
-          title: left === 0 ? "Teste grátis: termina hoje" : `Teste grátis: ${left === 1 ? "falta" : "faltam"} ${daysText(left)}`,
-          detail: o.trialEndsOn ? `Seu teste vai até ${brDate(o.trialEndsOn)}. Assine para continuar editando depois disso.` : "Assine para continuar editando depois do teste.",
-          tone: "accent",
-        };
-      }
-      return { badge: "Somente leitura", title: "Teste encerrado", detail: "Seus dados estão em modo somente leitura. Assine para voltar a editar.", tone: "danger" };
     case "active":
       return {
         badge: "Ativa",
@@ -61,7 +46,8 @@ export function statusSummary(o: BillingOverview): { badge: string; title: strin
 export const planText = (plan: PlanId) =>
   plan === "yearly" ? `Anual · ${formatBRL(PLANS.yearly.chargeCents)}/ano` : `Mensal · ${formatBRL(PLANS.monthly.chargeCents)}/mês`;
 
-export const PAYMENT_STATUS: Record<AsaasPaymentStatus, { label: string; tone: BillingTone }> = {
+/** By the Asaas status of a charge; a status that is not here is shown as it came. */
+export const PAYMENT_STATUS: Record<string, { label: string; tone: BillingTone }> = {
   PENDING: { label: "Aguardando pagamento", tone: "signal" },
   RECEIVED: { label: "Pago", tone: "accent" },
   CONFIRMED: { label: "Pago", tone: "accent" },
@@ -78,7 +64,7 @@ export const PAYMENT_STATUS: Record<AsaasPaymentStatus, { label: string; tone: B
   AWAITING_RISK_ANALYSIS: { label: "Em análise", tone: "signal" },
 };
 
-export const PAYMENT_METHOD: Record<AsaasBillingType, string> = {
+export const PAYMENT_METHOD: Record<string, string> = {
   UNDEFINED: "A escolher",
   PIX: "Pix",
   BOLETO: "Boleto",
@@ -88,17 +74,11 @@ export const PAYMENT_METHOD: Record<AsaasBillingType, string> = {
   DEPOSIT: "Depósito",
 };
 
-export type BannerKind = "trial" | "read_only";
-
 /** Cookie that hides the banner for the rest of the day (read on the server, so it never flashes). */
 export const BANNER_COOKIE = "plannu-billing-banner";
 
-/** The slim banner above the app: the trial running out, or the read-only mode. Null when there is nothing to say. */
-export function bannerOf(o: Pick<BillingOverview, "status" | "access" | "trialDaysLeft">): { kind: BannerKind; text: string } | null {
-  if (o.access === "read_only") return { kind: "read_only", text: "Assinatura vencida: modo somente leitura" };
-  if (o.status === "trialing") {
-    const left = o.trialDaysLeft ?? 0;
-    return { kind: "trial", text: left === 0 ? "Seu teste termina hoje" : `Seu teste termina em ${daysText(left)}` };
-  }
-  return null;
+/** The slim banner above the app: the read-only mode of a subscription that ended. Null when there is nothing to say (and for an account that never paid, which has its own page). */
+export function bannerOf(o: Pick<BillingOverview, "status" | "access">): { kind: "read_only"; text: string } | null {
+  if (o.status === "none") return null;
+  return o.access === "read_only" ? { kind: "read_only", text: "Assinatura vencida: modo somente leitura" } : null;
 }

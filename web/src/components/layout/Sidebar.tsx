@@ -1,9 +1,10 @@
 "use client";
 
-import { CreditCardIcon, LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon } from "@/components/icons";
+import { PlanInactiveCard } from "@/features/billing/PlanInactiveCard";
+import { LogOutIcon, PanelLeftCloseIcon, PanelLeftOpenIcon, ShieldCheckIcon } from "@/components/icons";
 import Link from "next/link";
 import type { ReactElement } from "react";
-import { isCurrentItem, navigationGroups, type NavItem } from "@/config/navigation";
+import { adminLink, isActive, isCurrentItem, navigationGroups, type NavItem } from "@/config/navigation";
 import { cx } from "@/lib/cx";
 import { signOutAction } from "@/server/auth-actions";
 import { Logo, LogoSymbol } from "../brand/Logo";
@@ -12,6 +13,9 @@ import { Tooltip } from "../ui/Tooltip";
 import { NavIcon } from "./NavIcon";
 
 export type ShellUser = { name: string; email: string; image: string | null };
+
+/** What the shell shows depending on who is signed in: "Administração" for the owner. */
+export type ShellFeatures = { admin: boolean; /** An account that never paid: no menu, only its subscription page. */ focused: boolean; /** The live demo: the example account, without the pages of a real one (plan, account). */ demo?: boolean; /** The plan is not active: everything is readable, nothing can be changed. */ inactive?: boolean };
 
 const itemClasses = (collapsed: boolean, active = false) =>
   cx(
@@ -41,17 +45,35 @@ function NavLink({ item, pathname, collapsed }: { item: NavItem; pathname: strin
   );
 }
 
-type SidebarProps = { pathname: string; collapsed: boolean; onToggleCollapsed?: () => void; user: ShellUser | null };
+type SidebarProps = { pathname: string; collapsed: boolean; onToggleCollapsed?: () => void; user: ShellUser | null; features: ShellFeatures };
 
 /** Shown when the login is off (AUTH_DISABLED, local use). */
 const LOCAL_USER: ShellUser = { name: "Uso local", email: "Login desativado", image: null };
 
 /** Side menu fixed to the left edge: brand row, what the app does and its settings, then the signed-in user and "Sair". */
-export function Sidebar({ pathname, collapsed, onToggleCollapsed, user }: SidebarProps) {
+export function Sidebar({ pathname, collapsed, onToggleCollapsed, user, features }: SidebarProps) {
   const person = user ?? LOCAL_USER;
   const toggle = onToggleCollapsed ? (
     <IconButton tone="onNav" label={collapsed ? "Expandir menu" : "Recolher menu"} aria-expanded={!collapsed} icon={collapsed ? PanelLeftOpenIcon : PanelLeftCloseIcon} onClick={onToggleCollapsed} />
   ) : null;
+  const identity = (
+    <>
+      {person.image ? (
+        // eslint-disable-next-line @next/next/no-img-element -- Google profile photo
+        <img src={person.image} alt="" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full object-cover" />
+      ) : (
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-semibold text-on-accent">
+          {person.name.slice(0, 1).toUpperCase()}
+        </span>
+      )}
+      {collapsed ? null : (
+        <span className="min-w-0">
+          <span className="block truncate text-[14px] font-semibold">{person.name}</span>
+          <span className="block truncate text-[12.5px] text-nav-muted">{features.demo ? "Conta de exemplo" : person.email}</span>
+        </span>
+      )}
+    </>
+  );
   return (
     <aside
       className={cx(
@@ -79,41 +101,36 @@ export function Sidebar({ pathname, collapsed, onToggleCollapsed, user }: Sideba
       </nav>
 
       <div className={cx("shrink-0 border-t border-nav-border p-3", collapsed && "flex flex-col items-center px-2")}>
-        <WithTooltip collapsed={collapsed} content="Minha conta">
-        <Link
-          href="/conta"
-          aria-label={collapsed ? "Minha conta" : undefined}
-          aria-current={pathname === "/conta" ? "page" : undefined}
-          className={cx("flex items-center rounded-xl py-1.5 transition-colors hover:bg-nav-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus", !collapsed && "gap-3 px-2")}
-        >
-          {person.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- Google profile photo
-            <img src={person.image} alt="" referrerPolicy="no-referrer" className="size-10 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-semibold text-on-accent">
-              {person.name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          {collapsed ? null : (
-            <span className="min-w-0">
-              <span className="block truncate text-[14px] font-semibold">{person.name}</span>
-              <span className="block truncate text-[12.5px] text-nav-muted">{person.email}</span>
-            </span>
-          )}
-        </Link>
-        </WithTooltip>
-        <WithTooltip collapsed={collapsed} content="Assinatura">
-          <Link href="/assinatura" aria-label={collapsed ? "Assinatura" : undefined} aria-current={pathname === "/assinatura" ? "page" : undefined} className={cx(itemClasses(collapsed, pathname === "/assinatura"), "mt-1.5")}>
-            <CreditCardIcon aria-hidden="true" className="size-[22px]" />
-            {collapsed ? null : "Assinatura"}
-          </Link>
-        </WithTooltip>
+        {features.inactive ? <PlanInactiveCard collapsed={collapsed} /> : null}
+        {features.demo ? (
+          <div className={cx("flex items-center py-1.5", !collapsed && "gap-3 px-2")}>{identity}</div>
+        ) : (
+          <WithTooltip collapsed={collapsed} content="Minha conta">
+            <Link
+              href="/conta"
+              aria-label={collapsed ? "Minha conta" : undefined}
+              aria-current={pathname === "/conta" ? "page" : undefined}
+              className={cx("flex items-center rounded-xl py-1.5 transition-colors hover:bg-nav-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus", !collapsed && "gap-3 px-2")}
+            >
+              {identity}
+            </Link>
+          </WithTooltip>
+        )}
+        {features.admin ? (
+          <WithTooltip collapsed={collapsed} content={adminLink.label}>
+            <Link href={adminLink.href} aria-label={collapsed ? adminLink.label : undefined} aria-current={isActive(pathname, adminLink.href) ? "page" : undefined} className={cx(itemClasses(collapsed, isActive(pathname, adminLink.href)), "mt-1.5")}>
+              <ShieldCheckIcon aria-hidden="true" className="size-[22px]" />
+              {collapsed ? null : adminLink.label}
+            </Link>
+          </WithTooltip>
+        ) : null}
+
         {user ? (
           <form action={signOutAction} className="mt-1 w-full">
             <WithTooltip collapsed={collapsed} content="Sair">
               <button type="submit" aria-label={collapsed ? "Sair" : undefined} className={itemClasses(collapsed)}>
                 <LogOutIcon aria-hidden="true" className="size-[22px]" />
-                {collapsed ? null : "Sair"}
+                {collapsed ? null : features.demo ? "Sair da demonstração" : "Sair"}
               </button>
             </WithTooltip>
           </form>

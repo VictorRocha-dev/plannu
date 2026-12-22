@@ -157,7 +157,7 @@ export function MoveDialog({ kind, holding: h, accounts, spare, today, onClose }
   ) : null;
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={close}
       size={quoted ? "md" : "sm"}

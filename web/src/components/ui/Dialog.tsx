@@ -3,10 +3,11 @@
 import { Dialog as ArkDialog } from '@ark-ui/react/dialog';
 import { Portal } from '@ark-ui/react/portal';
 import { XIcon } from '@/components/icons';
-import type { ReactNode, RefObject } from 'react';
+import { useEffect, useEffectEvent, type ReactNode, type RefObject } from 'react';
 
 import { cx } from '../../lib/cx';
 import type { IconComponent } from './types';
+import { useWriteAccess } from './WriteAccess';
 
 type DialogTone = 'accent' | 'danger' | 'success' | 'signal';
 
@@ -48,6 +49,8 @@ interface DialogProps {
   /** Role "alertdialog" for confirmations. */
   alert?: boolean;
   hideClose?: boolean;
+  /** A form that adds or changes data: while the plan is inactive it does not open, the invitation to activate it does. */
+  writes?: boolean;
 }
 
 function CloseButton({ className }: { className?: string }) {
@@ -81,7 +84,18 @@ export function Dialog({
   initialFocus,
   alert = false,
   hideClose = false,
+  writes = false,
 }: DialogProps) {
+  const access = useWriteAccess();
+  const blocked = writes && access.readOnly;
+  const refuse = useEffectEvent(() => {
+    access.invite();
+    onClose();
+  });
+  useEffect(() => {
+    if (blocked && open) refuse();
+  }, [blocked, open]);
+  if (blocked) return null;
   const backdrop = (
     <ArkDialog.Backdrop className="fixed inset-0 z-50 bg-[var(--yv-overlay)] backdrop-blur-[2px] data-[state=open]:animate-[yv-fade_.2s_ease]" />
   );

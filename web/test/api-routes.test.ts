@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   authorize: vi.fn(),
-  requireWritable: vi.fn(),
   addAttachment: vi.fn(),
   attachmentFile: vi.fn(),
   readEvolution: vi.fn(),
@@ -10,10 +9,6 @@ const mocks = vi.hoisted(() => ({
   exportDataArchive: vi.fn(),
 }));
 vi.mock("../src/server/route-guard", () => ({ authorize: mocks.authorize }));
-vi.mock("../src/server/billing/access", () => ({
-  requireWritable: mocks.requireWritable,
-  subscriptionErrorMessage: (error: unknown) => (error instanceof Error && error.name === "SubscriptionRequired" ? "Sua assinatura venceu. Assine para continuar editando." : null),
-}));
 vi.mock("../src/server/api/attachments", () => ({ addAttachment: mocks.addAttachment, attachmentFile: mocks.attachmentFile }));
 vi.mock("../src/server/api/investments", () => ({ readEvolution: mocks.readEvolution }));
 vi.mock("../src/server/api/export", () => ({ exportTransactionsCsv: mocks.exportTransactionsCsv, exportDataArchive: mocks.exportDataArchive }));
@@ -41,7 +36,6 @@ const download = (id: string, query = "") => getFile(new Request(`http://localho
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.authorize.mockResolvedValue({ user: { userId: "u" } });
-  mocks.requireWritable.mockResolvedValue(undefined);
 });
 
 describe("attachment routes", () => {
@@ -62,16 +56,14 @@ describe("attachment routes", () => {
     expect(mocks.addAttachment).not.toHaveBeenCalled();
   });
 
-  it("answers what authorize denies, and 403 when the subscription only allows reading", async () => {
+  it("answers what authorize denies, and 403 with the message when the API says 402 subscription_required", async () => {
     mocks.authorize.mockResolvedValueOnce({ denied: denied() });
     expect((await upload(TX, PNG)).status).toBe(401);
-    const expired = new Error("expired");
-    expired.name = "SubscriptionRequired";
-    mocks.requireWritable.mockRejectedValueOnce(expired);
+    mocks.addAttachment.mockRejectedValueOnce(new ApiError(402, "Payment Required", "Sua assinatura venceu.", undefined, { code: "subscription_required" }));
     const response = await upload(TX, PNG);
     expect(response.status).toBe(403);
     expect(await response.json()).toEqual({ error: "Sua assinatura venceu. Assine para continuar editando." });
-    expect(mocks.addAttachment).not.toHaveBeenCalled();
+    expect(mocks.addAttachment).toHaveBeenCalledTimes(1);
   });
 
   it("shows the API's message for a file it refuses, and hides a failure behind its own", async () => {

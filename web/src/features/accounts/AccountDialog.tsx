@@ -48,7 +48,7 @@ function AccountForm({ onClose, account }: { onClose: () => void; account: Accou
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       title={account ? "Editar conta" : "Nova conta manual"}

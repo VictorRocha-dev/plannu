@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writ
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { startBillingFake } from "./fake-billing.mjs";
 import { startMarketServer } from "./market-server.mjs";
 import { startTokenIssuer } from "./token-issuer.mjs";
 
@@ -100,7 +101,7 @@ function sweepStale() {
   }
 }
 
-const started = { containerId: null, issuer: null, market: null, api: null, web: null, tmp: null };
+const started = { fake: null, containerId: null, issuer: null, market: null, api: null, web: null, tmp: null };
 let closing = false;
 
 async function shutdown(code = 0) {
@@ -108,6 +109,7 @@ async function shutdown(code = 0) {
   closing = true;
   killTree(started.web);
   killTree(started.api);
+  await started.fake?.close().catch(() => {});
   await started.issuer?.close().catch(() => {});
   await started.market?.close().catch(() => {});
   if (started.containerId) {
@@ -165,6 +167,11 @@ async function main() {
       AUTH_ISSUER_URI: started.issuer.issuer,
       FILES_DIR: resolve(started.tmp, "files"),
       // The real HTTP provider, with its four base addresses on the local market server: nothing reaches brapi, Yahoo or the BCB.
+      // The two test users that use the app are courtesy accounts, like the owner's friends: full access without paying. The
+      // "unpaid" user is left out on purpose, to see what an account that never paid gets.
+      PLANNU_BILLING_COMP_EMAILS: "e2e@plannu.test,admin@plannu.test,payer@plannu.test,expired@plannu.test,granted@plannu.test",
+      // The live demo: the example account is written when the API starts (e2e/16-demo.spec.ts uses it).
+      PLANNU_DEMO_ENABLED: "true",
       PLANNU_MARKET_PROVIDER: "http",
       PLANNU_MARKET_BRAPI_URL: started.market.url,
       PLANNU_MARKET_YAHOO_CHART_URL: started.market.url,
@@ -176,15 +183,20 @@ async function main() {
   await waitFor("api", async () => (await fetch(`${apiUrl}/actuator/health`)).ok, 120_000, () => started.api.exitCode === null);
   log(`api healthy on ${apiPort} (${((Date.now() - t0) / 1000).toFixed(1)}s since start)`);
 
-  const ready = { apiUrl, issuer: started.issuer.issuer, tokenUrl: started.issuer.tokenUrl };
+  // The web talks to the API through a fake of the payment endpoints; everything else reaches the real API.
+  started.fake = await startBillingFake({ target: apiUrl });
+  const ready = { apiUrl, fakeUrl: started.fake.url, issuer: started.issuer.issuer, tokenUrl: started.issuer.tokenUrl };
 
   // The local user comes without data, so the first-use guide would take every screen of the suite: its state starts as DONE (the
   // feature stays on; e2e/00-onboarding.spec.ts puts it back to PENDING for itself). The specs reach the API through harness.json.
-  const { access_token: token } = await (await fetch(started.issuer.tokenUrl)).json();
-  const seeded = await fetch(`${apiUrl}/preferences/onboarding`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ status: "DONE" }) });
-  if (!seeded.ok) throw new Error(`could not seed the first-use guide: ${seeded.status}`);
+  // The first-use guide is closed for the users that open the app itself (the ones whose plan the fake controls included).
+  for (const who of ["", "?user=expired", "?user=granted"]) {
+    const { access_token: token } = await (await fetch(`${started.issuer.tokenUrl}${who}`)).json();
+    const seeded = await fetch(`${apiUrl}/preferences/onboarding`, { method: "PUT", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ status: "DONE" }) });
+    if (!seeded.ok) throw new Error(`could not seed the first-use guide: ${seeded.status}`);
+  }
   mkdirSync(resolve(root, ".e2e"), { recursive: true });
-  writeFileSync(resolve(root, ".e2e", `harness-${process.env.E2E_PORT ?? "5176"}.json`), JSON.stringify({ apiUrl, tokenUrl: started.issuer.tokenUrl }));
+  writeFileSync(resolve(root, ".e2e", `harness-${process.env.E2E_PORT ?? "5176"}.json`), JSON.stringify({ apiUrl, fakeUrl: started.fake.url, tokenUrl: started.issuer.tokenUrl }));
 
   // 4. Next app, with its own build folder: it reads API_URL and gets its token from E2E_TOKEN_URL.
   if (process.env.E2E_SKIP_WEB !== "1") {
@@ -197,7 +209,7 @@ async function main() {
       env: {
         ...process.env,
         AUTH_DISABLED: "true",
-        API_URL: apiUrl,
+        API_URL: started.fake.url,
         E2E_TOKEN_URL: started.issuer.tokenUrl,
         PLANNU_DB: resolve(dir, "plannu-api-mode.db"),
         CONTROL_DATABASE_URL: resolve(dir, "control-api-mode.db"),

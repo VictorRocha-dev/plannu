@@ -36,7 +36,7 @@ export function PartDialog({ part: initial, isNew, errorOf, onSave, onRemove, on
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="sm"

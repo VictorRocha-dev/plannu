@@ -1,18 +1,8 @@
-// Plans and prices of Plannu in one place (owner's decision of 15/12/2026). Shared by the pricing page, the subscription
-// page and the server (Asaas charges, webhook). Money in cents, as everywhere in the app.
+// Plans and prices of Plannu in one place (owner's decision of 15/12/2026). Shared by the pricing page and the subscription
+// page; the API charges. Money in cents, as everywhere in the app. There is no free trial: the demo takes its place.
 
 export const PRODUCT_NAME = "Plannu";
 
-/** Free trial from sign-up, no card needed. */
-export const TRIAL_DAYS = 7;
-
-/** After a charge goes overdue, the app stays fully usable for this many days. */
-export const PAST_DUE_GRACE_DAYS = 3;
-
-/** Trials that ended this many days ago without any payment are listed for deletion. */
-export const ABANDONED_TRIAL_DAYS = 30;
-
-/** "yearly" is no longer sold: it stays only so subscriptions and webhooks created earlier keep resolving. No screen offers it. */
 export type PlanId = "monthly" | "yearly";
 
 export interface Plan {
@@ -29,7 +19,8 @@ export interface Plan {
 export const PLANS: Record<PlanId, Plan> = {
   // R$ 19,90 a month: "ajuda de custo" for the hosted server (owner's decision of 21/12/2026).
   monthly: { id: "monthly", label: "Mensal", months: 1, chargeCents: 1990, monthlyCents: 1990 },
-  yearly: { id: "yearly", label: "Anual", months: 12, chargeCents: 23880, monthlyCents: 1990 },
+  // R$ 199,00 a year, 17% less than twelve months (22/12/2026, to be confirmed by the owner).
+  yearly: { id: "yearly", label: "Anual", months: 12, chargeCents: 19900, monthlyCents: 1658 },
 };
 
 export const PLAN_IDS = Object.keys(PLANS) as PlanId[];

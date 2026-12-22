@@ -196,7 +196,7 @@ function AddFavoriteDialog({ favorites, folder, onClose }: { favorites: Favorite
   };
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="lg"
@@ -245,7 +245,7 @@ function FolderDialog({ folder, onClose, onSaved }: { folder: WatchFolder | null
     });
   };
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={() => !pending && onClose()}
       size="sm"
@@ -278,7 +278,7 @@ function DeleteFolder({ folder, onClose, onDeleted }: { folder: WatchFolder; onC
       onDeleted();
     });
   return (
-    <Dialog
+    <Dialog writes
       open
       alert
       onClose={() => !pending && onClose()}

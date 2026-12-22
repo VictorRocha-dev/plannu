@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { legalEntity } from "@/config/legal";
+import { legalEntity, reach } from "@/config/legal";
+import { publicMetadata } from "@/features/landing/metadata";
 import { LegalDocument } from "@/features/legal/LegalDocument";
-import { PLANS, TRIAL_DAYS } from "@/features/billing/pricing";
+import { PLANS } from "@/features/billing/pricing";
 import { formatBRL } from "@/domain/money";
 
-export const metadata: Metadata = { title: "Termos de uso" };
+export const metadata: Metadata = publicMetadata({ title: "Termos de uso", description: "As regras de uso do Plannu hospedado: assinatura, cancelamento, dados e responsabilidades. Quem hospeda o próprio Plannu não precisa destes termos.", path: "/termos" });
 
 export default function TermsPage() {
   const company = legalEntity();
@@ -39,15 +40,15 @@ export default function TermsPage() {
         </ul>
       </section>
       <section>
-        <h2>4. Plano, teste grátis e pagamento</h2>
+        <h2>4. Plano e pagamento</h2>
         <ul>
-          <li>Novas contas têm {TRIAL_DAYS} dias de teste grátis, com todas as funções. Não pedimos cartão para começar.</li>
+          <li>Para usar o Plannu no nosso servidor, é preciso assinar. Quem quiser conhecer antes pode ver a demonstração, que usa dados de exemplo.</li>
           <li>
-            Depois do teste, o uso continua mediante assinatura mensal de {price}, uma ajuda de custo que paga o servidor. A cobrança é recorrente e feita pelo nosso processador de pagamentos
+            O uso é mediante assinatura mensal de {price}, uma ajuda de custo que paga o servidor. A cobrança é recorrente e feita pelo nosso processador de pagamentos
             (Asaas), por Pix, boleto ou cartão de crédito. O preço vigente está na página <Link href="/precos">Preços</Link>.
           </li>
           <li>Sem assinatura ativa, a conta passa a funcionar em modo somente leitura: você continua vendo e exportando seus dados, mas não pode alterá-los.</li>
-          <li>Os dados do teste grátis têm a mesma proteção dos dados de quem assina. O que muda entre o teste e a assinatura é a possibilidade de editar, não a segurança nem a privacidade.</li>
+          <li>Os dados de quem deixou de assinar têm a mesma proteção dos dados de quem assina. O que muda é a possibilidade de editar, não a segurança nem a privacidade.</li>
         </ul>
       </section>
       <section>
@@ -56,7 +57,7 @@ export default function TermsPage() {
           <li>Você pode cancelar a assinatura a qualquer momento na página Assinatura. O acesso completo continua até o fim do período já pago, e não há nova cobrança.</li>
           <li>
             Direito de arrependimento: na primeira contratação, você pode desistir em até 7 (sete) dias da data do pagamento e receber de volta o valor pago, integralmente, nos termos do art. 49 do Código
-            de Defesa do Consumidor. Para isso, escreva para {company.emailContato}.
+            de Defesa do Consumidor. Para isso, fale conosco {reach(company.emailContato)}.
           </li>
           <li>Fora desse prazo, os valores de períodos já iniciados não são reembolsados, salvo falha do serviço atribuível a nós ou o que a lei determinar.</li>
         </ul>
@@ -83,7 +84,7 @@ export default function TermsPage() {
           <li>Você pode anexar comprovantes e notas aos lançamentos (até 10 MB por arquivo). Eles ficam guardados junto com os seus dados e só você os acessa.</li>
           <li>Em Minha conta, &quot;Exportar meus dados&quot; baixa um arquivo ZIP com todas as suas informações e os anexos. Em Configurações, você também exporta os lançamentos em CSV.</li>
           <li>
-            Em Minha conta, &quot;Excluir minha conta&quot; encerra o seu acesso. Você também pode pedir a eliminação dos seus dados escrevendo para {company.emailEncarregado}, e respondemos em até 15 dias.
+            Em Minha conta, &quot;Excluir minha conta&quot; encerra o seu acesso. Você também pode pedir a eliminação dos seus dados falando conosco {reach(company.emailEncarregado)}, e respondemos em até 15 dias.
           </li>
           <li>O tratamento de dados pessoais segue a <Link href="/privacidade">Política de privacidade</Link>.</li>
         </ul>
@@ -118,7 +119,7 @@ export default function TermsPage() {
       <section>
         <h2>13. Contato e foro</h2>
         <p>
-          Dúvidas e solicitações: {company.emailContato}. Fica eleito o foro do domicílio do consumidor para resolver questões relacionadas a estes termos, regidos pelas leis brasileiras.
+          Para dúvidas e solicitações, fale conosco {reach(company.emailContato)}. Fica eleito o foro do domicílio do consumidor para resolver questões relacionadas a estes termos, regidos pelas leis brasileiras.
         </p>
       </section>
     </LegalDocument>

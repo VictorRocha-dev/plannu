@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { legalEntity } from "@/config/legal";
+import { contactsLine, legalEntity, reach } from "@/config/legal";
+import { publicMetadata } from "@/features/landing/metadata";
 import { LegalDocument } from "@/features/legal/LegalDocument";
 
-export const metadata: Metadata = { title: "Política de privacidade" };
+export const metadata: Metadata = publicMetadata({ title: "Política de privacidade", description: "Quais dados o Plannu hospedado guarda, para quê, por quanto tempo e como você os exporta ou apaga, conforme a LGPD.", path: "/privacidade" });
 
 export default function PrivacyPage() {
   const company = legalEntity();
@@ -12,7 +13,7 @@ export default function PrivacyPage() {
         <h2>1. Controlador e encarregado</h2>
         <p>
           Esta política vale para o Plannu hospedado por nós. O controlador dos dados pessoais tratados nele é {company.razaoSocial}, CNPJ {company.cnpj}. O encarregado pelo tratamento de dados pessoais
-          (DPO) pode ser contatado em {company.emailEncarregado}. Esta política segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).
+          (DPO) pode ser contatado {reach(company.emailEncarregado)}. Esta política segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD).
         </p>
         <p>
           Se você instalar o Plannu no seu próprio servidor, esta política não se aplica: quem hospeda é o controlador dos dados que guarda. Nós não temos acesso a esse servidor nem aos dados dele.
@@ -26,7 +27,7 @@ export default function PrivacyPage() {
           <li>Assinatura: situação do plano, datas e identificadores do pagamento no processador (Asaas). O CPF informado para a cobrança é enviado ao Asaas e não é guardado por nós. Não guardamos o número do seu cartão.</li>
           <li>Dados técnicos: registros de acesso (data, hora e endereço IP) e cookies essenciais de sessão.</li>
         </ul>
-        <p>Os dados do teste grátis recebem exatamente a mesma proteção dos dados de quem assina.</p>
+        <p>Os dados de quem deixou de assinar recebem exatamente a mesma proteção dos dados de quem assina.</p>
       </section>
       <section>
         <h2>3. Para que usamos</h2>
@@ -81,9 +82,8 @@ export default function PrivacyPage() {
         <h2>9. Por quanto tempo guardamos</h2>
         <ul>
           <li>Seus dados ficam guardados enquanto a conta existir. Você pode pedir a eliminação deles a qualquer momento, como descrito abaixo.</li>
-          <li>Guardamos o e-mail de uma conta excluída para evitar o uso repetido do teste grátis e para cumprir obrigações legais.</li>
+          <li>Guardamos o e-mail de uma conta excluída para cumprir obrigações legais e para evitar fraudes.</li>
           <li>Dados de cobrança e fiscais, pelo prazo exigido pela legislação tributária; registros de acesso, pelo prazo do Marco Civil da Internet.</li>
-          <li>Contas em teste que não assinaram podem ser excluídas depois de pelo menos 30 dias do fim do teste.</li>
         </ul>
       </section>
       <section>
@@ -97,16 +97,16 @@ export default function PrivacyPage() {
           <li>saber com quem compartilhamos, revogar consentimentos e se opor a tratamentos;</li>
           <li>reclamar à Autoridade Nacional de Proteção de Dados (ANPD).</li>
         </ul>
-        <p>Para os pedidos, escreva para {company.emailEncarregado}. Respondemos em até 15 dias.</p>
+        <p>Para os pedidos, fale conosco {reach(company.emailEncarregado)}. Respondemos em até 15 dias.</p>
       </section>
       <section>
         <h2>11. Cookies</h2>
-        <p>Usamos apenas cookies essenciais: os da sessão de login e o de segurança do formulário, além de preferências como o tema (claro ou escuro) e o aviso de teste fechado. Não usamos cookies de rastreamento.</p>
+        <p>Usamos apenas cookies essenciais: os da sessão de login e o de segurança do formulário, além de preferências como o tema (claro ou escuro) e o aviso de assinatura vencida. Não usamos cookies de rastreamento.</p>
       </section>
       <section>
         <h2>12. Contato e mudanças</h2>
         <p>
-          Suporte: {company.emailContato}. Encarregado de dados: {company.emailEncarregado}. Mudanças relevantes nesta política serão avisadas no aplicativo ou por e-mail.
+          {contactsLine(company)} Mudanças relevantes nesta política serão avisadas no aplicativo ou por e-mail.
         </p>
       </section>
     </LegalDocument>

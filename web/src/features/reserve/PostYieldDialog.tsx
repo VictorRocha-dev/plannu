@@ -25,7 +25,7 @@ export function PostYieldDialog({ estimate, accounts, onClose }: { estimate: num
     });
 
   return (
-    <Dialog
+    <Dialog writes
       open
       onClose={onClose}
       size="sm"
