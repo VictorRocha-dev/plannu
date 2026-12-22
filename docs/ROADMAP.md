@@ -10,6 +10,13 @@ Anotado em 15/12/2026. A base já existe e roda só no computador do Victor: con
 - **Onboarding da conta nova:** hoje quem cria conta cai num Plannu vazio. Guiar os primeiros passos: criar a primeira conta e o primeiro cartão, importar um extrato OFX ou CSV, conhecer o teste grátis.
 - **Tela de login:** refazer o visual (o fluxo funciona; o problema é o estilo).
 - **Minha conta (perfil):** refazer o visual.
+- **Código aberto e ajuda de custo** (decidido pelo Victor em 21/12/2026):
+  - o código é liberado para quem quiser hospedar por conta própria, sem pagar nada;
+  - quem não quiser hospedar usa o nosso servidor: 7 dias grátis e depois uma ajuda de custo, que paga o servidor;
+  - no aviso do teste, em Assinatura e em Preços, "Hospedar por conta própria" aparece ao lado de "Assinar";
+  - uma configuração de instalação própria desliga teste, cobrança e bloqueio;
+  - o bloqueio de edição precisa valer também na API, e não só no site;
+  - antes de abrir: escolher a licença, limpar o histórico do git e escrever o guia de instalação.
 - **Assinatura:** refazer o visual.
 - **Pagamento dentro do Plannu (próximo passo, já aprovado):** hoje o Asaas abre a fatura numa tela separada, e o Victor prefere pagar sem sair do app. A API do Asaas permite:
   - Pix: mostrar o QR Code e o "copia e cola" na própria tela;
