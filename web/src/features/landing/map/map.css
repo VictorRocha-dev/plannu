@@ -1,5 +1,46 @@
-/* The map of the landing page: materials, lines and motion of its drawing. Colors come from the tokens, so light and dark agree. */
+/* The map of the landing page: its size, materials, lines and motion of its drawing. Colors come from the tokens, so light and dark agree. */
 @layer components {
+  /* The drawing, the card, the buttons and the hint fit in one window under the header: the height left for the drawing sets its
+     width, down to the one that keeps the names on the plates at 12 px. */
+  .map-section {
+    --map-rest: 116px;
+    --map-room: calc(100svh - 72px - var(--map-rest));
+    scroll-margin-top: calc(72px + clamp(8px, (100svh - 860px) / 2, 32px));
+  }
+  .map-wide {
+    max-width: clamp(900px, var(--map-room) * 1.81, 1180px);
+    margin-inline: auto;
+  }
+  /* The drawing and its buttons stand a little to the left, to leave the corner to the card. */
+  @media (min-width: 1280px) {
+    .map-aside {
+      padding-right: 88px;
+    }
+  }
+  .map-tall {
+    max-width: clamp(400px, (100svh - 320px) * 0.62, 520px);
+  }
+  /* The card takes a row of its own below the drawing. */
+  @media (max-width: 1279px) {
+    .map-section {
+      --map-rest: 236px;
+      scroll-margin-top: 68px;
+    }
+  }
+  @media (max-height: 799px) {
+    .map-section {
+      --map-rest: 84px;
+    }
+    .map-hint {
+      display: none;
+    }
+  }
+  @media (max-width: 1279px) and (max-height: 799px) {
+    .map-section {
+      --map-rest: 200px;
+    }
+  }
+
   .map-svg {
     --edge: rgb(16 30 76 / 0.3);
     --route: color-mix(in srgb, var(--yv-text-subtle) 55%, transparent);
@@ -37,16 +78,16 @@
     --shade: #c2440c;
   }
   .dark .iso-paper {
-    --lit: #2e3a66;
-    --shade: #0f1630;
+    --lit: #2b3654;
+    --shade: #0e1426;
   }
   .dark .iso-slate {
-    --lit: #55648f;
-    --shade: #1b2547;
+    --lit: #556286;
+    --shade: #1a233d;
   }
   .dark .iso-navy {
-    --lit: #6e82d4;
-    --shade: #1a2a6b;
+    --lit: #6579bd;
+    --shade: #1b2850;
   }
   .iso-line {
     stroke: var(--edge);
@@ -58,8 +99,13 @@
     stroke-width: 0.6;
   }
 
+  /* The floor reaches past the drawing, under the buttons: it never takes their clicks. */
+  .floor-tint,
+  .floor {
+    pointer-events: none;
+  }
   .floor-tint {
-    fill: var(--yv-surface-muted);
+    fill: var(--lp-band);
   }
   .floor {
     fill: none;

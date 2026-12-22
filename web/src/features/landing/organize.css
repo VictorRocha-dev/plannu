@@ -1,7 +1,7 @@
 /* The flow of "Do extrato bagunçado ao mês em ordem": three columns, the open one wide and lit, the other two narrow and dim. */
 @layer components {
   .lp-flow {
-    --lp-flow-h: 420px;
+    --lp-flow-h: 392px;
     display: grid;
     /* Rows on a phone: the open column takes what is left, the others keep their caption. */
     grid-template-rows: var(--r1) var(--r2) var(--r3);
@@ -48,7 +48,7 @@
     border-radius: 20px;
     border: 1px solid var(--yv-border);
     background: var(--yv-surface);
-    padding: 20px;
+    padding: 18px 20px;
     overflow: hidden;
     transition:
       opacity 0.6s ease,
@@ -66,6 +66,7 @@
   .lp-card[data-bare],
   .lp-col[data-open="true"] .lp-card[data-bare] {
     border: 0;
+    border-radius: 16px;
     background: none;
     box-shadow: none;
     padding: 0;
@@ -87,7 +88,7 @@
 
   @media (min-width: 1024px) {
     .lp-flow {
-      height: calc(var(--lp-flow-h) + 52px);
+      height: calc(var(--lp-flow-h) + 44px);
       grid-template-rows: none;
       grid-template-columns: var(--c1) 56px var(--c2) 56px var(--c3);
       transition: grid-template-columns 0.7s cubic-bezier(0.3, 0, 0.2, 1);
@@ -98,9 +99,9 @@
       --c3: minmax(0, 0.8fr);
     }
     .lp-flow[data-phase="2"] {
-      --c1: minmax(0, 0.8fr);
-      --c2: minmax(0, 1.5fr);
-      --c3: minmax(0, 0.7fr);
+      --c1: minmax(0, 0.9fr);
+      --c2: minmax(0, 1.35fr);
+      --c3: minmax(0, 0.8fr);
     }
     .lp-flow[data-phase="3"] {
       --c1: minmax(0, 0.8fr);
@@ -108,15 +109,15 @@
       --c3: minmax(0, 1.4fr);
     }
     .lp-flow[data-still="true"] {
-      height: calc(var(--lp-flow-h) + 52px);
-      --c1: minmax(0, 1fr);
-      --c2: minmax(0, 1fr);
-      --c3: minmax(0, 1.35fr);
+      height: calc(var(--lp-flow-h) + 44px);
+      --c1: minmax(0, 0.8fr);
+      --c2: minmax(0, 0.85fr);
+      --c3: minmax(0, 1.4fr);
     }
     /* Every column is as tall as the card; the caption sits under it. */
     .lp-cap {
       order: 1;
-      height: 52px;
+      height: 44px;
       align-items: flex-end;
     }
     .lp-col {
@@ -129,6 +130,19 @@
       position: relative;
       display: block;
       height: var(--lp-flow-h);
+    }
+  }
+
+  /* Narrow columns: the summary takes less room. */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .lp-card {
+      padding: 14px 16px;
+    }
+    .lp-flow[data-phase="3"],
+    .lp-flow[data-still="true"] {
+      --c1: minmax(0, 0.75fr);
+      --c2: minmax(0, 0.8fr);
+      --c3: minmax(0, 1.55fr);
     }
   }
 

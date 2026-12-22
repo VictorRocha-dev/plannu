@@ -9,8 +9,8 @@ const GROUND = 168;
 
 function Panel({ children, className }: { children: ReactNode; className: string }) {
   return (
-    <div aria-hidden="true" className={`flex h-[100px] items-end justify-center overflow-hidden ${className}`}>
-      <svg viewBox="0 0 420 196" className="h-[90%] w-auto max-w-full overflow-visible">
+    <div aria-hidden="true" className={`flex h-full items-center justify-center overflow-hidden px-3 py-2 ${className}`}>
+      <svg viewBox="30 -4 360 186" className="h-full max-h-[186px] w-full overflow-visible">
         {children}
       </svg>
     </div>

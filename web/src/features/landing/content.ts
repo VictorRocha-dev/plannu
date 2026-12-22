@@ -21,8 +21,8 @@ export const NAV = [
 export const MAIN_CTA = "Escolher como usar";
 
 export const HERO = {
-  title: "Suas finanças em ordem, do salário à fatura.",
-  lead: "Contas, cartões, orçamento, reserva e investimentos no mesmo app. O código é aberto: use no nosso servidor ou instale no seu.",
+  title: "Organize suas finanças de graça, no seu servidor.",
+  lead: `Contas, cartões, orçamento e investimentos num app de código aberto. Se preferir não instalar nada, use o nosso servidor por ${CLOUD_PRICE} por mês.`,
   demo: "Ver demo ao vivo",
   /** The pieces floating beside the headline: the app's own cards, with invented data. */
   pieces: { transactions: "Lançamentos", budget: "Orçamento do mês", bill: "Fatura do cartão", donut: "Resta no orçamento" },
@@ -41,13 +41,17 @@ const INCLUDED = [
 export const PRICES = {
   title: "Dois jeitos de usar. O mesmo app.",
   lead: "A única diferença é quem cuida do servidor.",
+  /** Said once, for the two cards. */
+  both: "Nos dois, o app inteiro",
   cloud: {
     name: "Plannu Cloud",
     text: "No nosso servidor. A gente cuida de tudo e você só usa.",
+    /** Before the logo of Yelvo. */
+    by: "Mantido pela",
     cta: "Assinar o Plannu Cloud",
-    included: { title: "O que está incluído", items: INCLUDED },
-    more: { title: "O que o valor paga", items: ["O servidor e o banco de dados que guardam as suas contas", "O envio dos e-mails de acesso", "A manutenção e a evolução do app"] },
-    note: "Pix, boleto ou cartão, sem fidelidade: cancele quando quiser. Se você pedir em até uma semana depois do pagamento, devolvemos o valor integral.",
+    included: { items: INCLUDED },
+    points: ["Servidor e banco por nossa conta", "Manutenção e evolução do app", "Envio dos e-mails de acesso", "Pix, boleto ou cartão, sem fidelidade"],
+    note: "Se você pedir em até uma semana depois do pagamento, devolvemos o valor integral.",
   },
   self: {
     name: "No seu servidor",
@@ -55,8 +59,8 @@ export const PRICES = {
     price: "Grátis",
     cta: "Acessar o código-fonte",
     under: "Sem assinatura e sem limite de tempo.",
-    included: { title: "O que está incluído", items: INCLUDED },
-    more: { title: "O que você precisa", items: ["Um servidor que rode Docker", "Postgres, Keycloak, a API e o site, todos descritos no repositório", "Familiaridade para instalar, atualizar e fazer cópias"] },
+    included: { items: INCLUDED },
+    points: ["Uma máquina que rode Docker", "Familiaridade com o terminal", "Banco, login, API e site no repositório", "Atualizações e cópias por sua conta"],
     note: "Quem hospeda responde pelos dados e pela segurança do servidor. Nós não temos acesso a ele.",
   },
 } as const;
@@ -87,11 +91,27 @@ export const DEMO = {
 } as const;
 
 export const HOST = {
-  title: "No seu servidor, em quatro passos.",
+  title: "Na sua máquina, em quatro passos.",
   lead: "Banco de dados, login, API e site. Tudo está no repositório.",
   address: "localhost:5175",
   after: "Depois é só abrir o navegador.",
   alt: "Os relatórios do Plannu abertos no navegador, com dados de exemplo.",
+} as const;
+
+/**
+ * What stands between the four steps and a server on the internet, in order. Only what the repository has today: there is no
+ * production compose file, so nothing here promises one (see "Hospedar por conta própria" in the README).
+ */
+export const DEPLOY = {
+  title: "Da sua máquina para o seu servidor.",
+  lead: "Os quatro passos sobem o Plannu no seu computador. Para abrir o seu endereço na internet, faltam cinco cuidados. Um pacote que faz tudo com um comando ainda está em preparação.",
+  steps: [
+    { id: "machine", title: "Uma máquina com Docker", text: "Pode ser um VPS ou um computador em casa. O Postgres e o Keycloak rodam no Docker. A API usa Java 25, e o site, Node 24." },
+    { id: "address", title: "Domínio e HTTPS", text: "Um proxy reverso recebe as visitas e cuida do certificado. Só ele fica aberto na internet." },
+    { id: "login", title: "Login e e-mail", text: "Keycloak em modo de produção, com o seu domínio, e um SMTP de verdade: o link de acesso chega por e-mail." },
+    { id: "secrets", title: "Segredos de produção", text: "Senhas novas nos arquivos .env, fora do Git. Desligue também a cobrança:", code: "PLANNU_BILLING_ENABLED=false" },
+    { id: "backup", title: "Cópia do Postgres", text: "Todo dia, guardada fora da máquina. De vez em quando, restaure uma para ter certeza de que funciona." },
+  ],
 } as const;
 
 export type HostStep = { title: string; text: string; commands: string[]; output: string[] };
@@ -138,8 +158,8 @@ export const FAQ = {
 } as const;
 
 export const CLOSING = {
-  title: "Comece pelo mês que está aberto.",
-  text: "Escolha o nosso servidor ou o seu. O app é o mesmo.",
+  title: "Saiba quanto ainda dá para gastar este mês.",
+  text: `Grátis no seu servidor ou ${CLOUD_PRICE} por mês no nosso.`,
 } as const;
 
 export const SOURCE_SOON = "Código em breve";

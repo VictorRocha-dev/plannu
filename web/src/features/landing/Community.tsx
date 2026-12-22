@@ -14,13 +14,13 @@ import "./open.css";
 export function Community({ source }: { source: string | null }) {
   const links = contributeLinks(source);
   return (
-    <section id={SECTION_IDS.community} aria-labelledby="community-title" className="scroll-mt-[72px] border-t border-line bg-surface-muted py-20 sm:py-28">
+    <section id={SECTION_IDS.community} aria-labelledby="community-title" className="scroll-mt-[72px] border-t border-line bg-(--lp-band) py-14 sm:py-20">
       <div className={WRAP}>
-        <h2 id="community-title" className="text-center text-[clamp(38px,5.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance text-ink">
+        <h2 id="community-title" className="text-center text-[clamp(34px,4.4vw,60px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance text-ink">
           {OPEN.title.first}
           <span className="block text-ink-subtle">{OPEN.title.second}</span>
         </h2>
-        <div className="mt-14 grid gap-x-12 gap-y-16 sm:mt-20 md:grid-cols-3">
+        <div className="mt-10 grid gap-x-8 gap-y-12 sm:mt-12 lg:grid-cols-3 xl:gap-x-12">
           <Column art={<SecureArt />} icon={<LockIcon size={20} aria-hidden="true" />} title={OPEN.secure.title} link={<ArrowLink to="/privacidade" label={OPEN.secure.link} />}>
             <p>{OPEN.secure.text}</p>
           </Column>
@@ -41,12 +41,14 @@ export function Community({ source }: { source: string | null }) {
 
 function Column({ art, icon, title, link, children }: { art: ReactNode; icon: ReactNode; title: string; link: ReactNode; children: ReactNode }) {
   return (
-    <article className="flex flex-col">
+    <article className="items-center gap-x-10 sm:max-lg:grid sm:max-lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       {art}
-      <span className="mt-8 grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink">{icon}</span>
-      <h3 className="mt-6 text-[18px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
-      <div className={cx(TYPE.body, "mt-1.5 grid gap-2 text-[16px] text-ink-muted")}>{children}</div>
-      <div className="mt-8">{link}</div>
+      <div>
+        <span className="mt-6 grid size-10 place-items-center rounded-full border border-line-strong bg-surface text-ink sm:max-lg:mt-0">{icon}</span>
+        <h3 className="mt-4 text-[18px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
+        <div className={cx(TYPE.body, "mt-1.5 grid gap-2 text-[16px] text-ink-muted")}>{children}</div>
+        <div className="mt-5">{link}</div>
+      </div>
     </article>
   );
 }

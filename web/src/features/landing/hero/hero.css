@@ -1,21 +1,64 @@
-/* The pieces of the app beside the headline fade toward the text and toward the edge of the page. */
+/* The first screen. The text sits near the middle of the window at every size, and what follows shows below it: the map on wide
+   screens, the two pieces of the app and then the map on narrow ones. */
 @layer components {
+  .hero {
+    --hero-top: calc(64px + 8svh);
+    /* What is left of the window for the next thing. */
+    --hero-peek: clamp(180px, 40svh - 130px, 420px);
+  }
+  .hero-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100svh - var(--hero-peek));
+    padding-block: var(--hero-top) 32px;
+  }
+
+  /* The pieces of the app at both sides, from the text outwards. They shrink with the window instead of fading under the text. */
   .hero-side {
+    --hero-scale: 0.8;
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: calc(50% - 400px);
-    min-width: 250px;
-    mask-composite: intersect;
+    top: calc(50% + 40px);
+    width: 380px;
+    height: 530px;
+    transform: translateY(-50%) scale(var(--hero-scale));
   }
   .hero-side-left {
-    left: 0;
-    mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 50%, transparent 100%), linear-gradient(180deg, #000 0, #000 82%, transparent 100%);
+    right: calc(50% + 336px);
+    transform-origin: right center;
   }
   .hero-side-right {
-    right: 0;
-    mask-image: linear-gradient(270deg, transparent 0, #000 10%, #000 50%, transparent 100%), linear-gradient(180deg, #000 0, #000 82%, transparent 100%);
+    left: calc(50% + 336px);
+    transform-origin: left center;
   }
+  @media (min-width: 1280px) {
+    .hero {
+      --hero-top: calc(72px + 6svh);
+      --hero-peek: clamp(110px, 30svh - 110px, 400px);
+    }
+  }
+  @media (min-width: 1360px) {
+    .hero-side {
+      --hero-scale: 0.88;
+    }
+  }
+  @media (min-width: 1440px) and (min-height: 800px) {
+    .hero-side {
+      --hero-scale: 0.96;
+    }
+  }
+  @media (min-width: 1680px) and (min-height: 900px) {
+    .hero-side {
+      --hero-scale: 1.06;
+    }
+    .hero-side-left {
+      right: calc(50% + 380px);
+    }
+    .hero-side-right {
+      left: calc(50% + 380px);
+    }
+  }
+
   /* The two pieces of narrow screens fade out at the bottom, into the map. */
   .hero-fan {
     mask-image: linear-gradient(180deg, #000 0, #000 55%, transparent 100%);

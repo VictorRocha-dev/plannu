@@ -2,7 +2,7 @@
 @layer components {
   .lp-demo-shot {
     position: relative;
-    height: clamp(320px, 41vw, 640px);
+    height: clamp(300px, 32vw, 460px);
     overflow: hidden;
   }
   .lp-demo-sharp,
@@ -74,7 +74,7 @@
 
   @media (max-width: 639px) {
     .lp-demo-shot {
-      height: 440px;
+      height: 400px;
     }
   }
   @media (prefers-reduced-motion: reduce) {

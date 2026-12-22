@@ -19,7 +19,7 @@ export function OrganizeFiles({ over }: { over: boolean }) {
               <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-ink">{source.name}</span>
               <span className="rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] text-ink-muted">{source.file}</span>
             </div>
-            <ul className="mt-3 grid gap-1 font-mono text-[12px] leading-[1.4] text-ink-muted">
+            <ul className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-1 font-mono text-[12px] leading-[1.4] text-ink-muted">
               {linesOf(source.id).map((line) => (
                 <li key={line.id} className="flex justify-between gap-3 whitespace-nowrap">
                   <span className="min-w-0 truncate">{line.raw}</span>

@@ -6,6 +6,7 @@ import { cx } from "@/lib/cx";
 import { AppScreen } from "./AppScreen";
 import { HOST, hostSteps, SECTION_IDS } from "./content";
 import { CopyButton } from "./CopyButton";
+import { Deploy } from "./Deploy";
 import { SectionHead, TYPE, WRAP } from "./layout";
 import { PINS_WIDE, usePin } from "./pin";
 import { SCREENS } from "./screens";
@@ -16,7 +17,7 @@ import { Perch } from "./yel/Perch";
 /** The typing ends here; the rest of the way is for the browser that opens. */
 const TYPED = 0.74;
 
-/** One terminal types the four steps as the page scrolls, and at the end the app opens in front of it. */
+/** One terminal types the four steps as the page scrolls, and at the end the app opens in front of it. Below, what a server still needs. */
 export function Host({ source }: { source: string | null }) {
   const track = useRef<HTMLDivElement>(null);
   const { pinned, progress } = usePin(track, PINS_WIDE);
@@ -37,7 +38,7 @@ export function Host({ source }: { source: string | null }) {
   return (
     <section id={SECTION_IDS.host} aria-labelledby="host-title" className="border-t border-line">
       <div ref={track} className="lp-pin lp-pin-wide" style={{ "--pin": "340vh" } as CSSProperties}>
-        <div className="lp-pin-stage py-20">
+        <div className="lp-pin-stage py-16">
           <div className={cx(WRAP, "grid grid-cols-1 items-center gap-x-16 gap-y-8 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]")}>
             <div>
               <SectionHead id="host-title" title={HOST.title} lead={HOST.lead} />
@@ -58,7 +59,7 @@ export function Host({ source }: { source: string | null }) {
                   <CopyButton text={steps.flatMap((s) => s.commands).join("\n")} label="todos os comandos" />
                 </div>
                 {/* Every letter is always in the page, so it can be read out, selected and copied; the ones to come are only see-through. */}
-                <pre tabIndex={0} role="region" aria-label="Comandos para instalar o Plannu" className="yv-scroll overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[1.75] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:text-[14px] lg:min-h-[430px]">
+                <pre tabIndex={0} role="region" aria-label="Comandos para instalar o Plannu" className="yv-scroll overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[1.75] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white sm:text-[14px] lg:min-h-[376px]">
                   {lines.map((line, index) => {
                     const typing = pinned && !done && line.kind === "command" && letters[index] > 0 && letters[index] < line.text.length;
                     return (
@@ -72,7 +73,7 @@ export function Host({ source }: { source: string | null }) {
                   })}
                 </pre>
               </div>
-              <motion.div style={pinned ? { y, opacity } : undefined} className="relative mt-5 lg:absolute lg:right-[-3%] lg:bottom-[-9%] lg:mt-0 lg:w-[66%]">
+              <motion.div style={pinned ? { y, opacity } : undefined} className="relative mt-5 lg:absolute lg:right-[-3%] lg:bottom-[-9%] lg:mt-0 lg:w-[56%]">
                 <div className="lp-window max-lg:max-h-[230px]">
                   <div className="flex h-9 items-center gap-3 border-b border-line bg-surface-muted px-4">
                     <span aria-hidden="true" className="flex gap-1.5">
@@ -90,6 +91,7 @@ export function Host({ source }: { source: string | null }) {
           </div>
         </div>
       </div>
+      <Deploy />
     </section>
   );
 }

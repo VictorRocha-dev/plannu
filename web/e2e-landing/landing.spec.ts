@@ -48,7 +48,9 @@ test("the prices fit in one window, and the switch changes month and year", asyn
   await expect(self.getByRole("button", { name: "Código em breve" })).toHaveAttribute("aria-disabled", "true");
   const [a, b] = await Promise.all([cloud.boundingBox(), self.boundingBox()]);
   expect(Math.abs(a!.height - b!.height)).toBeLessThan(2);
-  expect(a!.height).toBeLessThan(900 - 72 - 90);
+  // One under the other, and the two together below the header and the title.
+  expect(b!.y).toBeGreaterThan(a!.y + a!.height);
+  expect(b!.y + b!.height - a!.y).toBeLessThan(768 - 72 - 90);
 });
 
 test("/precos leads to the prices of the landing page", async ({ page, request }) => {
@@ -199,7 +201,7 @@ test("with reduced motion the page is complete and still", async ({ browser, bas
 
 test("there is one hero: a headline, one sentence and two buttons, and nothing to choose", async ({ page }) => {
   await page.goto("/?hero=b");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Suas finanças em ordem, do salário à fatura.");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Organize suas finanças de graça, no seu servidor.");
   const hero = page.locator("section[aria-labelledby=hero-title]");
   await expect(hero.getByRole("link", { name: "Escolher como usar" })).toHaveAttribute("href", "#precos");
   await expect(hero.getByRole("link", { name: "Ver demo ao vivo" })).toHaveAttribute("href", "#demo");

@@ -18,15 +18,15 @@ export function CloudPrice() {
   const [plan, setPlan] = useState<PlanId>("monthly");
   const { chargeCents, months } = PLANS[plan];
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <div className="flex flex-col items-start gap-3 sm:max-lg:flex-row-reverse sm:max-lg:items-center sm:max-lg:justify-between">
+      <SegmentedControl label="Como pagar" size="sm" options={OPTIONS} value={plan} onChange={setPlan} />
       <div aria-live="polite">
         <p className="flex items-baseline gap-1.5">
           <span className="num text-[34px] leading-none font-semibold tracking-[-0.035em] text-ink">{formatBRL(Math.round(chargeCents / months))}</span>
           <span className="text-[14.5px] text-ink-muted">por mês</span>
         </p>
-        <p className="num mt-1.5 text-[13.5px] text-ink-muted">{plan === "monthly" ? "Cobrado todo mês." : `${formatBRL(chargeCents)} por ano.${YEARLY_SAVING > 0 ? ` Economia de ${formatBRL(YEARLY_SAVING)}.` : ""}`}</p>
+        <p className="num mt-1.5 text-[13px] text-ink-muted">{plan === "monthly" ? "Cobrado todo mês." : `${formatBRL(chargeCents)} por ano${YEARLY_SAVING > 0 ? `, ${formatBRL(YEARLY_SAVING)} a menos` : ""}.`}</p>
       </div>
-      <SegmentedControl label="Como pagar" size="sm" options={OPTIONS} value={plan} onChange={setPlan} />
     </div>
   );
 }

@@ -4,11 +4,16 @@
     --lp-window-line: rgb(16 30 76 / 0.12);
     --lp-window-shadow: 0 2px 4px rgb(16 30 76 / 0.04), 0 24px 48px -16px rgb(16 30 76 / 0.16), 0 64px 120px -40px rgb(16 30 76 / 0.28);
     --lp-navy: #0a1433;
+    /* The two tinted bands of the page. */
+    --lp-band: var(--yv-surface-muted);
+    --lp-band-demo: var(--yv-accent-soft);
   }
   .dark .lp {
     --lp-window-line: rgb(174 189 243 / 0.18);
     --lp-window-shadow: 0 40px 100px -30px rgb(0 0 0 / 0.7);
-    --lp-navy: #070c1b;
+    --lp-navy: #0c1326;
+    --lp-band: #0e1424;
+    --lp-band-demo: #101729;
   }
 
   /* A real screen of the app. The line lies over the picture, so it never leaves a gap at the round corners. */
@@ -86,6 +91,11 @@
     box-shadow: 0 40px 80px -30px rgb(16 30 76 / 0.5), inset 0 0 0 1px rgb(174 189 243 / 0.18);
   }
 
+  .dark .lp-terminal {
+    background: #0d1322;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.6), inset 0 0 0 1px var(--yv-border-strong);
+  }
+
   /* An edge Yel walks on: he can hide below it, and has room above for a hop. */
   .lp-perch {
     overflow-y: clip;
@@ -97,6 +107,23 @@
       animation: none;
     }
   }
+}
+
+/* The dark theme of this page only: a deeper, calmer navy than the app's, with each surface one clear step above the last.
+   Outside the layer, to win over the app's `.dark` on what turns dark by itself in here (the header over the footer). */
+.dark .lp,
+.dark .lp .dark {
+  --yv-bg: #0a0f1d;
+  --yv-surface: #131a2c;
+  --yv-surface-muted: #1c253c;
+  --yv-surface-raised: #1e2842;
+  --yv-text: #eef1f8;
+  --yv-text-muted: #aab3c8;
+  --yv-text-subtle: #8993ab;
+  --yv-border: #242e47;
+  --yv-border-strong: #3d4a69;
+  --yv-accent-soft: #212c4a;
+  --yv-success-soft: #212c4a;
 }
 
 @keyframes lp-word {

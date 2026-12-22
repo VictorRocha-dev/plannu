@@ -4,7 +4,7 @@ import { SOURCES } from "./statement";
 // The dotted ways between the columns, drawn in pixels: the links are a fixed 56 px wide and as tall as the cards (organize.css),
 // and the three file cards share the height equally (OrganizeFiles), so their middles are known.
 const WIDTH = 56;
-const HEIGHT = 420;
+const HEIGHT = 392;
 const GAP = 12;
 const MIDDLE = HEIGHT / 2;
 const CARD = (HEIGHT - GAP * (SOURCES.length - 1)) / SOURCES.length;

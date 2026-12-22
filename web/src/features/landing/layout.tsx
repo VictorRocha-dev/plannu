@@ -2,13 +2,13 @@ import type { ReactNode } from "react";
 import { cx } from "@/lib/cx";
 
 /** The grid of the page: the header and every section share its two edges. */
-export const WRAP = "mx-auto w-full max-w-[1360px] px-5 sm:px-8 min-[1800px]:max-w-[1600px]";
+export const WRAP = "mx-auto w-full max-w-[1280px] px-5 sm:px-8";
 
 /** Sizes of the page, so no section makes up its own. */
 export const TYPE = {
-  h2: "text-[clamp(32px,3.7vw,52px)] leading-[1.06] font-semibold tracking-[-0.03em] text-balance",
-  h3: "text-[clamp(25px,2.2vw,32px)] leading-[1.12] font-semibold tracking-[-0.025em] text-balance",
-  lead: "text-[17px] leading-[1.55] text-pretty sm:text-[19px]",
+  h2: "text-[clamp(30px,3.3vw,46px)] leading-[1.06] font-semibold tracking-[-0.03em] text-balance",
+  h3: "text-[clamp(23px,2vw,28px)] leading-[1.12] font-semibold tracking-[-0.025em] text-balance",
+  lead: "text-[17px] leading-[1.55] text-pretty sm:text-[18px]",
   body: "text-[16.5px] leading-[1.6] text-pretty",
 } as const;
 

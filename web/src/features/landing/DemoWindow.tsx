@@ -12,7 +12,7 @@ import "./demo.css";
 /** If the demo has not opened by then, the button is given back: whatever slowed it down, the visitor can try again. */
 const PENDING_LIMIT = 15_000;
 
-const DESKTOP = "(min-width: 1800px) 1536px, 94vw";
+const DESKTOP = "(min-width: 1150px) 1080px, 94vw";
 
 /**
  * The real overview screen, dimmed and out of focus, behind the button that opens the demo. The whole window is the link, in the

@@ -31,7 +31,7 @@ export function OrganizeWork({ beat }: { beat: Beat }) {
   return (
     <div className="flex h-full flex-col">
       <PageLogo height={32} className="self-start" />
-      <ol className="relative mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:mt-7">
+      <ol className="relative mt-6 grid grid-cols-[minmax(0,1fr)] gap-4 lg:mt-5 lg:gap-3.5 lg:max-xl:mt-4 lg:max-xl:gap-1">
         <span aria-hidden="true" className="absolute top-3 bottom-8 left-3 w-px -translate-x-1/2 bg-line" />
         {STEP_ORDER.map((step, index) => {
           const line = lineOf(STEP_LINES[step]);
@@ -41,7 +41,7 @@ export function OrganizeWork({ beat }: { beat: Beat }) {
             <li key={step} className="relative flex gap-3">
               <Mark state={done ? "done" : active ? "working" : "waiting"} />
               <div className="min-w-0 flex-1">
-                <p className={cx("text-[15px] leading-6 font-medium transition-colors duration-500", done || active ? "text-ink" : "text-ink-subtle")}>{STEPS[step]}</p>
+                <p className={cx("text-[15px] leading-6 font-medium transition-colors lg:max-xl:text-[13.5px] lg:max-xl:leading-5 duration-500", done || active ? "text-ink" : "text-ink-subtle")}>{STEPS[step]}</p>
                 <p className={cx("mt-1 flex h-[22px] items-center gap-2 overflow-hidden whitespace-nowrap transition-opacity duration-500", (done || active) && beat.phase === 2 ? "opacity-100" : "opacity-0")}>
                   <span className="min-w-0 truncate rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[12px] leading-4 text-ink-muted">{line.raw}</span>
                   <span aria-hidden="true" className="text-[12px] text-ink-subtle">→</span>

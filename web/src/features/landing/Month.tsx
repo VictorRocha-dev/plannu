@@ -9,6 +9,7 @@ import { PartMark } from "@/components/finance/PartMark";
 import { formatAmount, formatBRL } from "@/domain/money";
 import { partTones } from "@/features/budget/parts";
 import { cx } from "@/lib/cx";
+import { playFeedback, primeFeedback } from "@/lib/feedback";
 import { Confetti } from "./Confetti";
 import { MONTH, SECTION_IDS } from "./content";
 import { TYPE, WRAP } from "./layout";
@@ -45,7 +46,22 @@ export function Month() {
     else tell("month", { to: (day - 0.5) / DAYS, act: cents > 500_000 ? "cheer" : cents ? "nod" : undefined, mood: "calm" });
   }, [day]);
   // The confetti goes up with his first jump, not with the day: after a fast scroll he still has the walk to do.
-  useEffect(() => watch((id, act) => (id === "month" && act === "celebrate" ? setBurst((n) => n + 1) : undefined)), []);
+  // The success sound of the app goes with it. Browsers only allow sound after a click, a tap or a key, and scrolling is none of them,
+  // so the first one anywhere on the page gets it ready.
+  useEffect(
+    () =>
+      watch((id, act) => {
+        if (id !== "month" || act !== "celebrate") return;
+        setBurst((n) => n + 1);
+        playFeedback("created");
+      }),
+    [],
+  );
+  useEffect(() => {
+    const events = ["pointerup", "keydown"] as const;
+    events.forEach((name) => addEventListener(name, primeFeedback));
+    return () => events.forEach((name) => removeEventListener(name, primeFeedback));
+  }, []);
   const { balance, reserve, latest, parts } = monthAt(day);
 
   return (

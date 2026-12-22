@@ -35,6 +35,20 @@
     outline-offset: 3px;
   }
 
+  /* The three pictures, a size smaller than their column where the page is one column. */
+  .lp-art {
+    max-width: 340px;
+  }
+  @media (max-width: 1279px) {
+    .lp-art {
+      max-width: 300px;
+    }
+    .lp-art .lp-pill {
+      padding: 7px 11px;
+      font-size: 13px;
+    }
+  }
+
   /* Zeros and ones: faint, fading at every edge. */
   .lp-bits {
     -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 78%, transparent), linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);

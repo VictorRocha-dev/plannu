@@ -40,8 +40,8 @@ export function OrganizeStage() {
 
   const open = (n: 1 | 2 | 3) => still || beat.phase === n;
   return (
-    <div ref={stage} className="mt-10 sm:mt-12">
-      <div className="mb-3 flex justify-end lg:mb-[42px]">
+    <div ref={stage} className="mt-6 lg:mt-2 xl:-mt-8">
+      <div className="relative mb-3 flex justify-end lg:mb-[46px] lg:min-h-[46px]">
         {still ? null : (
           <div className="flex gap-0.5 rounded-full border border-line bg-surface p-1">
             <button type="button" className={BUTTON} onClick={togglePause} aria-label={paused ? ORGANIZE.play : ORGANIZE.pause}>
@@ -78,7 +78,7 @@ export function OrganizeStage() {
         </section>
       </div>
 
-      <p className="mt-4 text-[13.5px] text-ink-muted">{ORGANIZE.note}</p>
+      <p className="mt-3 text-[13.5px] text-ink-muted">{ORGANIZE.note}</p>
     </div>
   );
 }

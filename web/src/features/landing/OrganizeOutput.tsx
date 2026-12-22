@@ -15,7 +15,7 @@ const outcomeNow = outcome();
 function Entry({ line, shown }: { line: Line; shown: boolean }) {
   const extra = line.installment ? `Parcela ${line.installment.number}/${line.installment.total}` : line.duplicate ? ORGANIZE.already : null;
   return (
-    <li className="relative h-[58px]">
+    <li className="relative h-[54px]">
       <span aria-hidden="true" className={cx("absolute inset-0 flex items-center gap-3 transition-opacity duration-300", shown ? "opacity-0" : "opacity-100")}>
         <span className={cx(SKELETON, "size-10 shrink-0")} />
         <span className="grid flex-1 gap-2">
@@ -59,7 +59,7 @@ function BalanceLine({ series, on }: { series: number[]; on: boolean }) {
   const d = points.slice(1).reduce((path, p, i) => `${path} C${(points[i].x + p.x) / 2} ${points[i].y} ${(points[i].x + p.x) / 2} ${p.y} ${p.x} ${p.y}`, `M${points[0].x} ${points[0].y}`);
   const end = points[points.length - 1];
   return (
-    <div className="relative mt-3 min-h-[60px] flex-1 lg:min-h-[72px]" role="img" aria-label={`${ORGANIZE.chart}: de ${formatBRL(series[0])} para ${formatBRL(series[series.length - 1])}`}>
+    <div className="relative mt-3 min-h-[56px] flex-1" role="img" aria-label={`${ORGANIZE.chart}: de ${formatBRL(series[0])} para ${formatBRL(series[series.length - 1])}`}>
       <svg viewBox="0 0 300 72" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
         <defs>
           <linearGradient id="lp-flow-area" x1="0" x2="0" y1="0" y2="1">
@@ -86,16 +86,16 @@ function Summary({ beat }: { beat: Beat }) {
           <CheckIcon size={16} />
         </span>
       </h4>
-      <div className="grid min-h-0 flex-1 gap-2.5 lg:grid-cols-[1.25fr_1fr]">
+      <div className="grid min-h-0 flex-1 gap-2.5 xl:grid-cols-[1.25fr_1fr]">
         <div className="flex min-w-0 flex-col rounded-2xl border border-line px-4 py-3.5">
           <p className="flex items-center justify-between gap-2 text-[13px] text-ink-muted">
             {ORGANIZE.balance}
-            <span className="num rounded-md bg-gain-soft px-1.5 py-0.5 text-[12px] font-medium text-gain">+{formatBRL(o.balance - o.balanceBefore)}</span>
+            <span className="num rounded-md whitespace-nowrap bg-gain-soft px-1.5 py-0.5 text-[12px] font-medium text-gain">+{formatBRL(o.balance - o.balanceBefore)}</span>
           </p>
           <CountUp from={o.balanceBefore} to={o.balance} on={on} className="num mt-1 block text-[24px] leading-tight font-semibold tracking-tight text-ink sm:text-[26px]" />
           <BalanceLine series={o.series} on={on} />
         </div>
-        <ul className="grid content-center gap-2 rounded-2xl border border-line px-4 py-3 max-lg:gap-1.5 max-lg:py-2.5">
+        <ul className="grid content-center gap-2 rounded-2xl border border-line px-4 py-3 max-lg:gap-1.5 max-lg:py-2.5 lg:max-xl:hidden">
           {[
             { name: ORGANIZE.checking, value: o.checking, change: o.checkingChange },
             { name: ORGANIZE.savings, value: o.savings, change: 0 },
@@ -137,7 +137,7 @@ export function OrganizeOutput({ beat }: { beat: Beat }) {
   return (
     <div className="grid h-full">
       <div className={cx("[grid-area:1/1]", fade(!beat.result), beat.result && "pointer-events-none")} aria-hidden={beat.result}>
-        <h4 className="h-7 text-[15px] font-semibold text-ink">{listed ? ORGANIZE.list : ORGANIZE.waiting}</h4>
+        <h4 className="h-7 truncate text-[15px] font-semibold text-ink">{listed ? ORGANIZE.list : ORGANIZE.waiting}</h4>
         <ul className="mt-3 grid gap-1.5">
           {LINES.map((line, i) => (
             <Entry key={line.id} line={line} shown={i < beat.rows} />

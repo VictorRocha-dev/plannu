@@ -69,7 +69,7 @@ export function BillCard({ className }: { className?: string }) {
       </div>
       <Highlight label="Fatura atual">{formatBRL(BILL.total)}</Highlight>
       <ul className="mt-4 grid gap-2.5 border-t border-line pt-4">
-        {BILL.items.slice(0, 3).map((item) => (
+        {BILL.items.slice(0, 2).map((item) => (
           <li key={item.id} className="flex items-center gap-3">
             <CategoryMark color={item.color} icon={item.icon} size={30} />
             <span className="min-w-0 flex-1 truncate text-[14px] text-ink">

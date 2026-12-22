@@ -23,7 +23,7 @@ export type Layout = {
   /** Size of the name written on the plate, in world units: 12 px or more where it is shown. */
   nameSize: number;
   yel: { at: Point; px: number };
-  /** Empty room above the drawing, in world units: where the card of the chosen island sits on wide screens. */
+  /** Empty room above the drawing, in world units. */
   headroom: number;
   /** Room around the drawing, in world units. */
   margin: number;
@@ -70,9 +70,9 @@ function wide(): Layout {
     base,
     plate,
     plateTop: PLATE_TOP,
-    nameSize: 0.4,
+    nameSize: 0.42,
     yel: { at: [-1.7, -1.7], px: 140 },
-    headroom: 2.4,
+    headroom: 0,
     margin: 0.6,
     at: { contas: [-a, 0], cartoes: [0, -a], orcamento: [b, -b], reserva: [a, 0], investimentos: [b, b], agenda: [0, a], relatorios: [-b, b] },
     route,

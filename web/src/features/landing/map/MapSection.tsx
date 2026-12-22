@@ -93,19 +93,21 @@ export function MapSection() {
   const island = ISLANDS.find((item) => item.id === active) ?? ISLANDS[0];
 
   return (
-    <section ref={section} id={SECTION_IDS.features} aria-labelledby="map-title" className="relative pb-20 sm:pb-28">
+    <section ref={section} id={SECTION_IDS.features} aria-labelledby="map-title" className="map-section relative pb-14 sm:pb-16">
       <div className={WRAP}>
         <h2 id="map-title" className="sr-only">
           {MAP_COPY.title}
         </h2>
         <IslandList />
         <div ref={stage} className="relative">
-          <IsoMap layout={LAYOUTS.wide} active={active} onPick={choose} hops={hops} yelShown={yelHere} className="max-lg:hidden" />
-          <IsoMap layout={LAYOUTS.compact} active={active} onPick={choose} hops={hops} yelShown={yelHere} className="mx-auto max-w-[520px] max-sm:-mx-5 max-sm:w-[calc(100%+40px)] max-sm:max-w-none lg:hidden" />
-          <IslandCard island={island} polite={!auto} className="mx-auto mt-6 max-w-[420px] min-[1280px]:absolute min-[1280px]:top-2 min-[1280px]:right-0 min-[1280px]:mt-0 min-[1280px]:w-[clamp(240px,19%,280px)]" />
+          <div className="map-aside max-lg:hidden">
+            <IsoMap layout={LAYOUTS.wide} active={active} onPick={choose} hops={hops} yelShown={yelHere} className="map-wide" />
+          </div>
+          <IsoMap layout={LAYOUTS.compact} active={active} onPick={choose} hops={hops} yelShown={yelHere} className="map-tall mx-auto max-sm:-mx-5 max-sm:w-[calc(100%+40px)] max-sm:max-w-none lg:hidden" />
+          <IslandCard island={island} polite={!auto} className="mx-auto mt-4 max-w-[420px] sm:max-w-[680px] lg:max-w-[840px] sm:max-xl:min-h-[118px] xl:absolute xl:right-0 xl:-bottom-4 xl:mt-0 xl:w-[256px]" />
         </div>
         <IslandChips active={active} onPick={choose} auto={auto} onToggle={() => setAuto((on) => !on)} canPlay={!reduced} />
-        <p className="mt-4 text-center text-[14px] text-ink-muted">{MAP_COPY.hint}</p>
+        <p className="map-aside map-hint mt-3 text-center text-[14px] text-ink-muted">{MAP_COPY.hint}</p>
       </div>
     </section>
   );
