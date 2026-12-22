@@ -183,3 +183,60 @@ describe("Minha conta", () => {
     expect((await restoreAccountAction()).error).toBe("Mensagem da API");
   });
 });
+
+describe("account actions at the edges", () => {
+  const scheduled = () => payload({ account: { state: "DELETION_SCHEDULED", deletionScheduledFor: "2026-12-30T12:00:00Z" } });
+
+  it("a signed-out person is sent to the login, never shown an error", async () => {
+    mocks.session = null;
+    await expect(completeSignUpAction({}, form({ name: "Ana", terms: "on" }))).rejects.toThrow("redirect:/login");
+    await expect(acceptNewTermsAction({}, form({ terms: "on" }))).rejects.toThrow("redirect:/login");
+    expect(mocks.saveName).not.toHaveBeenCalled();
+    expect(mocks.acceptTerms).not.toHaveBeenCalled();
+  });
+
+  it("an account waiting for deletion is sent to its waiting page when it tries to accept terms", async () => {
+    mocks.me.mockResolvedValue(scheduled());
+    await expect(completeSignUpAction({}, form({ name: "Ana", terms: "on" }))).rejects.toThrow("redirect:/conta/exclusao");
+    await expect(acceptNewTermsAction({}, form({ terms: "on" }))).rejects.toThrow("redirect:/conta/exclusao");
+  });
+
+  it("the demo cannot sign up, accept terms or rename, and nothing reaches the API", async () => {
+    mocks.session = { user: { id: "plannu-demo-visitor" }, demo: true };
+    expect((await completeSignUpAction({}, form({ name: "Ana", terms: "on" }))).error).toBeTruthy();
+    expect((await acceptNewTermsAction({}, form({ terms: "on" }))).error).toBeTruthy();
+    expect((await renameAccountAction({}, form({ name: "Ana" }))).error).toBeTruthy();
+    expect(mocks.saveName).not.toHaveBeenCalled();
+    expect(mocks.acceptTerms).not.toHaveBeenCalled();
+  });
+
+  it("the new terms say they changed when the API answers 409, and the person is not lost on a failure", async () => {
+    mocks.me.mockResolvedValue(payload({ terms: { acceptedVersion: "v1", currentVersion: "v2", acceptanceRequired: true } }));
+    mocks.acceptTerms.mockRejectedValueOnce(problem(409));
+    expect((await acceptNewTermsAction({}, form({ terms: "on" }))).error).toMatch(/termos mudaram/);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.acceptTerms.mockRejectedValueOnce(problem(500));
+    expect((await acceptNewTermsAction({}, form({ terms: "on" }))).error).toBe("Não foi possível salvar. Tente de novo.");
+  });
+
+  it("an empty name is refused before the API is asked, when renaming too", async () => {
+    expect((await renameAccountAction({}, form({ name: "   " }))).error).toBe("Informe seu nome.");
+    expect(mocks.saveName).not.toHaveBeenCalled();
+  });
+
+  it("deleting says it could not when the API is down", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.requestDeletion.mockRejectedValue(problem(500));
+    expect((await deleteAccountAction({}, form({ confirm: "EXCLUIR" }))).error).toBe("Não foi possível excluir a conta. Tente de novo.");
+  });
+
+  it("restoring from a signed-out session goes to the login, and says so when the API is down", async () => {
+    mocks.session = null;
+    await expect(restoreAccountAction()).rejects.toThrow("redirect:/login");
+    mocks.session = { user: { id: "kc-1" } };
+    mocks.me.mockResolvedValue(scheduled());
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.restoreAccount.mockRejectedValue(problem(500));
+    expect((await restoreAccountAction()).error).toBe("Não foi possível voltar atrás agora. Tente de novo.");
+  });
+});
