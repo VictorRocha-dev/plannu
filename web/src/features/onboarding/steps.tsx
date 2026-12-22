@@ -5,7 +5,7 @@ import { InstitutionMark } from "@/components/finance/InstitutionMark";
 import { InstitutionPicker } from "@/components/finance/InstitutionPicker";
 import { popularBanks } from "@/components/finance/NewAccountFields";
 import { CategoryMark } from "@/components/finance/CategoryMark";
-import { BanknoteIcon, CreditCardIcon, PlusIcon, SparklesIcon, TrashIcon, WalletIcon } from "@/components/icons";
+import { BanknoteIcon, CreditCardIcon, PencilIcon, PlusIcon, SparklesIcon, TrashIcon, WalletIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Chip } from "@/components/ui/Chip";
@@ -16,7 +16,8 @@ import { Select } from "@/components/ui/Select";
 import css from "@/components/wizard/wizard.module.css";
 import { formatBRL } from "@/domain/money";
 import { cx } from "@/lib/cx";
-import { addTag, newAccount, newCard, newCategory, nameProblem, patch, takeOut, visible, type AccountItem, type CardItem, type Draft } from "./draft";
+import { CategoryDialog, type CategoryDraft, type CategoryValues } from "@/features/categories/CategoryDialog";
+import { addTag, newAccount, newCard, newCategory, nameProblem, patch, takeOut, visible, withMark, type AccountItem, type CardItem, type CategoryItem, type Draft } from "./draft";
 import { CATEGORY_GROUPS, OWN_GROUP, POPULAR_BANK_IDS, type MoneyKind } from "./presets";
 
 type StepProps = { draft: Draft; onChange: (draft: Draft) => void };
@@ -113,9 +114,9 @@ export function AccountsStep({ draft, onChange }: StepProps) {
             <li key={account.key} className={cx(css.item, itemClasses)}>
               <div className="flex items-start gap-3">
                 <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-[auto_1fr]">
-                  <InstitutionPicker kind="account" name={account.name} value={{ institution: account.institution, color: account.color }} onChange={(mark) => set(patch(draft.accounts, account.key, mark))} />
+                  <InstitutionPicker kind="account" name={account.name} value={{ institution: account.institution, color: account.color }} onChange={(mark) => set(draft.accounts.map((a) => (a.key === account.key ? { ...withMark(a, mark), error: null } : a)))} />
                   <div className="flex min-w-0 flex-col gap-3">
-                    <TextField label="Nome da conta" value={account.name} autoComplete="off" error={account.name ? nameProblem(account.name) : null} onChange={(e) => set(patch(draft.accounts, account.key, { name: e.target.value }))} />
+                    <TextField label="Nome da conta" value={account.name} autoComplete="off" error={account.name ? nameProblem(account.name) : null} onChange={(e) => set(patch(draft.accounts, account.key, { name: e.target.value, named: true }))} />
                     {account.funded ? (
                       <p className="num text-[14px] text-ink-muted">Saldo hoje: <span className="font-semibold text-ink">{formatBRL(account.balance ?? 0)}</span></p>
                     ) : (
@@ -171,9 +172,9 @@ export function CardsStep({ draft, onChange }: StepProps) {
             <li key={card.key} className={cx(css.item, itemClasses)}>
               <div className="flex items-start gap-3">
                 <div className="grid min-w-0 flex-1 gap-4 sm:grid-cols-[auto_1fr]">
-                  <InstitutionPicker kind="card" name={card.name} value={{ institution: card.institution, color: card.color }} onChange={(mark) => set(patch(draft.cards, card.key, mark))} />
+                  <InstitutionPicker kind="card" name={card.name} value={{ institution: card.institution, color: card.color }} onChange={(mark) => set(draft.cards.map((c) => (c.key === card.key ? { ...withMark(c, mark), error: null } : c)))} />
                   <div className="flex min-w-0 flex-col gap-3">
-                    <TextField label="Nome do cartão" value={card.name} autoComplete="off" onChange={(e) => set(patch(draft.cards, card.key, { name: e.target.value }))} />
+                    <TextField label="Nome do cartão" value={card.name} autoComplete="off" onChange={(e) => set(patch(draft.cards, card.key, { name: e.target.value, named: true }))} />
                     <MoneyField label="Limite" value={card.limit} onChange={(limit) => set(patch(draft.cards, card.key, { limit }))} />
                     <div className="grid grid-cols-2 gap-3">
                       <Select label="Fecha dia" placeholder="Escolha" options={DAYS} value={card.closing} onChange={(closing) => set(patch(draft.cards, card.key, { closing }))} />
@@ -200,56 +201,34 @@ export function CardsStep({ draft, onChange }: StepProps) {
 
 // ---- categories
 
-function AddCategory({ onAdd }: { onAdd: (name: string, kind: MoneyKind) => void }) {
-  const [name, setName] = useState("");
-  const [kind, setKind] = useState<MoneyKind>("expense");
-  const add = () => {
-    if (!name.trim()) return;
-    onAdd(name, kind);
-    setName("");
+const COPY = {
+  income: { lead: "Marcamos as receitas mais comuns. Desmarque as que não fazem sentido e toque no lápis para mudar nome, ícone ou cor.", add: "Criar outra receita", noun: "receita" },
+  expense: { lead: "Marcamos os gastos que a maioria das pessoas tem. Desmarque os que não fazem sentido e toque no lápis para mudar nome, ícone ou cor.", add: "Criar outro gasto", noun: "gasto" },
+} as const;
+
+/** One kind of category per step. Creating and editing use the dialog of Categorias, which here only hands the values back. */
+export function CategoriesStep({ draft, onChange, kind }: StepProps & { kind: MoneyKind }) {
+  const [dialog, setDialog] = useState<CategoryDraft | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const copy = COPY[kind];
+  const mine = draft.categories.filter((c) => c.kind === kind && !c.removed);
+  const groups = [...CATEGORY_GROUPS, OWN_GROUP].map((group) => ({ group, items: mine.filter((c) => c.group === group) })).filter((g) => g.items.length);
+  const set = (categories: Draft["categories"]) => onChange({ ...draft, categories });
+  const edit = (c: CategoryItem) => {
+    setEditing(c.key);
+    setDialog({ category: { id: c.key, name: c.name, kind: c.kind, color: c.color, icon: c.icon, parent_id: null, archived: 0, system_key: null }, kind, parentId: null });
+  };
+  const close = () => {
+    setDialog(null);
+    setEditing(null);
+  };
+  const pick = (values: CategoryValues) => {
+    set(editing ? patch(draft.categories, editing, { ...values, on: true }) : [...draft.categories, newCategory(values, kind)]);
+    close();
   };
   return (
-    <div className="rounded-2xl bg-surface-muted p-4">
-      <p className="text-[15px] font-semibold text-ink">Criar a sua</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
-        <TextField
-          label="Nome da categoria"
-          value={name}
-          maxLength={40}
-          autoComplete="off"
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              e.stopPropagation();
-              add();
-            }
-          }}
-        />
-        <Select
-          label="Tipo"
-          options={[
-            { value: "expense", label: "Despesa" },
-            { value: "income", label: "Receita" },
-          ]}
-          value={kind}
-          onChange={(v) => setKind(v as MoneyKind)}
-          className="sm:w-36"
-        />
-        <Button variant="secondary" icon={PlusIcon} disabled={!name.trim()} onClick={add}>
-          Adicionar
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-export function CategoriesStep({ draft, onChange }: StepProps) {
-  const groups = [...CATEGORY_GROUPS, OWN_GROUP].map((group) => ({ group, items: draft.categories.filter((c) => c.group === group && !c.removed) })).filter((g) => g.items.length);
-  const set = (categories: Draft["categories"]) => onChange({ ...draft, categories });
-  return (
     <>
-      <Lead>Marcamos as categorias que a maioria das pessoas usa. Desmarque as que não fazem sentido e renomeie como preferir.</Lead>
+      <Lead>{copy.lead}</Lead>
       {groups.map(({ group, items }) => (
         <section key={group} aria-labelledby={`group-${group}`}>
           <h3 id={`group-${group}`} className="mb-2 text-[15px] font-semibold text-ink">
@@ -257,21 +236,14 @@ export function CategoriesStep({ draft, onChange }: StepProps) {
           </h3>
           <ul className="divide-y divide-line rounded-2xl border border-line">
             {items.map((c) => (
-              <li key={c.key} className="px-3.5 py-2.5">
+              <li key={c.key} className="px-3.5 py-2">
                 <div className="flex items-center gap-3">
-                  <Checkbox aria-label={`Usar a categoria ${c.name || "sem nome"}`} checked={c.on} onChange={(e) => set(patch(draft.categories, c.key, { on: e.target.checked }))}>
+                  <Checkbox aria-label={`Usar ${c.name || "categoria sem nome"}`} checked={c.on} onChange={(e) => set(patch(draft.categories, c.key, { on: e.target.checked }))}>
                     <span className="sr-only">Usar</span>
                   </Checkbox>
                   <CategoryMark color={c.color} icon={c.icon} size={36} className={cx("transition-opacity", !c.on && "opacity-40")} />
-                  <input
-                    aria-label={`Nome da categoria ${c.name}`}
-                    value={c.name}
-                    maxLength={40}
-                    disabled={!c.on}
-                    onChange={(e) => set(patch(draft.categories, c.key, { name: e.target.value }))}
-                    className="h-10 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-[15px] font-medium text-ink outline-none hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:outline-focus disabled:text-ink-subtle"
-                  />
-                  {c.kind === "income" && group === OWN_GROUP ? <span className="text-[12.5px] font-semibold text-ink-muted">Receita</span> : null}
+                  <span className={cx("min-w-0 flex-1 truncate text-[15px] font-medium", c.on ? "text-ink" : "text-ink-subtle")}>{c.name}</span>
+                  <IconButton label={`Editar ${c.name}`} icon={PencilIcon} size="sm" onClick={() => edit(c)} />
                 </div>
                 <ItemError message={c.error} />
               </li>
@@ -279,7 +251,12 @@ export function CategoriesStep({ draft, onChange }: StepProps) {
           </ul>
         </section>
       ))}
-      <AddCategory onAdd={(name, kind) => set([...draft.categories, newCategory(name, kind)])} />
+      <div>
+        <Button variant="soft" icon={PlusIcon} onClick={() => setDialog({ category: null, kind, parentId: null })}>
+          {copy.add}
+        </Button>
+      </div>
+      {dialog ? <CategoryDialog draft={dialog} parents={[]} onClose={close} onPick={pick} /> : null}
     </>
   );
 }

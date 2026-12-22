@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guideOffer, hasData } from "@/domain/onboarding";
-import { accountOps, addTag, applyResults, cardOps, categoryOps, createDraft, failures, isStepValid, newAccount, newCard, newCategory, patch, tagOps, takeOut, totals, visible, type Draft, type Existing } from "@/features/onboarding/draft";
+import { accountOps, addTag, applyResults, cardOps, categoryOps, createDraft, failures, isStepValid, newAccount, newCard, newCategory, patch, tagOps, takeOut, totals, visible, withMark, type Draft, type Existing } from "@/features/onboarding/draft";
 import { CATEGORY_PRESETS } from "@/features/onboarding/presets";
 
 const none: Existing = { accounts: [], cards: [], categories: [], tags: [] };
@@ -51,9 +51,28 @@ describe("the draft", () => {
     const card = { ...newCard("nubank", null), closing: "5", due: "12" };
     expect(isStepValid("cards", { ...draft, cards: [card] })).toBe(true);
     expect(isStepValid("cards", { ...draft, cards: [{ ...card, due: "40" }] })).toBe(false);
-    expect(isStepValid("categories", draft)).toBe(true);
+    expect(isStepValid("income", draft)).toBe(true);
+    expect(isStepValid("expenses", draft)).toBe(true);
+    const noIncome = { ...draft, categories: draft.categories.map((c) => (c.kind === "income" ? { ...c, on: false } : c)) };
+    expect(isStepValid("income", noIncome)).toBe(false);
+    expect(isStepValid("expenses", noIncome)).toBe(true);
     expect(isStepValid("tags", draft)).toBe(false);
     expect(isStepValid("tags", { ...draft, tags: addTag(draft.tags, "Faculdade") })).toBe(true);
+  });
+
+  it("the name follows the chosen institution until the person types one", () => {
+    const first = newAccount("itau");
+    expect(first.name).toBe("Itaú");
+    const other = withMark(newAccount(null), { institution: "bb", color: null });
+    expect(other).toMatchObject({ name: "Banco do Brasil", institution: "bb" });
+    expect(withMark(other, { institution: "caixa", color: null }).name).toBe("Caixa");
+    const typed = { ...other, name: "Conta do trabalho", named: true };
+    expect(withMark(typed, { institution: "caixa", color: null })).toMatchObject({ name: "Conta do trabalho", institution: "caixa" });
+    // A custom icon is not an institution: the name stays.
+    expect(withMark(other, { institution: "cofrinho", color: "ef4444" })).toMatchObject({ name: "Banco do Brasil", color: "ef4444" });
+    const card = withMark(newCard(null, null), { institution: "nubank", color: null });
+    expect(card.name).toBe("Nubank");
+    expect(withMark({ ...card, name: "Roxinho", named: true }, { institution: "itau", color: null }).name).toBe("Roxinho");
   });
 
   it("names a cash account and keeps the wallet mark", () => {
@@ -119,13 +138,14 @@ describe("saving a step", () => {
   it("categories: unticked ones that were never saved send nothing; saved ones leave", () => {
     const draft = createDraft({ ...none, categories: [category({})] });
     const unticked = { ...draft, categories: draft.categories.map((c) => (c.name === "Pets" || c.id === "c1" ? { ...c, on: false } : c)) };
-    const ops = categoryOps(unticked);
+    const ops = categoryOps(unticked, "expense");
     expect(ops.some((o) => o.input.name === "Pets")).toBe(false);
     expect(ops.find((o) => o.id === "c1")?.remove).toBe(true);
     expect(ops.find((o) => o.input.name === "Moradia")).toMatchObject({ id: null, remove: false, input: { kind: "expense", icon: "home" } });
     const afterRemoval = applyResults(unticked.categories, [{ key: "cat-expense-Mercado", removed: true }]);
     expect(afterRemoval.find((c) => c.key === "cat-expense-Mercado")).toMatchObject({ id: null, on: false });
-    expect(newCategory("  Dízimo ", "income")).toMatchObject({ name: "Dízimo", kind: "income", on: true });
+    expect(newCategory({ name: "  Dízimo ", icon: "money", color: "16a34a" }, "income")).toMatchObject({ name: "Dízimo", kind: "income", icon: "money", on: true });
+    expect(categoryOps(unticked, "income").every((o) => o.input.kind === "income")).toBe(true);
   });
 
   it("tags and the totals of the done screen", () => {

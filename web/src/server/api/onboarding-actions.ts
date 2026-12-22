@@ -10,7 +10,8 @@ import { markStarted, saveAccounts, saveCards, saveCategories, saveTags, type It
 const step = async <I>(save: (ops: Op<I>[]) => Promise<ItemResult[]>, ops: Op<I>[]): Promise<ActionResult<ItemResult[]>> =>
   apiWrite(async () => {
     const results = await save(ops);
-    if (results.some((r) => !r.error)) await markStarted();
+    // Marking the guide as started is a convenience: when it fails the items are already saved and the step must still succeed.
+    if (results.some((r) => !r.error)) await markStarted().catch(() => undefined);
     return results;
   });
 

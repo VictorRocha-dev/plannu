@@ -13,6 +13,10 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // A second local instance (the demo on another port) builds into its own folder.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The first-use guide used to live at /comecar.
+  async redirects() {
+    return [{ source: "/comecar", destination: "/onboarding", permanent: true }];
+  },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },

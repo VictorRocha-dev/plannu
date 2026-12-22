@@ -8,13 +8,16 @@ import { CATEGORY_PRESETS, OWN_GROUP, TAG_PRESETS, type MoneyKind } from "./pres
 // What the person has answered so far in the first-use guide, and the pure rules over it. Every item keeps its saved id, so
 // going back and confirming again updates it instead of creating another one.
 
-export type GuideStep = "welcome" | "accounts" | "cards" | "categories" | "tags";
-export const GUIDE_STEPS: GuideStep[] = ["welcome", "accounts", "cards", "categories", "tags"];
+export type GuideStep = "welcome" | "accounts" | "cards" | "income" | "expenses" | "tags";
+export const GUIDE_STEPS: GuideStep[] = ["welcome", "accounts", "cards", "income", "expenses", "tags"];
+
+/** The two steps of categories, by the kind each one handles. */
+export const KIND_OF_STEP = { income: "income", expenses: "expense" } as const satisfies Partial<Record<GuideStep, MoneyKind>>;
 
 type Saved = { /** Where it lives in the screen, whether saved or not. */ key: string; /** Its id in the API once saved. */ id: string | null; /** Taken out: it leaves the API when the step is confirmed. */ removed: boolean; /** What the API refused, until the next try. */ error: string | null };
 
-export type AccountItem = Saved & { name: string; institution: string | null; color: string | null; kind: "checking" | "cash"; /** Cents. Only counts when the account is created. */ balance: number | null; /** The balance is already in the API. */ funded: boolean };
-export type CardItem = Saved & { name: string; institution: string | null; color: string | null; limit: number | null; closing: string; due: string; /** Key of the account that pays it. */ accountKey: string | null };
+export type AccountItem = Saved & { name: string; institution: string | null; color: string | null; kind: "checking" | "cash"; /** Cents. Only counts when the account is created. */ balance: number | null; /** The balance is already in the API. */ funded: boolean; /** The person typed the name: it stops following the institution. */ named: boolean };
+export type CardItem = Saved & { name: string; institution: string | null; color: string | null; limit: number | null; closing: string; due: string; /** Key of the account that pays it. */ accountKey: string | null; named: boolean };
 export type CategoryItem = Saved & { name: string; kind: MoneyKind; icon: string; color: string; group: string; on: boolean };
 export type TagItem = Saved & { name: string; on: boolean };
 
@@ -48,10 +51,10 @@ export function createDraft({ accounts, cards, categories, tags }: Existing): Dr
   return {
     accounts: accounts
       .filter((a) => !a.archived)
-      .map((a): AccountItem => ({ ...saved(`acc-${a.id}`, a.id), name: a.name, institution: a.institution, color: a.color, kind: a.kind === "cash" ? "cash" : "checking", balance: a.balance_cents, funded: true })),
+      .map((a): AccountItem => ({ ...saved(`acc-${a.id}`, a.id), name: a.name, institution: a.institution, color: a.color, kind: a.kind === "cash" ? "cash" : "checking", balance: a.balance_cents, funded: true, named: true })),
     cards: cards
       .filter((c) => !c.archived)
-      .map((c): CardItem => ({ ...saved(`card-${c.id}`, c.id), name: c.name, institution: c.institution, color: c.color, limit: c.limit_cents, closing: String(c.closing_day), due: String(c.due_day), accountKey: c.payment_account_id ? `acc-${c.payment_account_id}` : null })),
+      .map((c): CardItem => ({ ...saved(`card-${c.id}`, c.id), name: c.name, institution: c.institution, color: c.color, limit: c.limit_cents, closing: String(c.closing_day), due: String(c.due_day), accountKey: c.payment_account_id ? `acc-${c.payment_account_id}` : null, named: true })),
     categories: [...presets, ...others],
     tags: [...existingTags, ...suggestedTags],
   };
@@ -71,15 +74,24 @@ export const patch = <T extends Saved>(items: T[], key: string, change: Partial<
 
 export function newAccount(institution: string | null, kind: AccountItem["kind"] = "checking"): AccountItem {
   const bank = findInstitution(institution);
-  return { ...saved(newKey("acc")), name: bank?.name ?? (kind === "cash" ? "Carteira" : ""), institution: kind === "cash" ? "carteira" : institution, color: null, kind, balance: null, funded: false };
+  return { ...saved(newKey("acc")), name: bank?.name ?? (kind === "cash" ? "Carteira" : ""), institution: kind === "cash" ? "carteira" : institution, color: null, kind, balance: null, funded: false, named: false };
 }
 
 export function newCard(institution: string | null, accountKey: string | null): CardItem {
   const bank = findInstitution(institution);
-  return { ...saved(newKey("card")), name: bank ? `${bank.name}` : "", institution, color: null, limit: null, closing: "", due: "", accountKey };
+  return { ...saved(newKey("card")), name: bank ? `${bank.name}` : "", institution, color: null, limit: null, closing: "", due: "", accountKey, named: false };
 }
 
-export const newCategory = (name: string, kind: CategoryItem["kind"]): CategoryItem => ({ ...saved(newKey("cat")), name: name.trim(), kind, icon: kind === "income" ? "money" : "star", color: kind === "income" ? "16a34a" : "4f46e5", group: OWN_GROUP, on: true });
+export const newCategory = ({ name, icon, color }: { name: string; icon: string; color: string }, kind: CategoryItem["kind"]): CategoryItem => ({ ...saved(newKey("cat")), name: name.trim(), kind, icon, color, group: OWN_GROUP, on: true });
+
+/**
+ * The icon the person picked for an account or card. The name follows the institution (Banco do Brasil gives "Banco do Brasil")
+ * until the person types one of their own; a custom icon never changes the name.
+ */
+export function withMark<T extends { name: string; named: boolean; institution: string | null; color: string | null }>(item: T, mark: { institution: string | null; color: string | null }): T {
+  const bank = findInstitution(mark.institution);
+  return { ...item, ...mark, name: !item.named && bank ? bank.name : item.name };
+}
 
 export const newTag = (name: string): TagItem => ({ ...saved(newKey("tag")), name: name.trim(), on: true });
 
@@ -111,8 +123,11 @@ export function isStepValid(step: GuideStep, draft: Draft): boolean {
       const items = visible(draft.cards);
       return items.length > 0 && items.every((c) => !nameProblem(c.name) && dayOk(c.closing) && dayOk(c.due));
     }
-    case "categories":
-      return draft.categories.some((c) => c.on && !c.removed) && draft.categories.filter((c) => c.on).every((c) => !nameProblem(c.name));
+    case "income":
+    case "expenses": {
+      const ticked = draft.categories.filter((c) => c.kind === KIND_OF_STEP[step] && c.on && !c.removed);
+      return ticked.length > 0 && ticked.every((c) => !nameProblem(c.name));
+    }
     case "tags":
       return draft.tags.some((t) => t.on) && draft.tags.filter((t) => t.on).every((t) => !nameProblem(t.name));
   }
@@ -144,9 +159,9 @@ export function cardOps(draft: Draft): Op<CardInput>[] {
 }
 
 /** Unticked suggestions that were never saved have nothing to send. */
-export function categoryOps(draft: Draft): Op<CategoryInput>[] {
+export function categoryOps(draft: Draft, kind: MoneyKind): Op<CategoryInput>[] {
   return draft.categories
-    .filter((c) => c.on || c.id)
+    .filter((c) => c.kind === kind && (c.on || c.id))
     .map((c) => ({ key: c.key, id: c.id, remove: leaving(c), input: { name: c.name, kind: c.kind, color: c.color, icon: c.icon } }));
 }
 

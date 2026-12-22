@@ -13,6 +13,8 @@ type Props = {
   scene: YelScene;
   /** A lively loop of the shared Yel scene in place of `scene` (the last screen of a flow). */
   loop?: YelSceneVariant;
+  /** A page of its own (no app menu around it): the card uses nearly the whole screen, and all of it on phones. */
+  standalone?: boolean;
   line: string;
   /** Where the person is in the sequence. Null while editing, which has none. */
   progress: { number: number; total: number } | null;
@@ -38,7 +40,7 @@ type Props = {
 };
 
 /** The frame of every step by step with Yel: him on one side, one question at a time on the other. */
-export function WizardFrame({ name, scene, loop, line, progress, screen, direction, focusFirst, title, done, error, pending, valid, submitLabel, onSubmit, back, skip, leave, children }: Props) {
+export function WizardFrame({ name, scene, loop, standalone = false, line, progress, screen, direction, focusFirst, title, done, error, pending, valid, submitLabel, onSubmit, back, skip, leave, children }: Props) {
   const panelRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const lineId = useId();
@@ -63,11 +65,14 @@ export function WizardFrame({ name, scene, loop, line, progress, screen, directi
   };
 
   return (
-    <div className={pageClasses}>
-      <section ref={panelRef} className={cx(panelClasses, "grid scroll-mt-5 overflow-clip p-0! lg:scroll-mt-7 lg:grid-cols-[minmax(320px,2fr)_3fr]")}>
+    <div className={standalone ? "yv-rise mx-auto w-full max-w-[1680px] sm:px-6 sm:py-6 lg:px-10 lg:py-8" : pageClasses}>
+      <section
+        ref={panelRef}
+        className={cx(panelClasses, "grid scroll-mt-5 overflow-clip p-0! lg:scroll-mt-7 lg:grid-cols-[minmax(320px,2fr)_3fr]", standalone && "max-sm:rounded-none max-sm:border-x-0 lg:min-h-[calc(100dvh-10.5rem)]")}
+      >
         <Stage scene={scene} line={line} lineId={lineId} celebrating={done} loop={loop} />
-        <form noValidate onSubmit={submit} className="flex min-w-0 flex-col px-5 pt-5 sm:px-8 sm:pb-8 lg:min-h-[624px] lg:px-12 lg:pt-9 lg:pb-9">
-          <div className="mx-auto flex w-full max-w-[560px] flex-1 flex-col">
+        <form noValidate onSubmit={submit} className={cx("flex min-w-0 flex-col px-5 pt-5 sm:px-8 sm:pb-8 lg:px-12 lg:pt-9 lg:pb-9", standalone ? "" : "lg:min-h-[624px]")}>
+          <div className={cx("mx-auto flex w-full flex-1 flex-col", standalone ? "max-w-[680px]" : "max-w-[560px]")}>
             <header>
               <div className="flex items-center justify-between gap-4 text-[14px] leading-5 text-ink-muted">
                 <h1 className="font-medium">{name}</h1>
