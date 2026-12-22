@@ -1,0 +1,25 @@
+name: Ideia
+description: Sugira algo novo ou uma melhoria
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema isso resolve
+      description: Conte a situação em que falta o recurso. A conversa começa pelo problema, não pela solução.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Como você imagina que funcionaria
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: O que você faz hoje para contornar
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Participação
+      options:
+        - label: Posso ajudar a construir isso

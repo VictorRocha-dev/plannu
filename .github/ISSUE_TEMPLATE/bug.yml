@@ -1,0 +1,45 @@
+name: Erro
+description: Algo não funciona como deveria
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por avisar. **Não coloque senhas, chaves nem dados financeiros reais.** Para falhas de segurança, use o relato privado (aba Security), não esta issue.
+  - type: textarea
+    id: what
+    attributes:
+      label: O que aconteceu
+      description: Descreva o erro e o que você esperava ver.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passo a passo para repetir
+      placeholder: |
+        1. Abri a tela ...
+        2. Cliquei em ...
+        3. Apareceu ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Onde você usa o Plannu
+      options:
+        - Plannu Cloud (nosso servidor)
+        - Instalação própria
+        - Só rodando o código para desenvolver
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Navegador e aparelho
+      placeholder: Chrome 140 no Windows, Safari no iPhone...
+  - type: textarea
+    id: extra
+    attributes:
+      label: Capturas de tela ou mensagens de erro
+      description: Esconda qualquer dado pessoal antes de enviar.

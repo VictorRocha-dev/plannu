@@ -6,10 +6,15 @@ Ideias do Victor para o Plannu, anotadas a partir de 12/12/2026. A ordem não é
 
 Anotado em 15/12/2026. A base já existe e roda só no computador do Victor: contas com um banco por pessoa, login por Google ou link por e-mail, "Criar conta" com aceite dos termos, Minha conta, Preços, Assinatura com o Asaas de teste e a página inicial para visitantes. Nada foi publicado. Falta:
 
+- **Canal de contato:** hoje os Termos e a Política de privacidade não mostram e-mail (COMPANY_EMAIL_CONTATO e COMPANY_EMAIL_ENCARREGADO vazios) e dizem "pelos canais de contato informados no site". Antes do lançamento público esse canal precisa existir (e-mail ou formulário): a LGPD pede um meio de falar com o encarregado, e o reembolso de 7 dias é pedido por ele.
 - **Carregamento entre telas:** uma barra fina no topo enquanto a próxima tela carrega (top loader) e um esqueleto (skeleton) em todas as telas, já que os dados deixam de estar no computador e passam a vir de um banco na nuvem.
-- **Onboarding da conta nova:** hoje quem cria conta cai num Plannu vazio. Guiar os primeiros passos: criar a primeira conta e o primeiro cartão, importar um extrato OFX ou CSV, conhecer o teste grátis.
+- **Onboarding da conta nova:** hoje quem cria conta cai num Plannu vazio. Guiar os primeiros passos: criar a primeira conta e o primeiro cartão, importar um extrato OFX ou CSV, conhecer a demonstração.
 - **Tela de login:** refazer o visual (o fluxo funciona; o problema é o estilo).
 - **Minha conta (perfil):** refazer o visual.
+- **Proteção do login** (22/12/2026):
+  - antes de lançar: limite de envio do link de acesso por e-mail e por IP, porque hoje dá para pedir links em massa para o e-mail de outra pessoa;
+  - depois, só se houver abuso: Cloudflare Turnstile no formulário do link. A extensão do Keycloak que já usamos traz suporte a ele;
+  - ideia do Victor para o futuro: um sistema de segurança mais completo, a detalhar.
 - **Código aberto e ajuda de custo** (decidido pelo Victor em 21/12/2026):
   - o código é liberado para quem quiser hospedar por conta própria, sem pagar nada;
   - quem não quiser hospedar usa o nosso servidor: 7 dias grátis e depois uma ajuda de custo de R$ 19,90 por mês, que paga o servidor;
