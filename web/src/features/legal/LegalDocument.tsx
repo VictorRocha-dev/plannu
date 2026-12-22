@@ -23,10 +23,7 @@ export function LegalDocument({ title, children }: { title: string; children: Re
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-5 py-8 sm:py-10">
-        <p role="note" className="rounded-xl border border-signal/40 bg-signal-soft px-4 py-3 text-[14px] font-semibold text-signal-text">
-          Versão preliminar. Este documento ainda será revisado e pode mudar antes do lançamento.
-        </p>
-        <article className="mt-6 rounded-3xl border border-line bg-surface p-5 sm:p-8">
+        <article className="rounded-3xl border border-line bg-surface p-5 sm:p-8">
           <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
           <p className="mt-2 text-[13.5px] text-ink-muted">
             Atualizado em {TERMS_UPDATED_AT} · versão {TERMS_VERSION}

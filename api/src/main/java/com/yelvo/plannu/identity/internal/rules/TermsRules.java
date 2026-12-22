@@ -2,7 +2,7 @@ package com.yelvo.plannu.identity.internal.rules;
 
 /**
  * Whether a person has to accept the Termos de uso again. Versions are text that sorts chronologically (the date first:
- * 2026-12-23-preliminar), so "newer" is a plain comparison and no table of versions is needed.
+ * 2026-12-23), so "newer" is a plain comparison and no table of versions is needed.
  */
 public final class TermsRules {
 

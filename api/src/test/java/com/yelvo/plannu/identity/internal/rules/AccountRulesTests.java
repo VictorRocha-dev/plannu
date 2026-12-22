@@ -14,7 +14,7 @@ class AccountRulesTests {
 		assertThat(TermsRules.acceptanceRequired(null, "2026-12-22")).isTrue();
 		assertThat(TermsRules.acceptanceRequired("  ", "2026-12-22")).isTrue();
 		assertThat(TermsRules.acceptanceRequired("2026-06-01", "2026-12-22")).isTrue();
-		assertThat(TermsRules.acceptanceRequired("2026-12-22", "2026-12-23-preliminar")).isTrue();
+		assertThat(TermsRules.acceptanceRequired("2026-12-22", "2026-12-23")).isTrue();
 	}
 
 	@Test

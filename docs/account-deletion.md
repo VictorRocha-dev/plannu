@@ -14,7 +14,7 @@ O nome da pessoa, o aceite dos termos e a exclusão da conta moram na API (módu
 
 `PATCH /me`, `POST /me/terms`, `DELETE /me` e `POST /me/restore` ficam fora do bloqueio por assinatura (402): quem acabou de entrar ainda não assinou e precisa aceitar os termos, e quem deixou de pagar precisa poder sair.
 
-Aceitar de novo: as versões são texto que ordena por data (`2026-12-23-preliminar`). `acceptanceRequired` é verdadeiro quando nada foi aceito ou o aceito é menor que o da configuração. Quem aceitou uma versão maior (termos revertidos) não precisa aceitar de novo. A API não bloqueia ninguém por termos: quem decide mandar para a tela de aceite é o web, lendo `GET /me`.
+Aceitar de novo: as versões são texto que ordena por data (`2026-12-23`). `acceptanceRequired` é verdadeiro quando nada foi aceito ou o aceito é menor que o da configuração. Quem aceitou uma versão maior (termos revertidos) não precisa aceitar de novo. A API não bloqueia ninguém por termos: quem decide mandar para a tela de aceite é o web, lendo `GET /me`.
 
 ## Enquanto a exclusão está agendada
 
@@ -126,7 +126,7 @@ Configuração da API:
 | `PLANNU_ACCOUNT_DELETION_WAIT` | `7d` | Tempo entre o pedido e a exclusão |
 | `PLANNU_ACCOUNT_PROTECTED_EMAILS` | `service-account-plannu-demo` | Contas que não podem ser excluídas (a da demo ao vivo; some a do dono). Compara sem diferenciar maiúsculas; o 403 é `account_protected` |
 | `PLANNU_ACCOUNT_PROTECTED_CLIENTS` | `plannu-demo` | Clientes OAuth (o `azp` do token) cuja conta não pode ser renomeada nem excluída: `PATCH /me` e `DELETE /me` dão 403 `account_protected`. É o que protege a demo ao vivo, cujo token de conta de serviço não tem e-mail |
-| `PLANNU_TERMS_VERSION` | `2026-12-23-preliminar` | Versão dos termos em vigor (a mesma do web em `config/legal.ts`) |
+| `PLANNU_TERMS_VERSION` | `2026-12-23` | Versão dos termos em vigor (a mesma do web em `config/legal.ts`) |
 
 No realm do repositório (`realm-plannu.json`) o cliente nasce com `PLANNU_ACCOUNT_ADMIN_ENABLED=true` e `PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET=<segredo>` no ambiente do Keycloak (padrão: desligado, para um segredo esquecido não deixar um cliente aberto). O import usa `IGNORE_EXISTING`: **num realm que já existe o arquivo é ignorado**, então o cliente se cria à mão:
 

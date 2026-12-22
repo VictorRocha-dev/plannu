@@ -1,7 +1,7 @@
 // Version of the Termos de uso and the Política de privacidade in force. It must be the same as the API's PLANNU_TERMS_VERSION:
 // the API records it with "Criar conta" and with the acceptance of newer terms (POST /me/terms) and says, in GET /me, when a
 // person has to accept again. Start it with the date, so a newer one always compares as later.
-export const TERMS_VERSION = "2026-12-23-preliminar";
+export const TERMS_VERSION = "2026-12-23";
 
 /** Date shown on the documents. */
 export const TERMS_UPDATED_AT = "22 de dezembro de 2026";

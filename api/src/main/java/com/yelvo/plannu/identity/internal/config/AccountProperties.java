@@ -26,7 +26,7 @@ public record AccountProperties(@DefaultValue Terms terms, @DefaultValue Deletio
 	 * @param version the version in force. It must sort chronologically as text (start it with the date: 2026-12-22): a person
 	 *        who accepted an older version has to accept again, one who accepted a newer one (a rollback) does not
 	 */
-	public record Terms(@DefaultValue("2026-12-23-preliminar") String version) {
+	public record Terms(@DefaultValue("2026-12-23") String version) {
 	}
 
 	/**
