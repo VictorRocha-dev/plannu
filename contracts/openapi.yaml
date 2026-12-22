@@ -2674,7 +2674,9 @@ paths:
       tags:
       - Billing
       summary: Cancel the subscription
-      description: No new charges. The paid period stays usable until its end.
+      description: "No new charges. The paid period stays usable until its end, and\
+        \ nothing is deleted. The body is optional: a reason and a comment, kept for\
+        \ the owner of the server."
       operationId: cancelBilling
       parameters:
       - name: X-Workspace-Id
@@ -2685,7 +2687,17 @@ paths:
         schema:
           type: string
           format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelRequest"
       responses:
+        "400":
+          description: "Unknown reason, or a comment over 500 characters; nothing\
+            \ is canceled"
+          content:
+            application/problem+json: {}
         "409":
           description: "There is nothing to cancel, or billing is off on this server"
           content:
@@ -4880,6 +4892,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/SubscriptionSummaryResponse"
+  /admin/subscriptions/cancellations:
+    get:
+      tags:
+      - Admin
+      summary: What people said when canceling
+      description: "The 50 newest answers: the day, the plan, the reason and the comment,\
+        \ never who wrote them. Needs the realm role plannu-admin."
+      operationId: cancellationsAdminSubscription
+      parameters:
+      - name: X-Workspace-Id
+        in: header
+        description: Workspace to work in (a UUID). Defaults to the user's personal
+          workspace.
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "403":
+          description: The token does not carry the plannu-admin role
+          content:
+            application/problem+json: {}
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CancellationFeedbackResponse"
   /admin/server:
     get:
       tags:
@@ -6791,6 +6833,28 @@ components:
           description: Required for CREDIT_CARD
       required:
       - method
+    CancelRequest:
+      type: object
+      description: Optional feedback. It is kept until the account is deleted and
+        read in the admin panel without saying who wrote it.
+      properties:
+        reason:
+          type:
+          - string
+          - "null"
+          enum:
+          - TOO_EXPENSIVE
+          - MISSING_SOMETHING
+          - NOT_USING
+          - DID_NOT_LIKE
+          - SELF_HOSTING
+          - OTHER
+        comment:
+          type:
+          - string
+          - "null"
+          maxLength: 500
+          minLength: 0
     AppointmentResponse:
       type: object
       description: "An appointment: one row per series, its occurrences are worked\
@@ -7416,6 +7480,9 @@ components:
           - string
           - "null"
           format: date-time
+          description: "When the code stops working, as Asaas gives it (a year for\
+            \ a charge with a due date). Once it passes, GET /billing asks Asaas for\
+            \ a new code"
       required:
       - copyPaste
       - expiresAt
@@ -9075,6 +9142,40 @@ components:
       - categoryId
       - count
       - totalCents
+    CancellationFeedbackResponse:
+      type: object
+      description: What someone said when canceling. It never says who.
+      properties:
+        day:
+          type: string
+          format: date
+        plan:
+          type:
+          - string
+          - "null"
+          enum:
+          - MONTHLY
+          - YEARLY
+        reason:
+          type:
+          - string
+          - "null"
+          enum:
+          - TOO_EXPENSIVE
+          - MISSING_SOMETHING
+          - NOT_USING
+          - DID_NOT_LIKE
+          - SELF_HOSTING
+          - OTHER
+        comment:
+          type:
+          - string
+          - "null"
+      required:
+      - comment
+      - day
+      - plan
+      - reason
     Database:
       type: object
       properties:

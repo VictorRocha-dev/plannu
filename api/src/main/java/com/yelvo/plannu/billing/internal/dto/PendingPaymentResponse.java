@@ -23,7 +23,8 @@ public record PendingPaymentResponse(String id, PaymentMethod method, Plan plan,
 
 	public record Pix(@Schema(description = "The QR code as a base64 PNG (no data: prefix)") String qrCodePng,
 			@Schema(description = "The copy and paste text") String copyPaste,
-			@Schema(nullable = true) Instant expiresAt) {
+			@Schema(nullable = true, description = "When the code stops working, as Asaas gives it (a year for a charge with a due "
+				+ "date). Once it passes, GET /billing asks Asaas for a new code") Instant expiresAt) {
 	}
 
 	public record Boleto(@Schema(description = "The digitable line") String digitableLine,

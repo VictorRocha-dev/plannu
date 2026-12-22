@@ -4,6 +4,7 @@ import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
 import com.yelvo.plannu.billing.internal.providers.AsaasException;
 import com.yelvo.plannu.billing.internal.providers.PaymentGateway;
+import com.yelvo.plannu.billing.internal.repositories.CancellationFeedbackRepository;
 import com.yelvo.plannu.billing.internal.repositories.RetainedBillingRepository;
 import com.yelvo.plannu.identity.AccountDeletionStep;
 import com.yelvo.plannu.identity.UserRef;
@@ -32,12 +33,15 @@ class AccountBilling implements AccountDeletionStep, WorkspaceDataEraser {
 	private final SubscriptionService subscriptions;
 	private final PaymentGateway gateway;
 	private final RetainedBillingRepository retained;
+	private final CancellationFeedbackRepository feedback;
 	private final Clock clock;
 
-	AccountBilling(SubscriptionService subscriptions, PaymentGateway gateway, RetainedBillingRepository retained, Clock clock) {
+	AccountBilling(SubscriptionService subscriptions, PaymentGateway gateway, RetainedBillingRepository retained,
+			CancellationFeedbackRepository feedback, Clock clock) {
 		this.subscriptions = subscriptions;
 		this.gateway = gateway;
 		this.retained = retained;
+		this.feedback = feedback;
 		this.clock = clock;
 	}
 
@@ -95,12 +99,13 @@ class AccountBilling implements AccountDeletionStep, WorkspaceDataEraser {
 
 	@Override
 	public Collection<String> tables() {
-		return List.of("subscription_asaas_ids", "subscriptions");
+		return List.of("cancellation_feedback", "subscription_asaas_ids", "subscriptions");
 	}
 
 	/** Whatever closeRecords left (nothing, unless a subscription was made after it ran). Runs in the transaction of the workspace. */
 	@Override
 	public void erase(UUID workspaceId) {
+		feedback.deleteAll(workspaceId);
 		retained.retainAndDelete(workspaceId, retainUntil());
 	}
 

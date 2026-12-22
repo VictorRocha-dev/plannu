@@ -218,10 +218,11 @@ public abstract class AccountTestBase extends InvestmentsTestBase {
 		api.call(HttpMethod.PUT, "/watchlist/" + favorite + "/folders", Map.of("folderIds", List.of(folder))).andExpect(status().isNoContent());
 
 		String workspace = api.workspaceId();
-		// The three tables that only an import writes, arranged directly.
+		// The tables that only an import or a cancellation writes, arranged directly.
 		execute("INSERT INTO statement_imports (workspace_id, source, file_name, account_id) VALUES ('" + workspace + "', 'OFX', 'extrato.ofx', '" + checking + "')");
 		execute("INSERT INTO investment_imports (workspace_id, source, file_name, account_id) VALUES ('" + workspace + "', 'B3', 'b3.xlsx', NULL)");
 		execute("INSERT INTO csv_presets (workspace_id, account_id, mapping) VALUES ('" + workspace + "', '" + checking + "', '{}')");
+		execute("INSERT INTO cancellation_feedback (workspace_id, reason, comment) VALUES ('" + workspace + "', 'OTHER', 'Volto em breve')");
 		return workspace;
 	}
 

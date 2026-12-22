@@ -59,6 +59,8 @@ public class FakePaymentGateway implements PaymentGateway {
 	public volatile String methodShown;
 	/** When set, the charges are due on this day. */
 	public volatile LocalDate dueShown;
+	/** When the Pix codes it draws stop working; a queue, so a second look can get a newer one (the last one stays). */
+	public final java.util.Deque<Instant> pixExpiries = new java.util.concurrent.ConcurrentLinkedDeque<>();
 	public final AtomicInteger pixCalls = new AtomicInteger();
 	private final AtomicInteger sequence = new AtomicInteger();
 
@@ -81,6 +83,7 @@ public class FakePaymentGateway implements PaymentGateway {
 		refusal = "Transação não autorizada. Tente novamente com outro cartão.";
 		pixCalls.set(0);
 		pixUnavailable = false;
+		pixExpiries.clear();
 		loseAnswerOnCreate = false;
 		listingFailure = null;
 		references.clear();
@@ -202,7 +205,9 @@ public class FakePaymentGateway implements PaymentGateway {
 			throw new AsaasException(AsaasException.Kind.HTTP, "Asaas answered 404", 404, List.of(), null);
 		}
 		pixCalls.incrementAndGet();
-		return new PixCode("iVBORw0KGgoFAKEPNG" + paymentId, "00020126FAKEPIX" + paymentId, Instant.parse("2027-12-22T14:00:00Z"));
+		Instant expires = pixExpiries.size() > 1 ? pixExpiries.poll() : pixExpiries.peek();
+		return new PixCode("iVBORw0KGgoFAKEPNG" + paymentId, "00020126FAKEPIX" + paymentId,
+			expires == null ? Instant.now().plus(java.time.Duration.ofDays(365)) : expires);
 	}
 
 	@Override

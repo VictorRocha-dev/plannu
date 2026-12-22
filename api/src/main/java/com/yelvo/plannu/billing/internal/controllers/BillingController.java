@@ -1,6 +1,7 @@
 package com.yelvo.plannu.billing.internal.controllers;
 
 import com.yelvo.plannu.billing.internal.dto.BillingResponse;
+import com.yelvo.plannu.billing.internal.dto.CancelRequest;
 import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentMethodRequest;
 import com.yelvo.plannu.billing.internal.dto.PlanRequest;
@@ -95,13 +96,16 @@ class BillingController {
 
 	@PostMapping("/cancel")
 	@Operation(summary = "Cancel the subscription",
-		description = "No new charges. The paid period stays usable until its end.")
+		description = "No new charges. The paid period stays usable until its end, and nothing is deleted. The body is optional: "
+			+ "a reason and a comment, kept for the owner of the server.")
+	@ApiResponse(responseCode = "400", description = "Unknown reason, or a comment over 500 characters; nothing is canceled",
+		content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "409", description = "There is nothing to cancel, or billing is off on this server",
 		content = @Content(mediaType = "application/problem+json"))
 	@ApiResponse(responseCode = "503", description = "Asaas did not answer",
 		content = @Content(mediaType = "application/problem+json"))
-	BillingResponse cancel() {
-		return checkout.cancel(currentUser.require());
+	BillingResponse cancel(@Valid @RequestBody(required = false) CancelRequest feedback) {
+		return checkout.cancel(currentUser.require(), feedback == null ? CancelRequest.EMPTY : feedback);
 	}
 
 	@GetMapping("/payments")

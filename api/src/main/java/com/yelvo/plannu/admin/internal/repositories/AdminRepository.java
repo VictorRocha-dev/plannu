@@ -1,5 +1,8 @@
 package com.yelvo.plannu.admin.internal.repositories;
 
+import com.yelvo.plannu.admin.internal.dto.CancellationFeedbackResponse;
+import com.yelvo.plannu.billing.CancelReason;
+import com.yelvo.plannu.billing.Plan;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -47,6 +50,16 @@ public class AdminRepository {
 	public List<DailyCount> signupsPerDay(int days) {
 		return jdbc.sql("SELECT day, accounts FROM admin_signups_per_day(:days)").param("days", days)
 			.query((rs, row) -> new DailyCount(rs.getObject("day", LocalDate.class), rs.getLong("accounts"))).list();
+	}
+
+	/** The newest answers of people who canceled, without who they are (V15). */
+	public List<CancellationFeedbackResponse> cancellationFeedback(int limit) {
+		return jdbc.sql("SELECT day, plan, reason, comment FROM admin_cancellation_feedback(:limit)").param("limit", limit).query((rs, row) -> {
+			String plan = rs.getString("plan");
+			String reason = rs.getString("reason");
+			return new CancellationFeedbackResponse(rs.getObject("day", LocalDate.class), plan == null ? null : Plan.valueOf(plan),
+				reason == null ? null : CancelReason.valueOf(reason), rs.getString("comment"));
+		}).list();
 	}
 
 	public List<UserRow> users(String search, String sort, boolean descending, int limit, int offset) {

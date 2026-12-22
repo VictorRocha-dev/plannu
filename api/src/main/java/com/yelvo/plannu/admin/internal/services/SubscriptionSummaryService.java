@@ -1,5 +1,6 @@
 package com.yelvo.plannu.admin.internal.services;
 
+import com.yelvo.plannu.admin.internal.dto.CancellationFeedbackResponse;
 import com.yelvo.plannu.admin.internal.dto.SubscriptionSummaryResponse;
 import com.yelvo.plannu.admin.internal.repositories.AdminRepository;
 import com.yelvo.plannu.billing.Plan;
@@ -19,6 +20,7 @@ public class SubscriptionSummaryService {
 
 	static final int ENDING_WINDOW_DAYS = 7;
 	static final int SIGNUP_DAYS = 30;
+	static final int NEWEST_FEEDBACK = 50;
 
 	private final AdminRepository admin;
 	private final PlanPrices prices;
@@ -26,6 +28,10 @@ public class SubscriptionSummaryService {
 	SubscriptionSummaryService(AdminRepository admin, PlanPrices prices) {
 		this.admin = admin;
 		this.prices = prices;
+	}
+
+	public List<CancellationFeedbackResponse> cancellationFeedback() {
+		return admin.cancellationFeedback(NEWEST_FEEDBACK);
 	}
 
 	public SubscriptionSummaryResponse summary() {

@@ -88,7 +88,7 @@ curl -i -X POST https://<algo>.trycloudflare.com/billing/webhook \
    O Asaas envia `PAYMENT_RECEIVED` (ou `PAYMENT_CONFIRMED`).
 4. **Vencida**: `POST /v3/sandbox/payment/<pay_id>/overdue` força o vencimento → `PAYMENT_OVERDUE` → "Pagamento pendente". Três dias depois do vencimento, o modo fica somente leitura.
 5. **Estorno**: estorne a cobrança no painel → `PAYMENT_REFUNDED`. Para boleto ou Pix, confirme o estorno com `POST /v3/sandbox/payment/<pay_id>/refund/confirm`; veja "Confirmar o estorno" em Ações em sandbox na documentação.
-6. **Cancelar**: "Cancelar assinatura" em /assinatura → `SUBSCRIPTION_DELETED` (e `PAYMENT_DELETED` das pendentes).
+6. **Cancelar**: "Cancelar assinatura" em /assinatura abre `/assinatura/cancelar` (motivo opcional, depois a confirmação) → `SUBSCRIPTION_DELETED` (e `PAYMENT_DELETED` das pendentes).
 7. **Próximos ciclos**: a geração de carnê da assinatura (`GET /v3/subscriptions/<sub_id>/paymentBook`) antecipa as cobranças futuras no sandbox.
 
 Confira o resultado na tabela `subscriptions` do Postgres da API e em `billing_events`, além da própria tela em Configurações > Assinatura. Sem webhook (local), a tela de sucesso descobre o pagamento perguntando ao Asaas.
@@ -115,6 +115,8 @@ Esses dados dependem do CNPJ e do município da empresa, então **a emissão ain
 | `web/src/features/billing/SubscriptionView.tsx` | aba Assinatura de Configurações |
 | `web/src/features/billing/SubscribeFocus.tsx` | página da conta que nunca pagou, sem o menu do app |
 | `web/src/features/billing/SubscriptionBanner.tsx` | aviso do modo somente leitura |
+| `web/src/features/billing/ResultScreen.tsx` | tela isolada (sem menu) de pagamento confirmado, em confirmação e recusado |
+| `web/src/features/billing/CancelView.tsx` | `/assinatura/cancelar`: motivo, o que acontece e quando, confirmação |
 | `web/src/features/billing/gate.ts` | caminhos que a conta sem assinatura pode abrir |
 | `api/src/main/java/com/yelvo/plannu/billing` | regras, cliente do Asaas, webhook e bloqueio |
 
@@ -136,7 +138,7 @@ A cobrança e o bloqueio passaram a morar na API (`api/`, módulo `billing`). O 
 | `POST /billing/subscribe` | `{plan, method, holder{name,cpf,phone?,postalCode?,addressNumber?}, card?{holderName,number,expiryMonth,expiryYear,cvv}}`; paga sem sair do Plannu e responde o corpo do `GET /billing`: Pix traz `pendingPayment.pix{qrCodePng,copyPaste,expiresAt}`, boleto traz `pendingPayment.boleto{digitableLine,pdfUrl}`, cartão aprovado já vem `ACTIVE`, em análise vem `IN_ANALYSIS`. 422 `card_refused` (motivo em português), 409 `already_subscribed`, 429 `too_many_attempts` |
 | `POST /billing/payment-method` | `{method, holder?, card?}`: troca Pix/boleto/cartão ou o cartão, a partir da próxima cobrança; antes do primeiro pagamento troca a cobrança pendente |
 | `POST /billing/plan` | `{plan}`: vale a partir do próximo período (`nextPlan`); pedir o plano atual desfaz a troca |
-| `POST /billing/cancel` | cancela no Asaas; o período pago continua valendo |
+| `POST /billing/cancel` | cancela no Asaas; o período pago continua valendo e nada é apagado. Corpo opcional `{reason?, comment?}` (veja "Cancelar e o motivo") |
 | `GET /billing/payments` | histórico no Asaas (`available: false` se o Asaas não responde) |
 | `POST /billing/webhook` | **público**, só com o header `asaas-access-token`; sem token configurado, 401 |
 
@@ -195,7 +197,15 @@ Só vale o e-mail **verificado** do token (`email_verified: true`), em minúscul
 - **Uma cobrança só**: um lock por conta (64 locks, nesta instância) serializa duplo clique. Repetir o mesmo plano e método devolve a cobrança aberta (o Pix/boleto é guardado por 10 min em memória e o `GET /billing` mostra a mesma). Trocar plano ou método antes de pagar remove a assinatura antiga no Asaas **antes** de criar a nova, então nunca há duas vivas; se a nova falha, a conta fica sem assinatura apontada.
 - **Pagou, abriu**: o acesso só abre quando o Asaas confirma (webhook ou a consulta de status, que no `subscribe` roda na hora). Conta paga é consultada no máximo uma vez por minuto para mostrar a próxima cobrança de Pix/boleto antes do vencimento (`pendingPayment`).
 - **Troca de plano**: `PUT /subscriptions/{id}` com valor e ciclo (sem `updatePendingPayments`): a cobrança já gerada mantém o preço antigo, por isso o webhook aceita o valor antigo (`previous_charge_cents`) até a primeira cobrança do plano novo ser paga.
+- **Validade do código Pix**: `pendingPayment.pix.expiresAt` é a data que o Asaas devolve (`expirationDate`), nunca uma data nossa. Numa cobrança com vencimento, o sandbox devolveu 23:59 do mesmo dia **um ano depois do vencimento** (testado em 22/12/2026). Um código vencido é pedido de novo ao Asaas no próximo `GET /billing`; se ele não tiver outro, "Gerar Pix" troca a cobrança.
 - **Teste real no sandbox** (opt-in, pulado por padrão): `./mvnw -Dtest=AsaasSandboxIT -Dplannu.asaas.sandbox=true test` dentro de `api/`; a chave vem da configuração da API (`ASAAS_API_KEY` ou `infra/.env`) e nunca é impressa. Cria pessoa fictícia, paga Pix, boleto e cartão (4444 4444 4444 4444; recusados 5184019740373151 e 4916561358240741) confirmando com `POST /v3/sandbox/payment/{id}/confirm`, e remove as assinaturas no fim.
+
+### Cancelar e o motivo (V15)
+
+- Cancelar **não apaga nada**: as cobranças param, tudo continua funcionando até o último dia do período pago e depois a conta fica só para leitura e exportação. Só a exclusão da conta apaga dados, 7 dias depois do pedido (ver `account-deletion.md`).
+- Não existe "desfazer o cancelamento": a assinatura é removida no Asaas. Quem assina de novo antes do fim do período pago não paga duas vezes, porque a primeira cobrança nova vence no fim desse período.
+- O motivo (`TOO_EXPENSIVE`, `MISSING_SOMETHING`, `NOT_USING`, `DID_NOT_LIKE`, `SELF_HOSTING`, `OTHER`) e o comentário (até 500 caracteres) são opcionais, gravados em `cancellation_feedback` só depois que o cancelamento deu certo, e uma falha ao gravar não desfaz o cancelamento. O comentário nunca vai para o log.
+- A tabela pertence ao workspace pessoal (RLS), entra em "Exportar meus dados" e some com a conta. O painel lê por `admin_cancellation_feedback`: dia, plano, motivo e comentário, **sem dizer de quem é** (`GET /admin/subscriptions/cancellations`, os 50 mais recentes).
 
 ### Ciclo de vida da assinatura e o que está vivo no Asaas (revisão de segurança)
 

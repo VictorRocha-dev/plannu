@@ -591,6 +591,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the Termos de uso and the Política de privacidade
+         * @description Records the version and the time. Only the version in force can be accepted; accepting it again changes nothing. Allowed even when the subscription is read only.
+         */
+        post: operations["acceptTermsUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take the deletion back
+         * @description Brings the account back as it was. A paid period that is still running stays valid; the subscription was canceled and is not renewed by itself: subscribe again to keep it going. Does nothing when no deletion is scheduled.
+         */
+        post: operations["restoreUserAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/investments": {
         parameters: {
             query?: never;
@@ -866,7 +906,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel the subscription
-         * @description No new charges. The paid period stays usable until its end.
+         * @description No new charges. The paid period stays usable until its end, and nothing is deleted. The body is optional: a reason and a comment, kept for the owner of the server.
          */
         post: operations["cancelBilling"];
         delete?: never;
@@ -1002,6 +1042,34 @@ export interface paths {
         head?: never;
         /** Mark an account transaction as paid or unpaid */
         patch: operations["setPaidTransaction"];
+        trace?: never;
+    };
+    "/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current user, workspace, terms and account state
+         * @description Creates the user and a personal workspace on the first call. Works while the account is waiting to be deleted.
+         */
+        get: operations["meUserAccount"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete the account in 7 days
+         * @description Cancels the Asaas subscription at once and closes the account: until the date every request but GET /me, the data export and POST /me/restore answers 403 with the code account_deletion_scheduled and the date. On the date a job deletes the data, the files and the login. Allowed even when the subscription is read only.
+         */
+        delete: operations["deleteUserAccount"];
+        options?: never;
+        head?: never;
+        /**
+         * Change the name
+         * @description Spaces are collapsed; up to 80 characters. Allowed even when the subscription is read only.
+         */
+        patch: operations["renameUserAccount"];
         trace?: never;
     };
     "/investments/{id}": {
@@ -1314,26 +1382,6 @@ export interface paths {
          * @description Over all accounts, or over one (accountId, whose transfers are money in or out). Card purchases count when their invoice is paid. includeUnpaid adds pending items on their date and open invoices on their due date.
          */
         get: operations["cashFlowReport"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Current user and workspace
-         * @description Creates the user and a personal workspace on the first call.
-         */
-        get: operations["me"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1708,6 +1756,26 @@ export interface paths {
          * @description Accounts per status, the expected monthly revenue, paid periods ending in 7 days and new accounts per day. Needs the realm role plannu-admin.
          */
         get: operations["summaryAdminSubscription"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/subscriptions/cancellations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What people said when canceling
+         * @description The 50 newest answers: the day, the plan, the reason and the comment, never who wrote them. Needs the realm role plannu-admin.
+         */
+        get: operations["cancellationsAdminSubscription"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2329,6 +2397,10 @@ export interface components {
              */
             cents: number;
         };
+        AcceptTermsRequest: {
+            /** @description The version the person read: it must be the one in force (terms.currentVersion of GET /me) */
+            version: string;
+        };
         /** @description A buy, a sell, a provento or the value of an investment informed by hand. */
         InvestmentMoveRequest: {
             /** @enum {string} */
@@ -2607,6 +2679,12 @@ export interface components {
             /** @description Required for CREDIT_CARD */
             card?: components["schemas"]["CardInput"];
         };
+        /** @description Optional feedback. It is kept until the account is deleted and read in the admin panel without saying who wrote it. */
+        CancelRequest: {
+            /** @enum {string|null} */
+            reason?: "TOO_EXPENSIVE" | "MISSING_SOMETHING" | "NOT_USING" | "DID_NOT_LIKE" | "SELF_HOSTING" | "OTHER" | null;
+            comment?: string | null;
+        };
         /** @description An appointment: one row per series, its occurrences are worked out when listed. */
         AppointmentResponse: {
             /** Format: uuid */
@@ -2726,6 +2804,9 @@ export interface components {
         };
         PaidRequest: {
             paid: boolean;
+        };
+        RenameRequest: {
+            name: string;
         };
         /** @description Name, kind and yield of an investment. The class, the symbol and the account stay. */
         InvestmentEditRequest: {
@@ -2878,7 +2959,10 @@ export interface components {
             qrCodePng: string;
             /** @description The copy and paste text */
             copyPaste: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description When the code stops working, as Asaas gives it (a year for a charge with a due date). Once it passes, GET /billing asks Asaas for a new code
+             */
             expiresAt: string | null;
         };
         /** @description A plan and its price, in cents */
@@ -3323,6 +3407,24 @@ export interface components {
             share: number;
             children: components["schemas"]["ReportChildResponse"][];
         };
+        /** @description Where the account is in its life. While a deletion is scheduled the API refuses every request except GET /me, the data export and POST /me/restore (403, code account_deletion_scheduled) */
+        AccountSummary: {
+            /**
+             * @description ACTIVE: normal. DELETION_SCHEDULED: the person asked to delete it and can still restore it. DELETING: the server has started deleting it and it cannot be restored any more.
+             * @enum {string}
+             */
+            state: "ACTIVE" | "DELETION_SCHEDULED" | "DELETING";
+            /**
+             * Format: date-time
+             * @description When the person asked to delete the account
+             */
+            deletionRequestedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When the data is deleted; the account can be restored until then
+             */
+            deletionScheduledFor: string | null;
+        };
         ComparisonGroupResponse: {
             key: string;
             name: string;
@@ -3403,12 +3505,7 @@ export interface components {
             /** @enum {string} */
             status: "PENDING" | "DISMISSED" | "DONE";
         };
-        SeriesSectionResponse: {
-            /** @enum {string} */
-            kind: "EXPENSE" | "INCOME";
-            lines: components["schemas"]["SeriesLineResponse"][];
-        };
-        /** @description The signed-in user and the workspace the request works in */
+        /** @description The signed-in user, the workspace the request works in, the terms and the state of the account */
         MeResponse: {
             /**
              * Format: uuid
@@ -3418,6 +3515,13 @@ export interface components {
             email: string;
             name: string;
             workspace: components["schemas"]["WorkspaceSummary"];
+            account: components["schemas"]["AccountSummary"];
+            terms: components["schemas"]["TermsSummary"];
+        };
+        SeriesSectionResponse: {
+            /** @enum {string} */
+            kind: "EXPENSE" | "INCOME";
+            lines: components["schemas"]["SeriesLineResponse"][];
         };
         /** @description An unpaid item or a card invoice still owing, for "A pagar" and "A receber". */
         PendingBillResponse: {
@@ -3623,6 +3727,16 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
+        /** @description What someone said when canceling. It never says who. */
+        CancellationFeedbackResponse: {
+            /** Format: date */
+            day: string;
+            /** @enum {string|null} */
+            plan: "MONTHLY" | "YEARLY" | null;
+            /** @enum {string|null} */
+            reason: "TOO_EXPENSIVE" | "MISSING_SOMETHING" | "NOT_USING" | "DID_NOT_LIKE" | "SELF_HOSTING" | "OTHER" | null;
+            comment: string | null;
+        };
         Database: {
             /** Format: int64 */
             sizeBytes: number;
@@ -3687,6 +3801,16 @@ export interface components {
         CategoryReportResponse: {
             expenses: components["schemas"]["ReportSectionResponse"];
             incomes: components["schemas"]["ReportSectionResponse"];
+        };
+        /** @description The Termos de uso and Política de privacidade. Accept again (POST /me/terms) when acceptanceRequired */
+        TermsSummary: {
+            /** @description The version the person accepted; null when none */
+            acceptedVersion: string | null;
+            /** Format: date-time */
+            acceptedAt: string | null;
+            /** @description The version in force */
+            currentVersion: string;
+            acceptanceRequired: boolean;
         };
         /** @description One transaction with its place in its series, for a pager. */
         TransactionDetailsResponse: {
@@ -6178,6 +6302,74 @@ export interface operations {
             };
         };
     };
+    acceptTermsUserAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description The terms changed since the person read them: read GET /me again */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    restoreUserAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description The server already began deleting the account (code account_deleting) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     portfolioInvestment: {
         parameters: {
             query?: {
@@ -6919,7 +7111,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CancelRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6928,6 +7124,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BillingResponse"];
+                };
+            };
+            /** @description Unknown reason, or a comment over 500 characters; nothing is canceled */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
                 };
             };
             /** @description There is nothing to cancel, or billing is off on this server */
@@ -7458,6 +7663,124 @@ export interface operations {
             };
             /** @description Card items are paid through their invoice */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    meUserAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description X-Workspace-Id is not a UUID */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description The user is not a member of the workspace in X-Workspace-Id */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    deleteUserAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description The account cannot be deleted (code account_protected) or is already scheduled (code account_deletion_scheduled) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+            /** @description Asaas did not answer, or deletion is not configured on this server: nothing was scheduled */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    renameUserAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+            /** @description Empty or too long name; field errors under "errors" */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8152,47 +8475,6 @@ export interface operations {
             };
         };
     };
-    me: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
-                "X-Workspace-Id"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MeResponse"];
-                };
-            };
-            /** @description X-Workspace-Id is not a UUID */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                };
-            };
-            /** @description The user is not a member of the workspace in X-Workspace-Id */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": unknown;
-                };
-            };
-        };
-    };
     searchMarket: {
         parameters: {
             query: {
@@ -8874,6 +9156,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionSummaryResponse"];
+                };
+            };
+            /** @description The token does not carry the plannu-admin role */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
+    cancellationsAdminSubscription: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Workspace to work in (a UUID). Defaults to the user's personal workspace. */
+                "X-Workspace-Id"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationFeedbackResponse"][];
                 };
             };
             /** @description The token does not carry the plannu-admin role */

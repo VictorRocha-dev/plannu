@@ -42,7 +42,8 @@ public record ExportTable(String name, String expression, String orderBy) {
 		of("csv_presets", "t.id"),
 		of("watchlist", "t.seq"),
 		of("watch_folders", "t.id"),
-		of("watch_folder_items", "t.folder_id, t.watch_id"));
+		of("watch_folder_items", "t.folder_id, t.watch_id"),
+		of("cancellation_feedback", "t.created_at, t.id"));
 
 	/** Tables with a workspace_id that are not exported: who is in the workspace is not the person's data to take away. */
 	public static final List<String> LEFT_OUT = List.of(

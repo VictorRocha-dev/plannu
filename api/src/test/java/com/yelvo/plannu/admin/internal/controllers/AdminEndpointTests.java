@@ -62,7 +62,7 @@ class AdminEndpointTests extends BillingTestBase {
 	@Test
 	void everyAdminEndpointIs403ForANormalTokenAnd401WithoutOne() throws Exception {
 		List<String> paths = adminPaths();
-		assertThat(paths).contains("/admin/subscriptions/summary", "/admin/users", "/admin/server");
+		assertThat(paths).contains("/admin/subscriptions/summary", "/admin/subscriptions/cancellations", "/admin/users", "/admin/server");
 		ApiTestSupport normal = user();
 
 		for (String path : paths) {

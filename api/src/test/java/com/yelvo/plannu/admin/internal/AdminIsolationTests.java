@@ -30,7 +30,8 @@ class AdminIsolationTests extends BillingTestBase {
 
 	private static final List<String> FUNCTIONS = List.of("admin_subscription_counts()", "admin_periods_ending(integer)",
 		"admin_signups_per_day(integer)", "admin_list_users(text,text,boolean,integer,integer)", "billing_workspace_of_asaas_subscription(text)", "billing_workspace_of_user(uuid)",
-		"billing_courtesy_ends(text)", "admin_courtesy_grants()", "admin_courtesy_grant(text,text,date,text)", "admin_courtesy_revoke(uuid)");
+		"billing_courtesy_ends(text)", "admin_courtesy_grants()", "admin_courtesy_grant(text,text,date,text)", "admin_courtesy_revoke(uuid)",
+		"admin_cancellation_feedback(integer)");
 
 	@Autowired
 	private JdbcClient app;
@@ -51,7 +52,7 @@ class AdminIsolationTests extends BillingTestBase {
 		assertThatThrownBy(() -> app.sql("SELECT count(*) FROM users").query(Long.class).single()).hasMessageContaining("permission denied");
 		assertThatThrownBy(() -> app.sql("SELECT payload FROM billing_events").query(String.class).list()).hasMessageContaining("permission denied");
 		assertThatThrownBy(() -> app.sql("UPDATE users SET last_seen_at = now()").update()).hasMessageContaining("permission denied");
-		for (String table : List.of("subscriptions", "subscription_asaas_ids", "transactions", "attachments", "accounts", "workspaces")) {
+		for (String table : List.of("subscriptions", "subscription_asaas_ids", "cancellation_feedback", "transactions", "attachments", "accounts", "workspaces")) {
 			// Outside a workspace Row Level Security hides every row, even though the rows are there.
 			assertThat(app.sql("SELECT count(*) FROM " + table).query(Long.class).single()).as(table).isZero();
 		}

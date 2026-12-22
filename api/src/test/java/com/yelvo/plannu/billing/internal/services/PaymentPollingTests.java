@@ -9,6 +9,9 @@ import com.yelvo.plannu.ApiTestSupport;
 import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.BillingTestBase;
 import com.yelvo.plannu.billing.internal.providers.AsaasException;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -93,6 +96,52 @@ class PaymentPollingTests extends BillingTestBase {
 		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.status").value("CANCELED"));
 
 		assertThat(asaas.calls).isEmpty();
+	}
+
+	@Test
+	void theExpiryOfThePixIsTheOneAsaasGivesAndACodeThatExpiresIsAskedForAgain() throws Exception {
+		Instant soon = Instant.now().plusSeconds(2);
+		Instant future = Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.SECONDS);
+		asaas.pixExpiries.addAll(List.of(soon, future));
+		ApiTestSupport api = user();
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk())
+			.andExpect(jsonPath("$.pendingPayment.pix.expiresAt").value(soon.toString()));
+
+		while (Instant.now().isBefore(soon)) {
+			Thread.sleep(50);
+		}
+
+		// The next look asks Asaas for the current code of the same charge; one that still works is kept, not asked for again.
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.pendingPayment.pix.expiresAt").value(future.toString()));
+		api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.pendingPayment.pix.expiresAt").value(future.toString()));
+		assertThat(asaas.pixCalls.get()).isEqualTo(2);
+		assertThat(asaas.subscriptionsAsked).hasSize(1);
+	}
+
+	@Test
+	void aCodeThatComesAlreadyExpiredIsNotAskedForOnEveryLook() throws Exception {
+		asaas.pixExpiries.add(Instant.parse("2026-01-10T15:00:00Z"));
+		ApiTestSupport api = subscribed();
+
+		for (int i = 0; i < 3; i++) {
+			api.call(HttpMethod.GET, "/billing").andExpect(jsonPath("$.pendingPayment.pix.expiresAt").value("2026-01-10T15:00:00Z"));
+		}
+
+		assertThat(asaas.pixCalls.get()).isEqualTo(1);
+	}
+
+	@Test
+	void askingForAPixAgainReplacesAChargeWhoseCodeExpiredForGood() throws Exception {
+		asaas.pixExpiries.add(Instant.parse("2026-01-10T15:00:00Z"));
+		ApiTestSupport api = subscribed();
+		String first = subscriptionOf(api).asaasSubscriptionId();
+		asaas.pixExpiries.clear();
+		asaas.pixExpiries.add(Instant.now().plusSeconds(3600));
+
+		api.call(HttpMethod.POST, "/billing/subscribe", PaymentBodies.pix()).andExpect(status().isOk());
+
+		assertThat(asaas.subscriptionsAsked).hasSize(2);
+		assertThat(asaas.alive()).hasSize(1).doesNotContain(first);
 	}
 
 }

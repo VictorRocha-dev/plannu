@@ -30,6 +30,8 @@ class PendingPayments {
 	static final Set<String> OPEN = Set.of("PENDING", "OVERDUE", "AWAITING_RISK_ANALYSIS");
 	private static final Logger log = LoggerFactory.getLogger(PendingPayments.class);
 	private static final Duration KEEP = Duration.ofMinutes(10);
+	/** How long to wait before asking again for a code that Asaas gave already expired: the screen polls every few seconds. */
+	private static final Duration STALE_PAUSE = Duration.ofSeconds(15);
 	private static final int MAX = 5_000;
 
 	private record Details(PendingPaymentResponse.Pix pix, PendingPaymentResponse.Boleto boleto, Instant at) {
@@ -81,6 +83,19 @@ class PendingPayments {
 			extra.pix(), extra.boleto()));
 	}
 
+	/** A code that expired since it was read is asked for again at once: Asaas may have a new one for the same charge. */
+	private static Duration keepFor(Details hit, Instant now) {
+		if (!expired(hit.pix(), now)) {
+			return KEEP;
+		}
+		return expired(hit.pix(), hit.at()) ? STALE_PAUSE : Duration.ZERO;
+	}
+
+	/** The code stopped working at the time Asaas gave for it (a code with no time never does). */
+	static boolean expired(PendingPaymentResponse.Pix pix, Instant now) {
+		return pix != null && pix.expiresAt() != null && !now.isBefore(pix.expiresAt());
+	}
+
 	private static PaymentMethod methodOf(Payment payment, Subscription row) {
 		try {
 			return PaymentMethod.valueOf(payment.method());
@@ -93,7 +108,7 @@ class PendingPayments {
 	private Details detailsOf(Payment payment, PaymentMethod method) {
 		Instant now = clock.instant();
 		Details hit = details.get(payment.id());
-		if (hit != null && now.isBefore(hit.at().plus(KEEP))) {
+		if (hit != null && now.isBefore(hit.at().plus(keepFor(hit, now)))) {
 			return hit;
 		}
 		PendingPaymentResponse.Pix pix = null;

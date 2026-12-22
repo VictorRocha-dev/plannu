@@ -108,6 +108,12 @@ public class SubscriptionService {
 		return openPayment.containsKey(user.id());
 	}
 
+	/** The open charge is a Pix whose code no longer works, even after asking Asaas for the current one. */
+	boolean openPixExpired(UserRef user, Subscription row) {
+		PendingPaymentResponse pending = pendingOf(user, row);
+		return pending != null && PendingPayments.expired(pending.pix(), clock.instant());
+	}
+
 	boolean hasCourtesy(UserRef user) {
 		return courtesyOf(user).isPresent();
 	}

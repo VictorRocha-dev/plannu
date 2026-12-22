@@ -23,6 +23,7 @@ Para conferir: decodifique o access token; deve haver `"roles": ["plannu-admin",
 | Endpoint | O que devolve |
 | --- | --- |
 | `GET /admin/subscriptions/summary` | contas por status, receita mensal esperada em centavos (só `ACTIVE`; plano anual conta 1/12), períodos pagos que terminam em 7 dias (`periodsEndingInSevenDays`: renovação a vencer, ou cancelada prestes a perder o acesso), contas novas por dia nos últimos 30 |
+| `GET /admin/subscriptions/cancellations` | os 50 cancelamentos mais recentes com motivo ou comentário: dia, plano, motivo e texto, sem dizer de quem é |
 | `GET /admin/users?search=&sort=&order=&page=&size=` | página de pessoas. `sort`: `name`, `email`, `createdAt`, `lastSeenAt`, `plan`, `status`, `endsAt`, `transactions`, `attachmentBytes`. `order`: `ASC` ou `DESC`. `page` começa em 0, `size` vai até 100 |
 | `GET /admin/grants` | e-mails com acesso gratuito: `{id, email, note, endsOn, createdAt, createdBy, inUse, payingToo, active, paidStatus, paidUntil}` |
 | `POST /admin/grants` | `{email, note?, endsOn?}`. Idempotente (o mesmo e-mail atualiza observação e fim). Responde 201 com a liberação; `payingToo: true` se a pessoa já paga (a assinatura não é cancelada). Vale na hora, também para conta que já existe. 400 e-mail inválido, 409 acima de 500 |

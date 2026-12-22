@@ -6,12 +6,14 @@ import com.yelvo.plannu.billing.PlanPrices;
 import com.yelvo.plannu.billing.SubscriptionStatus;
 import com.yelvo.plannu.billing.internal.config.BillingProperties;
 import com.yelvo.plannu.billing.internal.dto.BillingResponse;
+import com.yelvo.plannu.billing.internal.dto.CancelRequest;
 import com.yelvo.plannu.billing.internal.dto.PaymentHistoryResponse;
 import com.yelvo.plannu.billing.internal.dto.PaymentMethodRequest;
 import com.yelvo.plannu.billing.internal.dto.SubscribeRequest;
 import com.yelvo.plannu.billing.internal.entities.Subscription;
 import com.yelvo.plannu.billing.internal.providers.AsaasException;
 import com.yelvo.plannu.billing.internal.providers.PaymentGateway;
+import com.yelvo.plannu.billing.internal.repositories.CancellationFeedbackRepository;
 import com.yelvo.plannu.billing.internal.rules.BillingDates;
 import com.yelvo.plannu.billing.internal.rules.AttemptLimiter;
 import com.yelvo.plannu.billing.internal.rules.PaymentInput;
@@ -24,6 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -43,6 +46,7 @@ public class CheckoutService {
 	private final SubscriptionService subscriptions;
 	private final PaymentGateway gateway;
 	private final PlanPrices prices;
+	private final CancellationFeedbackRepository feedback;
 	/** Brakes on trying cards through the server (card testing): per account, per buyer address and in total. */
 	private final AttemptLimiter cardPerAccount;
 	private final AttemptLimiter cardPerAddress;
@@ -53,7 +57,9 @@ public class CheckoutService {
 	private final java.util.Set<java.util.UUID> inFlight = java.util.concurrent.ConcurrentHashMap.newKeySet();
 	private final Clock clock = Clock.system(BillingDates.BRASILIA);
 
-	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices, BillingProperties properties) {
+	CheckoutService(SubscriptionService subscriptions, PaymentGateway gateway, PlanPrices prices, BillingProperties properties,
+			CancellationFeedbackRepository feedback) {
+		this.feedback = feedback;
 		this.subscriptions = subscriptions;
 		this.gateway = gateway;
 		this.prices = prices;
@@ -193,8 +199,11 @@ public class CheckoutService {
 		});
 	}
 
-	/** Removes the subscription in Asaas (no new charges); the paid period stays usable until its end. */
-	public BillingResponse cancel(UserRef user) {
+	/**
+	 * Removes the subscription in Asaas (no new charges); the paid period stays usable until its end. What the person had to say is
+	 * kept only after the cancellation is done, and never gets in its way.
+	 */
+	public BillingResponse cancel(UserRef user, CancelRequest said) {
 		requireEnabled();
 		Subscription row = subscriptions.load(user).orElse(null);
 		// What can be canceled is decided by the stored subscription id, not by the status: a canceled account that subscribed
@@ -214,7 +223,23 @@ public class CheckoutService {
 		// The link to the canceled subscription is dropped (its id stays in the history): a late payment event of it can
 		// extend what was paid but can never turn the account active again.
 		subscriptions.update(user, s -> s.withStatus(SubscriptionStatus.CANCELED).withAsaasSubscription(null));
+		if (said.saysSomething()) {
+			keep(user, row.plan(), said);
+		}
 		return subscriptions.overview(user);
+	}
+
+	private void keep(UserRef user, Plan plan, CancelRequest said) {
+		try {
+			subscriptions.inAccount(user, () -> {
+				feedback.add(user.personalWorkspaceId(), plan, said.reason(), said.comment());
+				return null;
+			});
+		}
+		catch (DataAccessException e) {
+			// The subscription is already canceled: losing the comment must not look like the cancellation failed.
+			log.warn("Billing: the feedback of a cancellation was not saved ({})", e.getClass().getSimpleName());
+		}
 	}
 
 	/** The account's charges in Asaas, newest first; empty before the first "Assinar", unavailable when Asaas cannot answer. */
@@ -268,10 +293,13 @@ public class CheckoutService {
 				&& row.plan() == plan && row.paymentMethod() == method;
 	}
 
-	/** An open charge of the same plan and method exists in Asaas: it is the one to pay (or the card is being decided). */
+	/**
+	 * An open charge of the same plan and method exists in Asaas: it is the one to pay (or the card is being decided). Not when its
+	 * Pix code has expired and Asaas has no newer one for it: then the charge is replaced.
+	 */
 	private boolean stillWaiting(UserRef user) {
-		subscriptions.refreshNow(user);
-		return subscriptions.hasOpenPayment(user);
+		Subscription row = subscriptions.refreshNow(user);
+		return subscriptions.hasOpenPayment(user) && !subscriptions.openPixExpired(user, row);
 	}
 
 	private void refuseWhenFree(UserRef user) {
