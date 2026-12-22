@@ -41,7 +41,7 @@ export function CardsView({ cards, openNew }: { cards: Card[]; openNew: boolean 
         </Button>
       }
     >
-      {active.length ? <ul>{active.map(row)}</ul> : <p className="py-14 text-center text-[15px] text-ink-muted">Nenhum cartão ativo.</p>}
+      {active.length ? <ul>{active.map(row)}</ul> : <p className="mx-auto max-w-sm py-14 text-center text-[15px] text-pretty text-ink-muted">Nenhum cartão ativo. Use o botão Adicionar cartão para incluir o primeiro.</p>}
       {archived.length ? <ArchivedSection title="Cartões arquivados">{archived.map(row)}</ArchivedSection> : null}
       <CardDialog open={adding} onClose={() => setAdding(false)} />
     </RegistryPanel>

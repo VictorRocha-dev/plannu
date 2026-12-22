@@ -37,7 +37,7 @@ export function AccountView({ profile, billing, freeAccess = null, protectedAcco
               {shown.slice(0, 1).toUpperCase()}
             </span>
           )}
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[12rem] flex-1">
             <p className="truncate text-[18px] leading-7 font-semibold tracking-tight text-ink">{shown}</p>
             <p className="truncate text-[14.5px] text-ink-muted">{profile.local ? "Login desativado neste ambiente" : profile.email}</p>
           </div>

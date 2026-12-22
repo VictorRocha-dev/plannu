@@ -26,7 +26,7 @@ export function TagsView({ tags }: { tags: Tag[] }) {
         }
       >
         {tags.length === 0 ? (
-          <p className="text-[15px] text-ink-muted">Nenhuma tag criada.</p>
+          <p className="text-[15px] text-ink-muted">Nenhuma tag criada. Use tags para agrupar lançamentos por assunto, como viagem ou trabalho.</p>
         ) : (
           <ul className="flex flex-wrap gap-2.5">
             {tags.map((tag) => (

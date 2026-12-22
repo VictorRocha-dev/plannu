@@ -243,8 +243,10 @@ test.describe("plano inativo", () => {
     await page.goto("/lancamentos");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.goto("/conta");
-    await expect(page.getByRole("link", { name: "Baixar meus dados" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Excluir minha conta" })).toBeVisible();
+    // The download sits inside the confirmation that the deletion button opens.
+    await page.getByRole("button", { name: "Excluir minha conta" }).click();
+    await expect(page.getByRole("link", { name: "Baixar meus dados" })).toBeVisible();
   });
 
   test("on a phone the card is in the menu", async ({ page }) => {

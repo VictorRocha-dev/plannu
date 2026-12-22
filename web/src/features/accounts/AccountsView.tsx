@@ -34,7 +34,7 @@ export function AccountsView({ accounts }: { accounts: Account[] }) {
         </Button>
       }
     >
-      {active.length ? <ul>{active.map(row)}</ul> : <p className="py-14 text-center text-[15px] text-ink-muted">Nenhuma conta ativa.</p>}
+      {active.length ? <ul>{active.map(row)}</ul> : <p className="mx-auto max-w-sm py-14 text-center text-[15px] text-pretty text-ink-muted">Nenhuma conta ativa. Use o botão Nova conta para adicionar a primeira.</p>}
       {archived.length ? <ArchivedSection title="Contas arquivadas">{archived.map(row)}</ArchivedSection> : null}
       <AccountDialog open={adding} onClose={() => setAdding(false)} />
     </RegistryPanel>

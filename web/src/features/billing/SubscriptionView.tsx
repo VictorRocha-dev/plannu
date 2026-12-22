@@ -62,7 +62,7 @@ export function SubscriptionView({ overview, history, historyUnavailable, holder
               <Fact icon={CreditCardIcon} label="Plano" value={overview.plan ? `${PRODUCT_NAME} ${planText(overview.plan)}` : "Nenhum plano escolhido"} />
               <Fact icon={CalendarIcon} label="Próxima cobrança" value={overview.nextCharge ? `${formatBRL(overview.nextCharge.cents)} em ${brDate(overview.nextCharge.date)}` : "Nenhuma cobrança agendada"} />
               <Fact icon={WalletIcon} label="Forma de pagamento" value={methodText(overview)} />
-              {overview.nextPlan && overview.nextPlan !== overview.plan ? <Fact icon={HistoryIcon} label="Troca de plano" value={`${planText(overview.nextPlan)}, a partir da próxima cobrança`} /> : null}
+              {overview.status !== "canceled" && overview.nextPlan && overview.nextPlan !== overview.plan ? <Fact icon={HistoryIcon} label="Troca de plano" value={`${planText(overview.nextPlan)}, a partir da próxima cobrança`} /> : null}
             </dl>
             {paying || overview.canCancel ? (
               <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-4 sm:px-7">

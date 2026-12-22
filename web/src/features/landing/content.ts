@@ -209,7 +209,7 @@ export const FAQ = {
     { q: "Funciona no lugar de uma planilha?", a: "Funciona. Lançamentos, parcelas, faturas de cartão e relatórios já vêm prontos, e dá para importar o extrato do banco em OFX ou CSV em vez de digitar linha por linha." },
     { q: "Funciona no celular?", a: "Funciona, direto no navegador. Você também pode adicionar o Plannu à tela inicial do celular e abrir como um app." },
     { q: "O Plannu conecta com o meu banco?", a: "Não sozinho. Você pode importar extratos OFX ou CSV e as notas da B3. O Open Finance funciona por um assistente de IA: você conecta a ele o Belvo, somente leitura, e o Plannu, e pede para trazer os lançamentos." },
-    { q: "Dá para conhecer antes de assinar?", a: "Dá. A demo mostra o app com uma conta de exemplo, sem pedir cadastro. Para usar com os seus dados, você assina o Plannu Cloud ou hospeda por conta própria, de graça." },
+    { q: "Dá para conhecer antes de assinar?", a: "A demo mostra o app com uma conta de exemplo, sem cadastro, e ainda não está no ar: ela entra em breve. Enquanto isso, hospedar no seu servidor é grátis e deixa você testar com os seus próprios dados." },
     { q: "Quem vê os meus dados?", a: "No seu servidor, só quem tem acesso a ele. No Plannu Cloud eles ficam no nosso servidor, e a Política de privacidade explica o que guardamos e por quê." },
     { q: "Posso cancelar quando quiser?", a: "Sim, a qualquer momento e sem multa. Você continua usando até o fim do período já pago e não há nova cobrança." },
     { q: "O que acontece com os meus dados se eu parar de pagar?", a: "Eles continuam guardados. A conta fica em modo somente leitura: você vê e exporta tudo, mas não edita. Para voltar a editar, é só assinar de novo." },

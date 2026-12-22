@@ -127,3 +127,13 @@ describe("Assinatura as a tab of Configurações", () => {
     expect(navigation.some((item) => item.href === "/assinatura")).toBe(false);
   });
 });
+
+describe("account that never paid", () => {
+  it("is locked on the subscription page only while its status is none", async () => {
+    const { lockedOnSubscription } = await import("@/features/billing/gate");
+    expect(lockedOnSubscription({ status: "none" })).toBe(true);
+    expect(lockedOnSubscription({ status: "active" })).toBe(false);
+    expect(lockedOnSubscription({ status: "comp" })).toBe(false);
+    expect(lockedOnSubscription(null)).toBe(false);
+  });
+});

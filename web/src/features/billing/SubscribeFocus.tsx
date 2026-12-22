@@ -36,7 +36,7 @@ export function SubscribeFocus({ overview, holderName, demoHref, hint }: { overv
       {/* A quiet echo of the login's panel: a soft orange glow behind the card. */}
       <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 -z-0 size-[44rem] -translate-x-1/2 rounded-full bg-accent-soft opacity-70 blur-3xl" />
       <header className="relative z-10 bg-nav text-nav-text">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
           <Logo height={42} />
           <form action={signOutAction}>
             <button type="submit" className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-[14.5px] font-semibold text-nav-text hover:bg-nav-hover focus-visible:outline-2 focus-visible:outline-white">
@@ -56,7 +56,7 @@ export function SubscribeFocus({ overview, holderName, demoHref, hint }: { overv
                 <h1 id="focus-title" className="text-[22px] leading-tight font-semibold tracking-tight sm:text-[26px] lg:text-[30px]">
                   Falta só assinar para começar
                 </h1>
-                <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">Sua conta está pronta. O {PRODUCT_NAME} no nosso servidor é uma ajuda de custo, e você cancela quando quiser.</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-ink-muted lg:mt-3">Sua conta está pronta. O {PRODUCT_NAME} no nosso servidor é uma ajuda de custo, e você cancela quando quiser.</p>
               </div>
             </div>
             {hint ? <p className="mt-4 rounded-2xl bg-surface px-4 py-3 text-[14px] text-ink-muted">{hint}</p> : null}

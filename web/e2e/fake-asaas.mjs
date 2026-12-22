@@ -54,12 +54,16 @@ export async function startFakeAsaas() {
       customers.set(customer.id, customer);
       return send(res, 200, customer);
     }
+    if (path === "/subscriptions" && req.method === "GET") {
+      const ref = url.searchParams.get("externalReference");
+      return send(res, 200, { data: [...subscriptions.values()].filter((sub) => ref === null || sub.externalReference === ref) });
+    }
     if (path === "/subscriptions" && req.method === "POST") {
       const card = body.creditCard;
       if (body.billingType === "CREDIT_CARD" && String(card?.number ?? "").replace(/\D/g, "").endsWith("0002")) {
         return error(res, 400, "invalid_creditCard", "Transação não autorizada. O cartão foi recusado pelo banco.");
       }
-      const subscription = { id: id("sub"), customer: body.customer, cycle: body.cycle, status: "ACTIVE", deleted: false, billingType: body.billingType, value: body.value, ...(card ? { creditCard: cardOf(card) } : {}) };
+      const subscription = { id: id("sub"), customer: body.customer, cycle: body.cycle, status: "ACTIVE", deleted: false, billingType: body.billingType, value: body.value, externalReference: body.externalReference, ...(card ? { creditCard: cardOf(card) } : {}) };
       subscriptions.set(subscription.id, subscription);
       const payment = { id: id("pay"), subscription: subscription.id, customer: body.customer, dueDate: body.nextDueDate, value: body.value, billingType: body.billingType, description: body.description, deleted: false,
         status: body.billingType === "CREDIT_CARD" ? "CONFIRMED" : "PENDING", paymentDate: body.billingType === "CREDIT_CARD" ? day() : null,

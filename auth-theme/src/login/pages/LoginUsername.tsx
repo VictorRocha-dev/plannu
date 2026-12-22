@@ -3,6 +3,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Field";
 import type { KcContext } from "../KcContext";
 import type { I18n } from "../i18n";
+import { localizeServerMessage } from "../serverMessages";
 import type Template from "../Template";
 import { GoogleIcon } from "./GoogleIcon";
 import { TermsNotice } from "./TermsNotice";
@@ -20,7 +21,7 @@ export default function LoginUsername(props: Props) {
   const [submitting, setSubmitting] = useState(false);
 
   const google = social?.providers?.find(provider => provider.alias === "google");
-  const fieldError = messagesPerField.existsError("username") ? messagesPerField.getFirstError("username") : null;
+  const fieldError = messagesPerField.existsError("username") ? localizeServerMessage(messagesPerField.getFirstError("username"), i18n) : null;
 
   return (
     <Template

@@ -4,3 +4,6 @@ const OPEN = [/^\/assinatura(\/|$)/, /^\/precos\/?$/, /^\/termos\/?$/, /^\/priva
 
 /** Whether an account without a subscription may open this path (the subscription page, the public pages, its own account). */
 export const openWithoutSubscription = (pathname: string): boolean => OPEN.some((pattern) => pattern.test(pathname));
+
+/** Whether the account is still locked on the subscription page: it has never paid and nothing frees it (no courtesy). */
+export const lockedOnSubscription = (overview: { status: string } | null | undefined): boolean => overview?.status === "none";

@@ -141,7 +141,11 @@ export function PaymentPanel({ overview: initial, holderName, mode = "subscribe"
               badge: o.savingsPercent > 0 ? `economize ${o.savingsPercent}%` : undefined,
               detail: (
                 <>
-                  <span className="num font-semibold text-ink">{formatBRL(o.monthlyCents)}</span> por mês{o.months > 1 ? `, cobrado ${formatBRL(o.chargeCents)} por ano` : ""}
+                  <span className="num font-semibold text-ink">{formatBRL(o.monthlyCents)}</span> por mês{o.months > 1 ? (
+                    <>
+                      , cobrado <span className="whitespace-nowrap">{formatBRL(o.chargeCents)}</span> por ano
+                    </>
+                  ) : null}
                 </>
               ),
             }))}

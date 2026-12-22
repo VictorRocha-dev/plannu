@@ -6,6 +6,7 @@ import { CopyIcon, DownloadIcon } from "@/components/icons";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { notify } from "@/components/ui/Toaster";
 import { formatBRL } from "@/domain/money";
+import { countdownOf } from "../countdown";
 import type { PendingPayment } from "@/server/api/billing";
 
 const date = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
@@ -20,7 +21,7 @@ async function copy(text: string, what: string) {
 }
 
 /** Minutes and seconds left until `iso`, ticking once a second. Empty until mounted, so the server and the first paint agree. */
-function useCountdown(iso: string | null): { text: string; over: boolean } | null {
+function useCountdown(iso: string | null): { text: string; over: boolean; far?: boolean } | null {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     if (!iso) return;
@@ -31,8 +32,7 @@ function useCountdown(iso: string | null): { text: string; over: boolean } | nul
   }, [iso]);
   if (!iso) return null;
   if (now === null) return { over: false, text: "--:--" };
-  const left = Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
-  return { over: left === 0, text: `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}` };
+  return countdownOf((new Date(iso).getTime() - now) / 1000, iso);
 }
 
 /** A Pix or a boleto already asked for: the way to pay it, and a calm waiting state. The parent polls and moves on when it is paid. */
@@ -52,7 +52,7 @@ function PixView({ payment, onChoose }: { payment: PendingPayment; onChoose: () 
           {/* A data URL made by the API: the image is not a file next/image can optimize. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`data:image/png;base64,${pix.qrCodePng}`} alt="QR Code do Pix" width={208} height={208} className="size-52 rounded-2xl border border-line bg-white p-2" />
-          <p className="text-[13.5px] text-ink-muted" role="timer" aria-live="off">Vale por mais <span className="num font-semibold text-ink">{left?.text}</span></p>
+          <p className="text-[13.5px] text-ink-muted" role="timer" aria-live="off">{left?.far ? "Vale até " : "Vale por mais "}<span className="num font-semibold text-ink">{left?.text}</span></p>
           <Button variant="secondary" icon={CopyIcon} onClick={() => copy(pix.copyPaste, "Código Pix")} className="w-full max-w-xs">
             Copiar código do Pix
           </Button>

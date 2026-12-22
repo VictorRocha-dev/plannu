@@ -9,6 +9,8 @@ import { listCategories } from "@/server/api/catalog";
 import { readOnboarding } from "@/server/api/preferences";
 import { guideOffer } from "@/domain/onboarding";
 import { readReserve } from "@/server/api/reserve";
+import { readBilling } from "@/server/api/billing";
+import { lockedOnSubscription } from "@/features/billing/gate";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -39,6 +41,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default withApi(async function OverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const who = await whoIsAsking();
   if (typeof who === "object") redirect(who.to);
+  // An account that never paid goes to its subscription page, not to the guide or the home it cannot change.
+  if (who === "user" && lockedOnSubscription(await readBilling().catch(() => null)) && !(await isDemoSession())) redirect("/assinatura");
   if (who === "visitor") return <LandingPage nonce={(await headers()).get("x-nonce") ?? undefined} hero={(await searchParams).hero} />;
   const today = todayIso();
   const month = monthOf(today);

@@ -31,3 +31,14 @@ describe("Yel scene loops", () => {
     expect(nextBeat("success", CYCLES.success.length - 1)).toBe(0);
   });
 });
+
+describe("Pix time left", () => {
+  it("counts minutes and seconds, and names the day when it lasts a day or more", async () => {
+    const { countdownOf } = await import("@/features/billing/countdown");
+    expect(countdownOf(605, "2026-12-22T15:00:00Z")).toEqual({ text: "10:05", over: false, far: false });
+    expect(countdownOf(-4, "2026-12-22T15:00:00Z")).toMatchObject({ text: "00:00", over: true });
+    const far = countdownOf(526770 * 60, "2027-12-23T12:00:00Z");
+    expect(far.far).toBe(true);
+    expect(far.text).toMatch(/dezembro/);
+  });
+});

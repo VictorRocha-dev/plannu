@@ -21,7 +21,7 @@ export default async function CreateAccountPage({ searchParams }: { searchParams
     <CenteredCard>
       <h2 className="text-[24px] font-semibold tracking-tight text-ink">Criar conta</h2>
       <p className="mt-1.5 text-[14.5px] leading-relaxed text-ink-muted">Falta pouco. Confirme como quer ser chamado e aceite os termos para começar.</p>
-      <SignUpForm defaultName={account.name ?? ""} email={account.email} callbackUrl={callbackUrl} />
+      <SignUpForm defaultName={account.name?.includes("@") ? "" : (account.name ?? "")} email={account.email} callbackUrl={callbackUrl} />
       <form action={signOutAction} className="mt-5 text-center">
         <button type="submit" className="text-[13.5px] font-medium text-ink-muted underline underline-offset-2 hover:text-ink">
           Entrar com outra conta
