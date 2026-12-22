@@ -292,6 +292,77 @@ class StatementImportEndpointTests extends LedgerTestBase {
 		api.call(HttpMethod.GET, "/imports/statements?limit=0").andExpect(status().isBadRequest());
 	}
 
+	/** The rows as the web sends them when the person ticked duplicates: each one says which kind of duplicate it was kept as. */
+	private static List<Map<String, Object>> keptRowsOf(JsonNode preview) {
+		List<Map<String, Object>> rows = rowsOf(preview);
+		for (int i = 0; i < rows.size(); i++) {
+			JsonNode duplicate = preview.get("rows").get(i).get("duplicate");
+			if (!duplicate.isNull()) {
+				rows.get(i).put("keptDuplicate", duplicate.get("reason").asText());
+			}
+		}
+		return rows;
+	}
+
+	@Test
+	void refusesTheSameStatementSentAgainWhenEveryRowIsAlreadyOnTheAccount() throws Exception {
+		ApiTestSupport api = user();
+		String account = account(api, "Banco Exemplo");
+		List<Map<String, Object>> rows = rowsOf(preview(api, "?accountId=" + account, "extrato.ofx", FILE));
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, rows)).andExpect(status().isCreated());
+
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, rows)).andExpect(status().isConflict());
+
+		assertThat(transactions(api, account)).hasSize(4);
+	}
+
+	@Test
+	void importsRowsTheyDeliberatelyKeptAsDuplicatesEvenWhenEveryRowIsOneAndRefusesTheDoubleSubmit() throws Exception {
+		ApiTestSupport api = user();
+		String account = account(api, "Banco Exemplo");
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null,
+			rowsOf(preview(api, "?accountId=" + account, "extrato.ofx", FILE)))).andExpect(status().isCreated());
+		// Every row is a duplicate (KEY) now, and the person ticks them all.
+		List<Map<String, Object>> kept = keptRowsOf(preview(api, "?accountId=" + account, "extrato.ofx", FILE));
+		assertThat(kept).allMatch(r -> "KEY".equals(r.get("keptDuplicate")));
+
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, kept)).andExpect(status().isCreated())
+			.andExpect(jsonPath("$.count").value(4));
+		assertThat(transactions(api, account)).hasSize(8);
+
+		// The same request again (a double click): the copies the person asked for are already there.
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, kept)).andExpect(status().isConflict());
+		assertThat(transactions(api, account)).hasSize(8);
+	}
+
+	@Test
+	void importsASimilarRowKeptAsDuplicateOnceAndRefusesTheDoubleSubmit() throws Exception {
+		ApiTestSupport api = user();
+		String account = account(api, "Banco Exemplo");
+		// Typed by hand, no import key: the file's second row is only similar to it.
+		tx(api, expense(account, "Posto Lua", 20000, "2026-11-06"));
+		JsonNode preview = preview(api, "?accountId=" + account, "extrato.ofx", FILE);
+		List<Map<String, Object>> kept = keptRowsOf(preview).subList(1, 2);
+		assertThat(kept.get(0).get("keptDuplicate")).isEqualTo("SIMILAR");
+
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, kept)).andExpect(status().isCreated());
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, kept)).andExpect(status().isConflict());
+
+		assertThat(transactions(api, account)).hasSize(2);
+	}
+
+	@Test
+	void aStatementWithOneNewRowAmongRowsAlreadyThereStillImports() throws Exception {
+		ApiTestSupport api = user();
+		String account = account(api, "Banco Exemplo");
+		List<Map<String, Object>> rows = rowsOf(preview(api, "?accountId=" + account, "extrato.ofx", FILE));
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, rows)).andExpect(status().isCreated());
+		// One new row among the old ones is enough to import (the rows already there come along, as the form always did).
+		rows.add(row("f:NEW", "2026-11-12", "Livraria Lua", -4000, null));
+
+		api.call(HttpMethod.POST, "/imports/statements", commitBody(account, null, "OFX", null, rows)).andExpect(status().isCreated());
+	}
+
 	@Test
 	void putsCardRowsInTheChosenBillKeepingTheirPurchaseDate() throws Exception {
 		ApiTestSupport api = user();

@@ -1,5 +1,5 @@
 // Starts the whole stack of the E2E suite against the Spring API (not switched on yet; serve.mjs is still the active one):
-//   throwaway Postgres (docker) -> local token issuer -> API (Flyway runs on the empty database) -> Next app.
+//   throwaway Postgres (docker) -> local token issuer -> market server (fixed data) -> API (Flyway runs on the empty database) -> Next app.
 // Every run begins with an empty database and stops only what it started. Ports are free ones unless E2E_*_PORT says otherwise.
 //
 // Environment (all optional):
@@ -16,6 +16,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync } fro
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { startMarketServer } from "./market-server.mjs";
 import { startTokenIssuer } from "./token-issuer.mjs";
 
 const root = resolve(import.meta.dirname, "..");
@@ -99,7 +100,7 @@ function sweepStale() {
   }
 }
 
-const started = { containerId: null, issuer: null, api: null, web: null, tmp: null };
+const started = { containerId: null, issuer: null, market: null, api: null, web: null, tmp: null };
 let closing = false;
 
 async function shutdown(code = 0) {
@@ -108,6 +109,7 @@ async function shutdown(code = 0) {
   killTree(started.web);
   killTree(started.api);
   await started.issuer?.close().catch(() => {});
+  await started.market?.close().catch(() => {});
   if (started.containerId) {
     try {
       docker("rm", "-f", "-v", started.containerId);
@@ -144,6 +146,8 @@ async function main() {
 
   // 2. Token issuer.
   started.issuer = await startTokenIssuer({ port: Number(process.env.E2E_TOKEN_PORT ?? 0) });
+  // The market data: a local server with fixed data, in place of brapi, Yahoo and the Banco Central (same data as stub-market.cjs).
+  started.market = await startMarketServer();
 
   // 3. API. Its cwd is a temp folder so no ../infra/.env is imported; the secrets above go in through the environment.
   const apiPort = await freePort(process.env.E2E_API_PORT);
@@ -160,8 +164,12 @@ async function main() {
       DB_MIGRATION_USER: "plannu", DB_MIGRATION_PASSWORD: ownerPw,
       AUTH_ISSUER_URI: started.issuer.issuer,
       FILES_DIR: resolve(started.tmp, "files"),
-      // No quote provider may be called. "off" is the only switch there is (see the gap in the report).
-      PLANNU_MARKET_PROVIDER: "off",
+      // The real HTTP provider, with its four base addresses on the local market server: nothing reaches brapi, Yahoo or the BCB.
+      PLANNU_MARKET_PROVIDER: "http",
+      PLANNU_MARKET_BRAPI_URL: started.market.url,
+      PLANNU_MARKET_YAHOO_CHART_URL: started.market.url,
+      PLANNU_MARKET_YAHOO_SEARCH_URL: started.market.url,
+      PLANNU_MARKET_BCB_URL: started.market.url,
     },
   });
   started.api.on("exit", (code) => { if (!closing) { log(`API exited (${code})`); shutdown(1); } });

@@ -1,6 +1,7 @@
 package com.yelvo.plannu.ledger.internal.dto;
 
 import com.yelvo.plannu.ledger.internal.entities.StatementSource;
+import com.yelvo.plannu.ledger.internal.rules.StatementMatch;
 import com.yelvo.plannu.shared.web.ValidationMessages;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -32,7 +33,10 @@ public record StatementCommitRequest(
 		@NotNull(message = "Informe uma descrição.") @Size(max = 500, message = ValidationMessages.INVALID_INPUT) String description,
 		@Schema(description = "Signed: expenses negative. Not zero.") @NotNull(message = "Valor inválido.")
 		@Min(value = -100_000_000_000L, message = "Valor inválido.") @Max(value = 100_000_000_000L, message = "Valor inválido.") Long amountCents,
-		@Schema(nullable = true) UUID categoryId) {
+		@Schema(nullable = true) UUID categoryId,
+		@Schema(description = "Set when the person deliberately kept a row the preview marked as a duplicate: the reason the preview gave. "
+			+ "Such a row is imported again; without it a row whose key is already on the account counts as already imported.", nullable = true)
+		StatementMatch.Reason keptDuplicate) {
 	}
 
 }

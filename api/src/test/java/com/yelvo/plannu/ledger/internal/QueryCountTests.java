@@ -97,6 +97,22 @@ class QueryCountTests extends LedgerTestBase {
 	}
 
 	@Test
+	void theCardSummariesPrepareTheSameStatementsForOneCardAndForFour() throws Exception {
+		ApiTestSupport api = user();
+		String card = card(api, 4, 10, 500000);
+		tx(api, cardExpense(card, "Compra", 1000, "2026-12-01"));
+		statementsOf(api, HttpMethod.GET, "/cards/summaries", null);
+		long one = statementsOf(api, HttpMethod.GET, "/cards/summaries", null);
+
+		for (int i = 0; i < 3; i++) {
+			String other = api.create("/cards", Map.of("name", "Outro " + i, "limitCents", 100000, "closingDay", 4, "dueDay", 10));
+			tx(api, cardExpense(other, "Compra", 1000, "2026-12-01"));
+		}
+
+		assertThat(statementsOf(api, HttpMethod.GET, "/cards/summaries", null)).isEqualTo(one);
+	}
+
+	@Test
 	void aBulkDeleteLoadsTheSelectionOnceAndRemovesOneRowPerStatement() throws Exception {
 		ApiTestSupport api = user();
 		String account = account(api, "Corrente");

@@ -69,11 +69,23 @@ public class InvoiceService {
 		return assembler.assemble(rows);
 	}
 
-	/** Current invoice and available limit of every active card. */
+	/** Current invoice and available limit of every active card, in a fixed number of reads whatever the number of cards. */
 	@Transactional(readOnly = true)
 	public List<CardSummaryResponse> summaries() {
 		LocalDate today = LocalDate.now(clock);
-		return accounts.cards(false).stream().map(card -> summary(card, today)).toList();
+		List<CardRef> cards = accounts.cards(false);
+		if (cards.isEmpty()) {
+			return List.of();
+		}
+		List<UUID> ids = cards.stream().map(CardRef::id).toList();
+		Map<UUID, List<Object[]>> rowsByCard = new HashMap<>();
+		transactions.invoiceTotalsOfCards(ids, TransactionType.INVOICE_PAYMENT)
+			.forEach(row -> rowsByCard.computeIfAbsent((UUID) row[0], k -> new ArrayList<>()).add(new Object[] {row[1], row[2], row[3]}));
+		Map<UUID, Map<String, Long>> owedByCard = new HashMap<>();
+		transactions.owedByInvoiceOfCards(ids, TransactionType.INVOICE_PAYMENT, SeriesKind.FIXED)
+			.forEach(row -> owedByCard.computeIfAbsent((UUID) row[0], k -> new HashMap<>()).put((String) row[1], ((Number) row[2]).longValue()));
+		return cards.stream().map(card -> summary(card, invoicesFrom(card, rowsByCard.getOrDefault(card.id(), List.of()), today),
+			owedByCard.getOrDefault(card.id(), Map.of()), today)).toList();
 	}
 
 	/** Pays (part of) a card invoice from an account: an INVOICE_PAYMENT row on both. */
@@ -146,8 +158,7 @@ public class InvoiceService {
 		return out;
 	}
 
-	private CardSummaryResponse summary(CardRef card, LocalDate today) {
-		List<InvoiceResponse> bills = invoicesOf(card, today);
+	private CardSummaryResponse summary(CardRef card, List<InvoiceResponse> bills, Map<String, Long> owedByMonth, LocalDate today) {
 		YearMonth current = Invoices.monthFor(today, cycle(card));
 		// The oldest invoice still owing counts as "current" (e.g. closed but unpaid).
 		YearMonth shown = bills.stream()
@@ -155,8 +166,8 @@ public class InvoiceService {
 			.map(i -> YearMonth.parse(i.month())).findFirst().orElse(current);
 		InvoiceResponse invoice = bills.stream().filter(i -> i.month().equals(shown.toString())).findFirst().orElse(null);
 		// Limit in use: what is still owed up to the current invoice plus future installments.
-		long future = transactions.futureInvoicesTotal(card.id(), current.toString(), TransactionType.INVOICE_PAYMENT,
-			SeriesKind.FIXED);
+		long future = owedByMonth.entrySet().stream().filter(e -> e.getKey().compareTo(current.toString()) > 0)
+			.mapToLong(Map.Entry::getValue).sum();
 		long used = future + bills.stream().filter(i -> YearMonth.parse(i.month()).compareTo(current) <= 0)
 			.mapToLong(i -> Math.max(0, -i.totalCents() - i.paidCents())).sum();
 		return new CardSummaryResponse(card.id(), card.name(), card.limitCents(), card.closingDay(), card.dueDay(),

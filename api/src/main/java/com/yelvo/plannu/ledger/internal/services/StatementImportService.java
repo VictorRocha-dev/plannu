@@ -295,7 +295,7 @@ public class StatementImportService {
 		Set<UUID> incomeIds = categories.activeIds(true);
 		Set<UUID> expenseIds = categories.activeIds(false);
 		Set<String> keys = new HashSet<>();
-		record Clean(String key, LocalDate date, String description, long amountCents, UUID categoryId) {
+		record Clean(String key, LocalDate date, String description, long amountCents, UUID categoryId, StatementMatch.Reason kept) {
 		}
 		List<Clean> rows = new ArrayList<>();
 		for (int i = 0; i < in.rows().size(); i++) {
@@ -317,7 +317,7 @@ public class StatementImportService {
 			if (r.categoryId() != null && !(r.amountCents() > 0 ? incomeIds : expenseIds).contains(r.categoryId())) {
 				throw ProblemException.invalid(at + "categoria inválida.");
 			}
-			rows.add(new Clean(r.importKey(), r.date(), description, r.amountCents(), r.categoryId()));
+			rows.add(new Clean(r.importKey(), r.date(), description, r.amountCents(), r.categoryId(), r.keptDuplicate()));
 		}
 		if (in.mapping() != null) {
 			String problem = StatementCsv.mappingProblem(in.mapping().toMapping(), 1000);
@@ -327,7 +327,7 @@ public class StatementImportService {
 		}
 
 		lock.acquire(target.card() ? target.cardId() : target.accountId());
-		if (alreadyImported(target, keys)) {
+		if (alreadyImported(target, rows.stream().map(r -> new KeyedRow(r.key(), r.kept())).toList())) {
 			throw ProblemException.conflict("Este extrato já foi importado nesta " + (target.card() ? "fatura." : "conta."));
 		}
 		StatementImport batch = batches.saveAndFlush(new StatementImport(in.source(), cleanName(in.fileName()), in.accountId(), in.cardId()));
@@ -354,16 +354,29 @@ public class StatementImportService {
 		return new StatementCommitResponse(batch.id, rows.size());
 	}
 
-	/** Whether every key of the request is already on the account or card: the same statement sent again. */
-	private boolean alreadyImported(Target target, Set<String> keys) {
-		List<String> all = List.copyOf(keys);
-		Set<String> found = new HashSet<>();
+	private record KeyedRow(String key, StatementMatch.Reason kept) {
+	}
+
+	/**
+	 * Whether the request is the same statement sent again: every row is already on the account or card. A row counts as
+	 * already there when its key is (one copy), unless the person kept it as a duplicate on purpose:
+	 * <ul>
+	 * <li>kept as {@code KEY} (the key was on the account when previewed): the copy they asked for is a second one with that
+	 * key, so it is there once the key appears twice;</li>
+	 * <li>kept as {@code SIMILAR} (a similar entry, with another key): its key was new, so one copy is the one they asked for.</li>
+	 * </ul>
+	 * This is read inside the lock of the target, so of two equal requests the second finds what the first wrote. A row kept
+	 * as KEY cannot be added a third time: the key already stands twice.
+	 */
+	private boolean alreadyImported(Target target, List<KeyedRow> rows) {
+		List<String> all = rows.stream().map(KeyedRow::key).toList();
+		Map<String, Integer> copies = new HashMap<>();
 		for (int i = 0; i < all.size(); i += KEY_CHUNK) {
 			List<String> chunk = all.subList(i, Math.min(all.size(), i + KEY_CHUNK));
-			found.addAll(target.card() ? transactions.importedKeysOfCard(target.cardId(), chunk)
-				: transactions.importedKeysOfAccount(target.accountId(), chunk));
+			(target.card() ? transactions.importedKeysOfCard(target.cardId(), chunk)
+				: transactions.importedKeysOfAccount(target.accountId(), chunk)).forEach(key -> copies.merge(key, 1, Integer::sum));
 		}
-		return found.containsAll(keys);
+		return rows.stream().allMatch(r -> copies.getOrDefault(r.key(), 0) >= (r.kept() == StatementMatch.Reason.KEY ? 2 : 1));
 	}
 
 	private void keepPreset(Target target, CsvMappingRequest mapping) {

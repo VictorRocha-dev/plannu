@@ -65,13 +65,19 @@ public class HttpMarketDataProvider implements MarketDataProvider {
 	private final ObjectMapper json;
 	private final Clock clock;
 	private final Duration backoff;
+	private final MarketHosts hosts;
 
-	public HttpMarketDataProvider(ObjectMapper json, Clock clock) {
-		this(json, clock, client(TIMEOUT), client(RATES_TIMEOUT), BACKOFF);
+	public HttpMarketDataProvider(ObjectMapper json, Clock clock, MarketHosts hosts) {
+		this(json, clock, client(TIMEOUT), client(RATES_TIMEOUT), BACKOFF, hosts);
 	}
 
 	/** The clients and the wait between attempts are given so a test can answer in place of the providers. */
 	HttpMarketDataProvider(ObjectMapper json, Clock clock, RestClient fast, RestClient slow, Duration backoff) {
+		this(json, clock, fast, slow, backoff, MarketHosts.publicHosts());
+	}
+
+	HttpMarketDataProvider(ObjectMapper json, Clock clock, RestClient fast, RestClient slow, Duration backoff, MarketHosts hosts) {
+		this.hosts = hosts;
 		this.json = json;
 		this.clock = clock;
 		this.fast = fast;
@@ -132,7 +138,7 @@ public class HttpMarketDataProvider implements MarketDataProvider {
 	}
 
 	private JsonNode chart(String symbol, String query) {
-		return getJson(fast, "https://query1.finance.yahoo.com/v8/finance/chart/" + encode(symbol) + "?" + query);
+		return getJson(fast, hosts.yahooChart() + "/v8/finance/chart/" + encode(symbol) + "?" + query);
 	}
 
 	@Override
@@ -146,13 +152,13 @@ public class HttpMarketDataProvider implements MarketDataProvider {
 	}
 
 	private MarketParsers.B3Page page(int n) {
-		return MarketParsers.parseB3Page(getJson(fast, "https://brapi.dev/api/quote/list?limit=2000&page=" + n));
+		return MarketParsers.parseB3Page(getJson(fast, hosts.brapi() + "/api/quote/list?limit=2000&page=" + n));
 	}
 
 	@Override
 	public List<MarketAsset> searchCrypto(String text) {
 		return MarketParsers.parseCryptoSearch(getJson(fast,
-			"https://query2.finance.yahoo.com/v1/finance/search?q=" + encode(text) + "&quotesCount=10&newsCount=0"));
+			hosts.yahooSearch() + "/v1/finance/search?q=" + encode(text) + "&quotesCount=10&newsCount=0"));
 	}
 
 	@Override
@@ -197,7 +203,7 @@ public class HttpMarketDataProvider implements MarketDataProvider {
 
 	@Override
 	public List<Rate> rates(RateSeries series, LocalDate from, LocalDate until) {
-		String url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs." + SERIES.get(series)
+		String url = hosts.bcb() + "/dados/serie/bcdata.sgs." + SERIES.get(series)
 			+ "/dados?formato=json&dataInicial=" + BR_DATE.format(from) + "&dataFinal=" + BR_DATE.format(until);
 		try {
 			return MarketParsers.parseRates(getJson(slow, url));

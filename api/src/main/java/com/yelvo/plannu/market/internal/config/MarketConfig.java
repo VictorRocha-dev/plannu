@@ -9,10 +9,12 @@ import com.yelvo.plannu.market.Rate;
 import com.yelvo.plannu.market.RateSeries;
 import com.yelvo.plannu.market.internal.providers.HttpMarketDataProvider;
 import com.yelvo.plannu.market.internal.providers.MarketDataProvider;
+import com.yelvo.plannu.market.internal.providers.MarketHosts;
 import com.yelvo.plannu.market.internal.providers.MarketUnavailableException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -28,8 +30,12 @@ class MarketConfig {
 
 	@Bean
 	@ConditionalOnProperty(name = "plannu.market.provider", havingValue = "http", matchIfMissing = true)
-	MarketDataProvider httpMarketDataProvider(ObjectMapper json, Clock clock) {
-		return new HttpMarketDataProvider(json, clock);
+	MarketDataProvider httpMarketDataProvider(ObjectMapper json, Clock clock,
+			@Value("${plannu.market.brapi-url:" + MarketHosts.BRAPI + "}") String brapi,
+			@Value("${plannu.market.yahoo-chart-url:" + MarketHosts.YAHOO_CHART + "}") String yahooChart,
+			@Value("${plannu.market.yahoo-search-url:" + MarketHosts.YAHOO_SEARCH + "}") String yahooSearch,
+			@Value("${plannu.market.bcb-url:" + MarketHosts.BCB + "}") String bcb) {
+		return new HttpMarketDataProvider(json, clock, new MarketHosts(brapi, yahooChart, yahooSearch, bcb));
 	}
 
 	@Bean

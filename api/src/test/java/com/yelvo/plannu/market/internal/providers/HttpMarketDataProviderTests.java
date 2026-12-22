@@ -317,4 +317,27 @@ class HttpMarketDataProviderTests {
 		assertThatThrownBy(() -> provider.quote(QuotedClass.STOCK, "PETR4")).isInstanceOf(MarketUnavailableException.class);
 	}
 
+	@Test
+	void callsTheConfiguredBaseAddressesInPlaceOfThePublicHostsAndKeepsThePaths() {
+		RestClient.Builder fast = RestClient.builder();
+		RestClient.Builder slow = RestClient.builder();
+		MockRestServiceServer fastLocal = MockRestServiceServer.bindTo(fast).build();
+		MockRestServiceServer slowLocal = MockRestServiceServer.bindTo(slow).build();
+		MarketHosts hosts = new MarketHosts("http://localhost:9/brapi/", "http://localhost:9", "http://localhost:9/search", "http://localhost:9/bcb");
+		HttpMarketDataProvider local = new HttpMarketDataProvider(JsonMapper.builder().build(), Clock.fixed(NOW, ZoneOffset.UTC), fast.build(),
+			slow.build(), Duration.ZERO, hosts);
+
+		answer(fastLocal, "http://localhost:9/brapi/api/quote/list?limit=2000&page=1", "{\"stocks\":[],\"totalPages\":1}");
+		answer(fastLocal, "http://localhost:9/v8/finance/chart/PETR4.SA?range=1d&interval=1d", quoteBody(40, 39));
+		answer(fastLocal, "http://localhost:9/search/v1/finance/search?q=btc&quotesCount=10&newsCount=0", "{\"quotes\":[]}");
+		answer(slowLocal, "http://localhost:9/bcb/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=01/12/2026&dataFinal=14/12/2026", "[]");
+
+		assertThat(local.listB3()).isEmpty();
+		assertThat(local.quote(QuotedClass.STOCK, "PETR4").price()).isEqualTo(40);
+		assertThat(local.searchCrypto("btc")).isEmpty();
+		assertThat(local.rates(RateSeries.CDI, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 14))).isEmpty();
+		fastLocal.verify();
+		slowLocal.verify();
+	}
+
 }

@@ -5822,6 +5822,17 @@ components:
           - string
           - "null"
           format: uuid
+        keptDuplicate:
+          type:
+          - string
+          - "null"
+          description: "Set when the person deliberately kept a row the preview marked\
+            \ as a duplicate: the reason the preview gave. Such a row is imported\
+            \ again; without it a row whose key is already on the account counts as\
+            \ already imported."
+          enum:
+          - KEY
+          - SIMILAR
       required:
       - amountCents
       - date

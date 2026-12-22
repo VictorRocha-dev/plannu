@@ -67,14 +67,16 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
 		""")
 	List<Object[]> invoiceTotalsOfCards(@Param("cards") Collection<UUID> cards, @Param("payment") TransactionType payment);
 
-	/** What is owed on invoices after the current one: future installments (fixed charges do not hold limit). */
+	/** Rows: card, invoice month, what is owed on it (positive), fixed charges left out; what is owed on invoices after the current one is the sum of the later months. */
 	@Query("""
-		select coalesce(-sum(t.amountCents), 0) from Transaction t
-		where t.cardId = :card and t.invoiceMonth > :current and t.type <> :payment
+		select t.cardId, t.invoiceMonth, coalesce(-sum(t.amountCents), 0)
+		from Transaction t
+		where t.cardId in :cards and t.invoiceMonth is not null and t.type <> :payment
 		and (t.seriesKind is null or t.seriesKind <> :fixed)
+		group by t.cardId, t.invoiceMonth
 		""")
-	long futureInvoicesTotal(@Param("card") UUID card, @Param("current") String current,
-			@Param("payment") TransactionType payment, @Param("fixed") SeriesKind fixed);
+	List<Object[]> owedByInvoiceOfCards(@Param("cards") Collection<UUID> cards, @Param("payment") TransactionType payment,
+			@Param("fixed") SeriesKind fixed);
 
 	/** Rows: account, balance, forecast; the effect of the rows that leave (or sit on) the account. */
 	@Query("""
