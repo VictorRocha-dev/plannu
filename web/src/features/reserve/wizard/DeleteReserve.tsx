@@ -3,7 +3,7 @@ import { TrashIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { notify } from "@/components/ui/Toaster";
-import { deleteReserveAction } from "@/server/actions";
+import { deleteReserveAction } from "@/server/api/reserve-actions";
 
 /** "Excluir reserva" and its confirmation. */
 export function DeleteReserve({ disabled, onDeleted, onError }: { disabled: boolean; onDeleted: () => void; onError: (message: string) => void }) {

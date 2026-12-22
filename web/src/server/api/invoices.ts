@@ -3,57 +3,21 @@ import { firstDay, lastDay, todayIso, type IsoDate, type YearMonth } from "@/dom
 import { invoiceMonthFor } from "@/domain/invoice";
 import type { Card, CardSummary, Invoice, Transaction } from "@/domain/types";
 import { apiFetch } from "../api-client";
-import { toCard } from "./accounts";
+import { listCards, toCard } from "./accounts";
 import { query, segment } from "./http";
-import { listTransactions, toTransaction, transactionsById } from "./transactions";
-import type { Schemas, WithApiIds } from "./types";
+import { listTransactions, toTransaction, transactionsByIds } from "./transactions";
+import type { Schemas } from "./types";
 
 // Card bills, the "A pagar" list and the agenda's money from the Spring API, in the shape the screens already use.
 
 type TransactionPayload = Schemas["TransactionResponse"];
 
-/** InvoiceResponse in ledger/internal/dto: not in the generated contract yet. */
-type InvoicePayload = {
-  cardId: string;
-  month: string;
-  totalCents: number;
-  carriedCents: number;
-  paidCents: number;
-  movedCents: number;
-  closingDate: string;
-  dueDate: string;
-  status: "OPEN" | "CLOSED" | "PAID" | "OVERDUE" | "FUTURE";
-};
-
-/** CardSummaryResponse in ledger/internal/dto: not in the generated contract yet. */
-type CardSummaryPayload = {
-  id: string;
-  name: string;
-  limitCents: number;
-  closingDay: number;
-  dueDay: number;
-  currentInvoice: string;
-  currentTotalCents: number;
-  currentPaidCents: number;
-  availableCents: number;
-};
-
-/** PendingBillResponse in reports/internal/dto: not in the generated contract yet. */
-type PendingBillPayload = {
-  kind: "TRANSACTION" | "INVOICE";
-  id: string;
-  description: string;
-  date: string;
-  amountCents: number;
-  categoryId: string | null;
-  cardId: string | null;
-  transactionId: string | null;
-  overdue: boolean;
-};
-
+type InvoicePayload = Schemas["InvoiceResponse"];
+type CardSummaryPayload = Schemas["CardSummaryResponse"];
+type PendingBillPayload = Schemas["PendingBillResponse"];
 type CardPayload = Schemas["CardResponse"];
 
-const toInvoice = (i: InvoicePayload): WithApiIds<Invoice> => ({
+const toInvoice = (i: InvoicePayload): Invoice => ({
   card_id: i.cardId,
   month: i.month,
   total_cents: i.totalCents,
@@ -65,16 +29,16 @@ const toInvoice = (i: InvoicePayload): WithApiIds<Invoice> => ({
 });
 
 /** Invoice totals for a card: purchases (negative) and what was paid, per due month. The API carries the balances between bills. */
-export async function cardInvoices(card: { id: string }): Promise<WithApiIds<Invoice>[]> {
-  return (await apiFetch<InvoicePayload[]>(`/cards/${segment(String(card.id))}/invoices`)).map(toInvoice);
+export async function cardInvoices(card: { id: string }): Promise<Invoice[]> {
+  return (await apiFetch<InvoicePayload[]>(`/cards/${segment(card.id)}/invoices`)).map(toInvoice);
 }
 
 /** The items of one bill: purchases newest first, bill payments last. */
-export async function invoiceItems(cardId: string, month: YearMonth): Promise<WithApiIds<Transaction>[]> {
+export async function invoiceItems(cardId: string, month: YearMonth): Promise<Transaction[]> {
   return (await apiFetch<TransactionPayload[]>(`/cards/${segment(cardId)}/invoices/${segment(month)}/transactions`)).map(toTransaction);
 }
 
-const toSummary = (card: WithApiIds<Card>, s: CardSummaryPayload): WithApiIds<CardSummary> => ({
+const toSummary = (card: Card, s: CardSummaryPayload): CardSummary => ({
   ...card,
   current_invoice: s.currentInvoice,
   current_total_cents: s.currentTotalCents,
@@ -84,7 +48,7 @@ const toSummary = (card: WithApiIds<Card>, s: CardSummaryPayload): WithApiIds<Ca
 
 /** Current bill and available limit of every active card. `today` is the API's own (its clock decides the current bill). */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so the call sites do not change
-export async function cardSummaries(_today: IsoDate = todayIso()): Promise<WithApiIds<CardSummary>[]> {
+export async function cardSummaries(_today: IsoDate = todayIso()): Promise<CardSummary[]> {
   // The summary has no institution, color, payment account or position: the cards come in the same round of reads.
   const [cards, summaries] = await Promise.all([apiFetch<CardPayload[]>("/cards"), apiFetch<CardSummaryPayload[]>("/cards/summaries")]);
   const byId = new Map(cards.map((c) => [c.id, toCard(c)]));
@@ -98,7 +62,7 @@ export async function cardSummaries(_today: IsoDate = todayIso()): Promise<WithA
  * Current bill and available limit of one card. The API summarizes the active cards only: an archived one gets its current
  * bill and what it still owes from `invoices` (read here when the caller has none), without the installments still to come.
  */
-export async function cardSummary(card: WithApiIds<Card>, today: IsoDate = todayIso(), invoices?: WithApiIds<Invoice>[]): Promise<WithApiIds<CardSummary>> {
+export async function cardSummary(card: Card, today: IsoDate = todayIso(), invoices?: Invoice[]): Promise<CardSummary> {
   const found = (await apiFetch<CardSummaryPayload[]>("/cards/summaries")).find((s) => s.id === card.id);
   if (found) return toSummary(card, found);
   const bills = invoices ?? (await cardInvoices(card));
@@ -128,7 +92,7 @@ export type Bill = {
   transaction_id: string | null;
   overdue: boolean;
   /** The lançamento, for its details drawer; null for a card bill. */
-  transaction: WithApiIds<Transaction> | null;
+  transaction: Transaction | null;
 };
 
 /**
@@ -139,10 +103,8 @@ export type Bill = {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so the call sites do not change
 export async function pendingItems(kind: "expense" | "income", _today: IsoDate = todayIso(), _horizonMonths = 3): Promise<Bill[]> {
   const rows = await apiFetch<PendingBillPayload[]>(`/reports/overview/pending${query({ kind: kind.toUpperCase() })}`);
-  // The drawer opens from the full lançamento, which the pending list only points at: one read of their span brings them.
-  const withTransaction = rows.filter((r) => r.transactionId);
-  const dates = withTransaction.map((r) => r.date).sort();
-  const full = withTransaction.length ? await transactionsById(withTransaction.map((r) => r.transactionId!), { start: dates[0], end: dates[dates.length - 1] }, { types: [kind] }) : new Map<string, WithApiIds<Transaction>>();
+  // The drawer opens from the full lançamento, which the pending list only points at: one call by id brings them.
+  const full = await transactionsByIds(rows.flatMap((r) => (r.transactionId ? [r.transactionId] : [])));
   return rows.map((r) => ({
     kind: r.kind === "INVOICE" ? "invoice" : "transaction",
     id: r.id,
@@ -166,25 +128,27 @@ export type AgendaItem = {
   paid: boolean;
   category_id: string | null;
   card_id: string | null;
-  transaction: WithApiIds<Transaction> | null;
+  transaction: Transaction | null;
   owed_cents: number;
 };
 
 /** Everything due in a month: account expenses/incomes (paid or not) and card bills by due date (Agenda). */
 export async function agenda(month: YearMonth): Promise<AgendaItem[]> {
-  const [rows, cards] = await Promise.all([listTransactions({ start: firstDay(month), end: lastDay(month), types: ["expense", "income"] }), apiFetch<CardPayload[]>(`/cards${query({ includeArchived: true })}`)]);
+  const [rows, cards, invoices] = await Promise.all([
+    listTransactions({ start: firstDay(month), end: lastDay(month), types: ["expense", "income"] }),
+    listCards(),
+    apiFetch<InvoicePayload[]>(`/cards/invoices${query({ month })}`),
+  ]);
   // The list also has card purchases (they are in their bill, below) and answers newest first.
   const items: AgendaItem[] = rows
     .filter((t) => t.card_id === null)
     .reverse()
     .map((t) => ({ id: `t${t.id}`, kind: "transaction", description: t.description, date: t.date, amount_cents: t.amount_cents, paid: Boolean(t.paid), category_id: t.category_id, card_id: null, transaction: t, owed_cents: 0 }));
-  const bills = await Promise.all(cards.map(async (card) => ({ card, invoices: await cardInvoices(card) })));
-  for (const { card, invoices } of bills) {
-    for (const inv of invoices) {
-      if (inv.month !== month || inv.total_cents === 0) continue;
-      const owed = -inv.total_cents - inv.paid_cents;
-      items.push({ id: `i${card.id}-${inv.month}`, kind: "invoice", description: `Fatura ${card.name.trim()}`, date: inv.due_date, amount_cents: inv.total_cents, paid: owed <= 0, category_id: null, card_id: card.id, transaction: null, owed_cents: Math.max(0, owed) });
-    }
+  const names = new Map(cards.map((c) => [c.id, c.name.trim()]));
+  for (const inv of invoices.map(toInvoice)) {
+    if (inv.total_cents === 0) continue;
+    const owed = -inv.total_cents - inv.paid_cents;
+    items.push({ id: `i${inv.card_id}-${inv.month}`, kind: "invoice", description: `Fatura ${names.get(inv.card_id) ?? ""}`.trimEnd(), date: inv.due_date, amount_cents: inv.total_cents, paid: owed <= 0, category_id: null, card_id: inv.card_id, transaction: null, owed_cents: Math.max(0, owed) });
   }
   return items.sort((a, b) => a.date.localeCompare(b.date));
 }

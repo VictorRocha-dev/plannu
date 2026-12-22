@@ -10,9 +10,9 @@ import { TrialBanner } from "@/features/billing/TrialBanner";
 import { ComposerProvider } from "@/components/finance/Composer";
 import { RefsProvider, type Refs } from "@/components/finance/RefsContext";
 import { authBypassed } from "@/server/auth-mode";
-import { lastPlaces, readBudget } from "@/server/budget";
-import { getQ } from "@/server/db";
-import { listAccounts, listCards, listCategories, listTags } from "@/server/repo";
+import { lastPlaces, readBudget } from "@/server/api/budget";
+import { listAccounts, listCards } from "@/server/api/accounts";
+import { listCategories, listTags } from "@/server/api/catalog";
 import { currentAccount, requireUser } from "@/server/session";
 import "./globals.css";
 
@@ -42,7 +42,7 @@ async function shellData() {
   // Without login (local use) the menu shows "Uso local" and no "Sair".
   const user = authBypassed() ? null : { name: account.name ?? account.email, email: account.email, image: account.image };
   try {
-    const [accounts, cards, categories, tags, budget, places] = await Promise.all([listAccounts(), listCards(), listCategories(), listTags(), getQ().then(readBudget), getQ().then(lastPlaces)]);
+    const [accounts, cards, categories, tags, budget, places] = await Promise.all([listAccounts(), listCards(), listCategories(), listTags(), readBudget(), lastPlaces()]);
     return { signedIn: true, user, refs: { accounts, cards, categories, tags, budget, lastPlaces: places } };
   } catch (err) {
     console.error(err);

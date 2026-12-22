@@ -2,7 +2,7 @@ import Link from "next/link";
 import { YelActor } from "@/components/brand/YelActor";
 import { ChevronRightIcon } from "@/components/icons";
 import { cx } from "@/lib/cx";
-import type { Portfolio } from "@/server/investments";
+import type { Portfolio } from "@/server/api/investments";
 import { resultShare, signedMoney, signedPercent } from "../investments/text";
 import { BigValue } from "./values";
 

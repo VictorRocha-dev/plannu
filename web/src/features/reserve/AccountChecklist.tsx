@@ -10,7 +10,7 @@ import { cx } from "@/lib/cx";
 export type AccountChoice = Pick<Account, "id" | "name" | "institution" | "color" | "balance_cents">;
 
 /** Accounts that hold the reserve, one checkbox each. */
-export function AccountChecklist({ label, accounts, value, onChange }: { label: string; accounts: AccountChoice[]; value: number[]; onChange: (ids: number[]) => void }) {
+export function AccountChecklist({ label, accounts, value, onChange }: { label: string; accounts: AccountChoice[]; value: string[]; onChange: (ids: string[]) => void }) {
   return (
     <fieldset className="min-w-0">
       <legend className={cx(labelClasses, "mb-2")}>{label}</legend>

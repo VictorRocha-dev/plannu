@@ -2209,6 +2209,11 @@ export interface components {
             amountCents: number;
             /** Format: uuid */
             categoryId?: string | null;
+            /**
+             * @description Set when the person deliberately kept a row the preview marked as a duplicate: the reason the preview gave. Such a row is imported again; without it a row whose key is already on the account counts as already imported.
+             * @enum {string|null}
+             */
+            keptDuplicate?: "KEY" | "SIMILAR" | null;
         };
         StatementCommitResponse: {
             /** Format: uuid */

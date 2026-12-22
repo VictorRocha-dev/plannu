@@ -1,8 +1,8 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { copyFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { inflateRawSync } from "node:zlib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ session: null as { user: { id: string; email: string } } | null }));
@@ -18,9 +18,6 @@ const { authBypassed } = await import("@/server/auth-mode");
 const { createTransactionAction, deleteTransactionAction, saveAccountAction, deleteAccountAction, createInvestmentAccountAction, createInvestmentAction, deleteInvestmentAction } = await import("@/server/actions");
 const { transactionDetailsAction } = await import("@/server/transactions-actions");
 const { listAttachmentsAction, deleteAttachmentsAction } = await import("@/server/attachments-actions");
-const { GET: downloadAttachment } = await import("@/app/api/attachments/[id]/route");
-const { GET: exportCsv } = await import("@/app/api/export/route");
-const { GET: exportZip } = await import("@/app/api/conta/exportar/route");
 const { addAttachment } = await import("@/server/attachments");
 const { listAccounts } = await import("@/server/repo");
 const { quotesOf } = await import("@/server/market/store");
@@ -54,28 +51,6 @@ function dump(file: string) {
   } finally {
     db.close();
   }
-}
-
-/** Names and contents of a ZIP (stored or deflated entries). */
-function unzip(bytes: Uint8Array): Map<string, Uint8Array> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const end = bytes.length - 22;
-  expect(view.getUint32(end, true)).toBe(0x06054b50);
-  const count = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
-  const out = new Map<string, Uint8Array>();
-  for (let i = 0; i < count; i++) {
-    const method = view.getUint16(at + 10, true);
-    const size = view.getUint32(at + 20, true);
-    const nameLength = view.getUint16(at + 28, true);
-    const offset = view.getUint32(at + 42, true);
-    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
-    const start = offset + 30 + view.getUint16(offset + 26, true) + view.getUint16(offset + 28, true);
-    const body = bytes.subarray(start, start + size);
-    out.set(name, method === 8 ? new Uint8Array(inflateRawSync(body)) : body);
-    at += 46 + nameLength;
-  }
-  return out;
 }
 
 beforeAll(async () => {
@@ -142,12 +117,7 @@ describe("one database per user", () => {
     await deleteInvestmentAction(investmentId);
     expect(await listAttachmentsAction(txId)).toEqual({ ok: true, data: [] });
     await deleteAttachmentsAction(txId, [attachment.id]);
-    expect((await downloadAttachment(new Request("http://localhost/api/attachments/1"), { params: Promise.resolve({ id: String(attachment.id) }) })).status).toBe(404);
-    const csv = await (await exportCsv(new Request("http://localhost/api/export"))).text();
-    expect(csv).not.toContain("Mercado da Ana");
-    const zip = unzip(new Uint8Array(await (await exportZip(new Request("http://localhost/api/conta/exportar"))).arrayBuffer()));
-    expect(JSON.parse(new TextDecoder().decode(zip.get("dados/transactions.json")!))).toEqual([]);
-    expect([...zip.keys()].some((name) => name.startsWith("anexos/"))).toBe(false);
+    // The file download and the two exports are the API's now (their isolation is tested there).
 
     // A's data is all still there.
     as(a, "ana@example.com");
@@ -156,10 +126,6 @@ describe("one database per user", () => {
     expect((await q.get<{ n: number }>("SELECT count(*) AS n FROM investments"))!.n).toBe(1);
     expect((await q.get<{ n: number }>("SELECT count(*) AS n FROM attachments"))!.n).toBe(1);
     expect((await q.get<{ n: number }>("SELECT count(*) AS n FROM accounts WHERE name = 'Conta da Ana'"))!.n).toBe(1);
-    const own = unzip(new Uint8Array(await (await exportZip(new Request("http://localhost/api/conta/exportar"))).arrayBuffer()));
-    expect(JSON.parse(new TextDecoder().decode(own.get("dados/transactions.json")!))).toHaveLength(1);
-    expect([...own.keys()].filter((name) => name.startsWith("anexos/"))).toHaveLength(1);
-    expect(new TextDecoder().decode(own.get("dados/accounts.json")!)).toContain("Conta da Ana");
   });
 
   it("shares market data between users", async () => {

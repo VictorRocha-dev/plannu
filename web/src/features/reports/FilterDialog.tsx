@@ -57,7 +57,7 @@ function FilterForm({ query, onClose }: { query: ReportQuery; onClose: () => voi
   const [categories, setCategories] = useState(query.categories);
   const [origins, setOrigins] = useState(query.origins);
   const [statuses, setStatuses] = useState<StatusKey[]>(query.status ? [query.status] : []);
-  const [expanded, setExpanded] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
   const families = familiesOf(refs.categories);
   const allCategories = families.flatMap((f) => [f.parent.id, ...f.children.map((c) => c.id)]);

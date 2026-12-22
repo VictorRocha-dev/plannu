@@ -162,44 +162,44 @@ describe("seriesChange", () => {
 describe("highlights", () => {
   it("keeps the order given between ties, and leaves out zeros, nulls and what is not a number", () => {
     const items = [
-      { id: 1, ratio: 0.1 },
-      { id: 2, ratio: 0.1 },
-      { id: 3, ratio: 0.2 },
-      { id: 4, ratio: -0.1 },
-      { id: 5, ratio: null },
-      { id: 6, ratio: 0 },
-      { id: 7, ratio: NaN },
-      { id: 8, ratio: Infinity },
-      { id: 9, ratio: -0.3 },
-      { id: 10, ratio: -0.1 },
+      { id: "1", ratio: 0.1 },
+      { id: "2", ratio: 0.1 },
+      { id: "3", ratio: 0.2 },
+      { id: "4", ratio: -0.1 },
+      { id: "5", ratio: null },
+      { id: "6", ratio: 0 },
+      { id: "7", ratio: NaN },
+      { id: "8", ratio: Infinity },
+      { id: "9", ratio: -0.3 },
+      { id: "10", ratio: -0.1 },
     ];
     expect(highlights(items)).toEqual({
       up: [
-        { id: 3, ratio: 0.2 },
-        { id: 1, ratio: 0.1 },
-        { id: 2, ratio: 0.1 },
+        { id: "3", ratio: 0.2 },
+        { id: "1", ratio: 0.1 },
+        { id: "2", ratio: 0.1 },
       ],
       down: [
-        { id: 9, ratio: -0.3 },
-        { id: 4, ratio: -0.1 },
-        { id: 10, ratio: -0.1 },
+        { id: "9", ratio: -0.3 },
+        { id: "4", ratio: -0.1 },
+        { id: "10", ratio: -0.1 },
       ],
     });
   });
 
   it("has nothing going down when all went up", () => {
-    expect(highlights([{ id: 1, ratio: 0.05 }, { id: 2, ratio: 0.5 }])).toEqual({ up: [{ id: 2, ratio: 0.5 }, { id: 1, ratio: 0.05 }], down: [] });
+    expect(highlights([{ id: "1", ratio: 0.05 }, { id: "2", ratio: 0.5 }])).toEqual({ up: [{ id: "2", ratio: 0.5 }, { id: "1", ratio: 0.05 }], down: [] });
   });
 
   it("is empty with only nulls", () => {
-    expect(highlights([{ id: 1, ratio: null }])).toEqual({ up: [], down: [] });
+    expect(highlights([{ id: "1", ratio: null }])).toEqual({ up: [], down: [] });
   });
 
   it("takes three of each by default, or the size asked", () => {
-    const items = [0.1, 0.2, 0.3, 0.4, -0.1, -0.2, -0.3, -0.4].map((ratio, i) => ({ id: i + 1, ratio }));
-    expect(highlights(items).up.map((m) => m.id)).toEqual([4, 3, 2]);
-    expect(highlights(items).down.map((m) => m.id)).toEqual([8, 7, 6]);
-    expect(highlights(items, 1)).toEqual({ up: [{ id: 4, ratio: 0.4 }], down: [{ id: 8, ratio: -0.4 }] });
+    const items = [0.1, 0.2, 0.3, 0.4, -0.1, -0.2, -0.3, -0.4].map((ratio, i) => ({ id: String(i + 1), ratio }));
+    expect(highlights(items).up.map((m) => m.id)).toEqual(["4", "3", "2"]);
+    expect(highlights(items).down.map((m) => m.id)).toEqual(["8", "7", "6"]);
+    expect(highlights(items, 1)).toEqual({ up: [{ id: "4", ratio: 0.4 }], down: [{ id: "8", ratio: -0.4 }] });
     expect(highlights(items, 0)).toEqual({ up: [], down: [] });
   });
 });

@@ -20,10 +20,10 @@ import { formatAmount } from "@/domain/money";
 import type { Periodicity } from "@/domain/schedule";
 import type { Attachment, Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { setPaidAction } from "@/server/actions";
-import { listAttachmentsAction } from "@/server/attachments-actions";
-import { duplicateTransactionAction, transactionDetailsAction } from "@/server/transactions-actions";
-import type { TransactionDetails } from "@/server/transactions-repo";
+import { setPaidAction } from "@/server/api/transactions-actions";
+import { listAttachmentsAction } from "@/server/api/attachments-actions";
+import { duplicateTransactionAction, transactionDetailsAction } from "@/server/api/transactions-actions";
+import type { TransactionDetails } from "@/server/api/transactions";
 import { DeleteTransactionDialog } from "./DeleteTransactionDialog";
 import { TransactionMark } from "./TransactionBadges";
 
@@ -56,7 +56,7 @@ function DrawerPanel({ initial, onClose, today }: { initial: Transaction; onClos
   const { edit } = useComposer();
   const [id, setId] = useState(initial.id);
   const [details, setDetails] = useState<TransactionDetails | null>(null);
-  const [files, setFiles] = useState<{ transactionId: number; items: Attachment[]; error: string | null } | null>(null);
+  const [files, setFiles] = useState<{ transactionId: string; items: Attachment[]; error: string | null } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pending, start] = useTransition();
 
@@ -85,9 +85,9 @@ function DrawerPanel({ initial, onClose, today }: { initial: Transaction; onClos
   const status = statusOf(t, today);
   const category = lookup.category(t.category_id);
   const budget = canHavePlace(t) ? refs.budget : null;
-  const accountName = (account: number | null) => lookup.account(account)?.name ?? "Conta arquivada";
+  const accountName = (account: string | null) => lookup.account(account)?.name ?? "Conta arquivada";
   const cardName = lookup.card(t.card_id)?.name.trim() ?? "Cartão arquivado";
-  const tags = (t.tag_ids?.split(",") ?? []).map((tag) => lookup.tag(Number(tag))?.name).filter(Boolean).join(", ");
+  const tags = (t.tag_ids?.split(",") ?? []).map((tag) => lookup.tag(tag)?.name).filter(Boolean).join(", ");
   // A bill payment is edited on its bill: the lançamento form would detach it from the card.
   const attachments = files?.transactionId === t.id ? files : null;
   // Amount, date and accounts of an investment's lançamento follow its move: they change in Investimentos.

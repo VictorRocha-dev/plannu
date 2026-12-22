@@ -1,4 +1,4 @@
-// Preloaded into the e2e server (NODE_OPTIONS --require, see serve.mjs). The app has no switch to turn its quote providers
+// Preloaded into the e2e server (NODE_OPTIONS --require, see serve-api.mjs). The app has no switch to turn its quote providers
 // off, so the outgoing fetch of the server is answered here for the three providers and the logo hosts, with fixed data.
 // Anything else (the Spring API, for example) goes through untouched. Never reaches brapi, Yahoo, BCB or any CDN.
 const original = globalThis.fetch;

@@ -15,10 +15,10 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import type { Category } from "@/domain/types";
 import { ActionMenu, type MenuAction } from "@/features/transactions/ActionMenu";
 import { cx } from "@/lib/cx";
-import { archiveCategoryAction, deleteCategoryAction } from "@/server/actions";
+import { archiveCategoryAction, deleteCategoryAction } from "@/server/api/catalog-actions";
 import { CategoryDialog, type CategoryDraft } from "./CategoryDialog";
 
-export function CategoriesView({ categories, usage, kind }: { categories: Category[]; usage: Record<number, number>; kind: "expense" | "income" }) {
+export function CategoriesView({ categories, usage, kind }: { categories: Category[]; usage: Record<string, number>; kind: "expense" | "income" }) {
   const router = useRouter();
   const pathname = usePathname();
   const [draft, setDraft] = useState<CategoryDraft | null>(null);
@@ -26,7 +26,7 @@ export function CategoriesView({ categories, usage, kind }: { categories: Catego
   const [pending, start] = useTransition();
   const ofKind = categories.filter((c) => c.kind === kind);
   const mains = ofKind.filter((c) => !c.parent_id);
-  const children = (id: number) => ofKind.filter((c) => c.parent_id === id);
+  const children = (id: string) => ofKind.filter((c) => c.parent_id === id);
   const active = mains.filter((c) => !c.archived);
   const archived = ofKind.filter((c) => c.archived && (!c.parent_id || !ofKind.find((p) => p.id === c.parent_id)?.archived));
 
@@ -134,7 +134,7 @@ function DeleteCategoryDialog({ category, categories, usage, onClose }: { catego
   const options = [{ value: "none", label: "Deixar sem categoria" }, ...categories.filter((c) => c.id !== category.id && !c.archived).map((c) => ({ value: String(c.id), label: c.name, leading: <CategoryMark color={c.color} icon={c.icon} size={24} /> }))];
   const remove = () =>
     start(async () => {
-      const r = await deleteCategoryAction(category.id, moveTo !== "none" ? Number(moveTo) : null);
+      const r = await deleteCategoryAction(category.id, moveTo !== "none" ? moveTo : null);
       if (!r.ok) {
         notify.error(r.error);
         return;

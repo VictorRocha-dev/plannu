@@ -1,11 +1,13 @@
 import { OverviewView } from "@/features/overview/OverviewView";
 import { firstDay, lastDay, monthOf, todayIso } from "@/domain/dates";
-import { readBudgetMonth } from "@/server/budget";
-import { getQ } from "@/server/db";
-import { loadPortfolio } from "@/server/portfolio";
-import { cardSummaries, categoryTotals, listAccounts, monthTotals, pendingItems } from "@/server/repo";
-import { readReserve } from "@/server/reserve";
+import { readBudgetMonth } from "@/server/api/budget";
+import { loadPortfolio } from "@/server/api/investments";
+import { cardSummaries, pendingItems } from "@/server/api/invoices";
+import { categoryTotals, monthTotals } from "@/server/api/overview";
+import { listAccounts } from "@/server/api/accounts";
+import { readReserve } from "@/server/api/reserve";
 import { redirect } from "next/navigation";
+import { withApi } from "@/server/api/page";
 import { WelcomeView } from "@/features/welcome/WelcomeView";
 import { currentAccount, requireUser, UnauthorizedError } from "@/server/session";
 
@@ -21,7 +23,7 @@ async function visitor(): Promise<boolean> {
   }
 }
 
-export default async function OverviewPage() {
+export default withApi(async function OverviewPage() {
   if (await visitor()) return <WelcomeView />;
   const today = todayIso();
   const month = monthOf(today);
@@ -34,11 +36,11 @@ export default async function OverviewPage() {
     pendingItems("income", today),
     // Card purchases count in the month they were made, in "Maiores gastos".
     categoryTotals({ start: firstDay(month), end: lastDay(month), kind: "expense", basis: "purchase" }),
-    readReserve(await getQ(), today),
-    readBudgetMonth(await getQ(), month),
+    readReserve(),
+    readBudgetMonth(month),
     // Prices refresh after the answer: the home never waits for the market.
     loadPortfolio({ wait: false }),
   ]);
   const firstName = (account.name ?? "").split(" ")[0];
   return <OverviewView firstName={firstName} month={month} today={today} totals={totals} accounts={accounts} cards={cards} toPay={toPay} toReceive={toReceive} top={top} reserve={reserve} budget={budget} portfolio={portfolio} />;
-}
+});

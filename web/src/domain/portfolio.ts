@@ -68,10 +68,10 @@ export function seriesChange(points: SeriesPoint[]): { cents: number; ratio: num
   return { cents, ratio: base > 0 ? cents / base : null };
 }
 
-export type Mover = { id: number; ratio: number };
+export type Mover = { id: string; ratio: number };
 
 /** The ones that went up the most and the ones that went down the most, `size` of each. Ratios of zero are left out. */
-export function highlights(items: { id: number; ratio: number | null }[], size = 3): { up: Mover[]; down: Mover[] } {
+export function highlights(items: { id: string; ratio: number | null }[], size = 3): { up: Mover[]; down: Mover[] } {
   const known = items.filter((i): i is Mover => i.ratio !== null && Number.isFinite(i.ratio));
   return {
     up: known.filter((i) => i.ratio > 0).sort((a, b) => b.ratio - a.ratio).slice(0, size),

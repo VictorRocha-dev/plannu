@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { randomUUID } from "node:crypto";
 import { addMonths, parseYm, todayIso, type IsoDate, type YearMonth } from "@/domain/dates";
 import type { BudgetPlace } from "@/domain/budget";

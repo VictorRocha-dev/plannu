@@ -1,7 +1,7 @@
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from "@/components/icons";
 import { isQuoted } from "@/domain/investments";
 import { cx } from "@/lib/cx";
-import type { Holding } from "@/server/investments";
+import type { Holding } from "@/server/api/investments";
 import { changeText, changeTone, formatPrice, maskedMoney, maskedSigned, resultShare } from "./text";
 
 type Props = {

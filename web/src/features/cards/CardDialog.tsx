@@ -12,7 +12,7 @@ import { MoneyField } from "@/components/ui/MoneyField";
 import { Select } from "@/components/ui/Select";
 import { notify } from "@/components/ui/Toaster";
 import type { Card } from "@/domain/types";
-import { saveCardAction } from "@/server/actions";
+import { saveCardAction } from "@/server/api/accounts-actions";
 
 const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }));
 
@@ -35,7 +35,7 @@ function CardForm({ onClose, card }: { onClose: () => void; card: Card | null })
 
   const save = () =>
     start(async () => {
-      const r = await saveCardAction({ name, ...mark, limit_cents: limit ?? 0, closing_day: Number(closing), due_day: Number(due), payment_account_id: account ? Number(account.slice(1)) : null }, card?.id);
+      const r = await saveCardAction({ name, ...mark, limit_cents: limit ?? 0, closing_day: Number(closing), due_day: Number(due), payment_account_id: account ? account.slice(1) : null }, card?.id);
       if (!r.ok) return setError(r.error);
       notify.success(card ? "Cartão atualizado." : "Cartão criado.");
       onClose();

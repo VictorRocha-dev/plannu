@@ -9,13 +9,13 @@ import { brDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { StatementImportDialog } from "@/features/statement-import/StatementImportDialog";
 import { plural } from "@/lib/text";
-import { undoStatementImportAction } from "@/server/import-actions";
-import type { StatementBatch } from "@/server/import/statements";
+import { undoStatementImportAction } from "@/server/api/statement-imports-actions";
+import type { StatementBatch } from "@/server/api/statement-imports";
 import { Section } from "./Section";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-/** `created_at` is SQLite's UTC "YYYY-MM-DD HH:MM:SS". */
-const when = (createdAt: string) => WHEN.format(new Date(`${createdAt.replace(" ", "T")}Z`));
+/** `created_at` is the API's instant (ISO 8601, with the "Z"). */
+const when = (createdAt: string) => WHEN.format(new Date(createdAt));
 
 /** "Importações" of Configurações: the statements brought from files, each one can be undone. */
 export function ImportsSection({ batches }: { batches: StatementBatch[] }) {

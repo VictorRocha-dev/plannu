@@ -11,10 +11,10 @@ const names = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 /** The total is handed out to the parts, with what is left following the typing. */
 export function AmountsStep({ draft, onChange }: StepProps) {
   /** Part whose typed value was lowered to what was left. */
-  const [limited, setLimited] = useState<{ key: number; text: string } | null>(null);
+  const [limited, setLimited] = useState<{ key: string; text: string } | null>(null);
   const suggested = suggestDivision(draft);
 
-  const change = (key: number, typed: number | null) => {
+  const change = (key: string, typed: number | null) => {
     const next = setAmount(draft, key, typed);
     const amount = next.parts.find((p) => p.key === key)?.amount ?? 0;
     const fits = (typed ?? 0) <= amount;

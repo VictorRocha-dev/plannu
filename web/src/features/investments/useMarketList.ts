@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 
 const FAILED = "Não foi possível carregar a lista. Confira a conexão e tente de novo.";
 /** Waits for the typing to stop before asking again. */

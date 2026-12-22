@@ -1,8 +1,11 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
-import type { ActionResult } from "../actions";
 import { ApiError } from "../api-client";
+import { requireWritable, subscriptionErrorMessage } from "../billing/access";
 import { requireUser, UnauthorizedError } from "../session";
+
+/** What every server action answers: the data, or a message for the person. */
+export type ActionResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
 
 // The frame of a server action that calls the Spring API: the user is checked first, then the answer is { ok, data } or
 // { ok: false, error } with a message for the person. Rules and validation live in the API.
@@ -20,6 +23,8 @@ async function guarded<T>(work: () => Promise<T>, failure: string): Promise<Acti
     return { ok: true, data: await work() };
   } catch (error) {
     if (error instanceof UnauthorizedError) return { ok: false, error: error.message };
+    const subscription = subscriptionErrorMessage(error);
+    if (subscription) return { ok: false, error: subscription };
     if (error instanceof ApiError && error.status < 500) return { ok: false, error: apiErrorMessage(error) };
     console.error(error);
     return { ok: false, error: failure };
@@ -29,9 +34,10 @@ async function guarded<T>(work: () => Promise<T>, failure: string): Promise<Acti
 /** Reads from the API (no revalidation). */
 export const apiRead = <T>(work: () => Promise<T>, failure: string) => guarded(work, failure);
 
-/** Changes data through the API, then refreshes the pages. */
+/** Changes data through the API, then refreshes the pages. Refused, as before, when the subscription only allows reading. */
 export const apiWrite = <T>(work: () => Promise<T>, failure = "Não foi possível salvar. Tente de novo.") =>
   guarded(async () => {
+    await requireWritable();
     const data = await work();
     revalidatePath("/", "layout");
     return data;

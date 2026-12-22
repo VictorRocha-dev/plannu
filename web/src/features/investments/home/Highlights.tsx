@@ -4,8 +4,8 @@ import { ArrowDownLeftIcon, ArrowRightIcon, ArrowUpRightIcon } from "@/component
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { isQuoted } from "@/domain/investments";
 import { cx } from "@/lib/cx";
-import type { Holding } from "@/server/investments";
-import type { QuotedClass } from "@/server/market/types";
+import type { Holding } from "@/server/api/investments";
+import type { QuotedClass } from "@/server/api/market-types";
 import { AssetMark } from "../AssetMark";
 import { assetPath, CLASS_INFO } from "../classes";
 import { portfolioMovers, type MoverMode } from "../portfolio-view";

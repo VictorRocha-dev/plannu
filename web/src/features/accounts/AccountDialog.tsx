@@ -10,7 +10,7 @@ import { Select } from "@/components/ui/Select";
 import { Switch } from "@/components/ui/Switch";
 import { notify } from "@/components/ui/Toaster";
 import type { Account } from "@/domain/types";
-import { saveAccountAction } from "@/server/actions";
+import { saveAccountAction } from "@/server/api/accounts-actions";
 import { BalanceField, balanceCents, type Balance } from "./BalanceField";
 
 const KINDS = [

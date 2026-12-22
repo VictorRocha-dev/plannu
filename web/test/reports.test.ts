@@ -116,7 +116,7 @@ describe("tag report", () => {
       const tag = await q.run("INSERT INTO tags (name) VALUES (?)", [name]);
       await q.run("INSERT INTO transaction_tags VALUES (?, ?)", [id, tag.lastInsertRowid]);
     }
-    const result = tagSection(await reportRows({ from: "2026-12", to: "2026-12", basis: "purchase" }), await listTags(), "expense");
+    const result = tagSection(await reportRows({ from: "2026-12", to: "2026-12", basis: "purchase" }), (await listTags()).map((tag) => ({ ...tag, id: String(tag.id) })), "expense");
     expect(result.groups.map((g) => [g.name, g.total])).toEqual([["trip", 100], ["work", 100]]);
   });
 });
@@ -181,16 +181,18 @@ describe("report URL", () => {
   });
 
   it("round-trips the filters and drops invalid values", () => {
-    const query = parseReportQuery({ mes: "2026-11", cat: "9,60,x", origem: "a1,c2,z9", status: "pago", visao: "linhas", periodo: "semanal" }, "2026-12");
-    expect(query).toMatchObject({ categories: [9, 60], origins: ["a1", "c2"], status: "pago" });
+    const [cat1, cat2, acc, card] = [1, 2, 3, 4].map((n) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`);
+    const query = parseReportQuery({ mes: "2026-11", cat: `${cat1},${cat2},x,60`, origem: `a${acc},c${card},z9,a1`, status: "pago", visao: "linhas", periodo: "semanal" }, "2026-12");
+    expect(query).toMatchObject({ categories: [cat1, cat2], origins: [`a${acc}`, `c${card}`], status: "pago" });
     const url = new URL(reportHref(query, {}, "2026-12"), "http://localhost");
     expect(parseReportQuery(Object.fromEntries(url.searchParams), "2026-12")).toEqual(query);
     expect(parseReportQuery({ mes: "2026-13", periodo: "acumulado" }, "2026-12")).toMatchObject({ month: "2026-12", period: "diario" });
   });
 
   it("opens one account and forgets it when the tab changes", () => {
-    const query = parseReportQuery({ aba: "contas", conta: "1" }, "2026-12");
-    expect(query).toMatchObject({ tab: "contas", account: 1, period: "diario" });
+    const account = "55555555-5555-4555-8555-555555555555";
+    const query = parseReportQuery({ aba: "contas", conta: account }, "2026-12");
+    expect(query).toMatchObject({ tab: "contas", account, period: "diario" });
     expect(reportHref(query, { tab: "fluxo" }, "2026-12")).toBe("/relatorios?aba=fluxo");
   });
 });

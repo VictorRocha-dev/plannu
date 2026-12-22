@@ -3,7 +3,7 @@ import { PartMark } from "@/components/finance/PartMark";
 import { ChevronRightIcon } from "@/components/icons";
 import { monthOf, type IsoDate } from "@/domain/dates";
 import { cx } from "@/lib/cx";
-import type { BudgetView } from "@/server/budget";
+import type { BudgetView } from "@/server/api/budget";
 import { budgetHref, NONE_SLUG } from "../budget/links";
 import { partText, pastTotalText, slicesOf } from "../budget/parts";
 import { shortMoney } from "../reserve/status";

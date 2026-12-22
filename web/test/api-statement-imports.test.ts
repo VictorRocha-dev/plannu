@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), requireUser: vi.fn(), revalidatePath: vi.fn(), allow: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
+vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, UnauthorizedError: class UnauthorizedError extends Error {} }));
 vi.mock("../src/server/session-token", () => ({ currentTokens: async () => ({ accessToken: "at-1" }) }));
 vi.mock("../src/server/rate-limit", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/server/rate-limit")>()), allow: mocks.allow }));
@@ -118,7 +119,11 @@ describe("commit, undo and list", () => {
       source: "csv",
       file_name: "fatura.csv",
       invoice_month: "2027-01",
-      rows: [{ import_key: "h:abc:0", date: "2026-12-03", description: "COMPRA", amount_cents: -9000, category_id: CAT }],
+      rows: [
+        { import_key: "h:abc:0", date: "2026-12-03", description: "COMPRA", amount_cents: -9000, category_id: CAT },
+        { import_key: "h:abc:1", date: "2026-12-03", description: "COMPRA", amount_cents: -9000, category_id: null, kept_duplicate: "key" },
+        { import_key: "h:abc:2", date: "2026-12-04", description: "CAFE", amount_cents: -900, category_id: null, kept_duplicate: "similar" },
+      ],
       mapping,
     });
     expect(done).toEqual({ batch_id: BATCH, count: 1 });
@@ -129,7 +134,11 @@ describe("commit, undo and list", () => {
         source: "CSV",
         fileName: "fatura.csv",
         invoiceMonth: "2027-01",
-        rows: [{ importKey: "h:abc:0", date: "2026-12-03", description: "COMPRA", amountCents: -9000, categoryId: CAT }],
+        rows: [
+          { importKey: "h:abc:0", date: "2026-12-03", description: "COMPRA", amountCents: -9000, categoryId: CAT, keptDuplicate: null },
+          { importKey: "h:abc:1", date: "2026-12-03", description: "COMPRA", amountCents: -9000, categoryId: null, keptDuplicate: "KEY" },
+          { importKey: "h:abc:2", date: "2026-12-04", description: "CAFE", amountCents: -900, categoryId: null, keptDuplicate: "SIMILAR" },
+        ],
         mapping: mappingPayload,
       },
     });

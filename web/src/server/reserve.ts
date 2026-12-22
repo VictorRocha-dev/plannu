@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { addDays, addMonths, monthOf, todayIso, type IsoDate, type YearMonth } from "@/domain/dates";
 import { accruedYield, annualYield, MAX_MILESTONES, milestonesOf, normalizeMilestones, reachedMilestone, WITHDRAW_REASONS, type MoveKind, type ReservePlan, type WithdrawReason, type YieldKind } from "@/domain/reserve";
 import { createTransaction, InputError, saveAccount } from "./mutations";

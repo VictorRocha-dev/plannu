@@ -3,7 +3,7 @@ import { MONTH_NAMES, monthOf, parseYm, type IsoDate, type YearMonth } from "@/d
 import { formatBRL } from "@/domain/money";
 import { milestonesOf, reachedMilestone, reserveMood, reserveProgress, type ReserveMood, type ReservePlan } from "@/domain/reserve";
 import type { Account } from "@/domain/types";
-import type { Reserve, ReserveInput } from "@/server/reserve";
+import type { Reserve, ReserveInput } from "@/server/api/reserve";
 
 // What the reserve page and the dashboard card both show, read from the domain functions.
 

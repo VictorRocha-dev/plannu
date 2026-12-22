@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { deleteReserve, markCelebrated, moveReserve, postReserveYield, saveReserve, saveReserveWithAccount, type MoveInput, type NewReserveAccount, type ReserveInput } from "./reserve";
 
 // Server actions of the emergency reserve over the Spring API. Same names and answers as in actions.ts, with string ids.

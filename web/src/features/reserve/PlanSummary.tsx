@@ -6,7 +6,7 @@ import { annualYield, forecastReserve, type Forecast, type ReservePlan } from "@
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
 import { formatPercent, plural } from "@/lib/format";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 import { PendingYield } from "./PendingYield";
 import { monthText, shortMoney } from "./status";
 

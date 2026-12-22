@@ -12,7 +12,7 @@ import { addMonths, brDate, monthLabel } from "@/domain/dates";
 import { statementTotals } from "@/domain/import/statement";
 import { formatBRL } from "@/domain/money";
 import { cx } from "@/lib/cx";
-import type { PreviewRow, StatementPreview } from "@/server/import/statements";
+import type { PreviewRow, StatementPreview } from "@/server/api/statement-imports";
 
 const PAGE = 100;
 const NO_CATEGORY = "0";
@@ -42,8 +42,8 @@ type RowProps = {
   row: PreviewRow;
   checked: boolean;
   onToggle: (key: string, checked: boolean) => void;
-  category: number | null;
-  onCategory: (key: string, id: number | null) => void;
+  category: string | null;
+  onCategory: (key: string, id: string | null) => void;
   options: SelectOption[];
 };
 
@@ -64,7 +64,7 @@ const Row = memo(function Row({ row, checked, onToggle, category, onCategory, op
       </div>
       <Amount cents={row.amount_cents} className="text-right text-[14.5px] font-semibold sm:order-last" />
       <div className="col-start-2 col-end-4 sm:col-auto">
-        <Select hideLabel label={`Categoria de ${row.description}`} options={options} value={category === null ? NO_CATEGORY : String(category)} onChange={(v) => onCategory(row.import_key, v === NO_CATEGORY ? null : Number(v))} search />
+        <Select hideLabel label={`Categoria de ${row.description}`} options={options} value={category === null ? NO_CATEGORY : String(category)} onChange={(v) => onCategory(row.import_key, v === NO_CATEGORY ? null : v)} search />
       </div>
     </li>
   );
@@ -74,8 +74,8 @@ type Props = {
   preview: StatementPreview;
   checked: Set<string>;
   onChecked: Dispatch<SetStateAction<Set<string>>>;
-  categories: Record<string, number | null>;
-  onCategory: (key: string, id: number | null) => void;
+  categories: Record<string, string | null>;
+  onCategory: (key: string, id: string | null) => void;
   invoice: string;
   onInvoice: (value: string) => void;
 };

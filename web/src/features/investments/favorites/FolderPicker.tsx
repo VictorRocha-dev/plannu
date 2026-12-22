@@ -3,18 +3,18 @@ import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { CheckMark } from "@/components/ui/Marks";
 import { notify } from "@/components/ui/Toaster";
-import { setFavoriteFoldersAction } from "@/server/actions";
-import type { WatchFolder } from "@/server/watchlist";
+import { setFavoriteFoldersAction } from "@/server/api/watchlist-actions";
+import type { WatchFolder } from "@/server/api/watchlist";
 import { offline } from "../text";
 
-type Props = { favoriteId: number; name: string; folders: WatchFolder[]; selected: number[]; onClose: () => void };
+type Props = { favoriteId: string; name: string; folders: WatchFolder[]; selected: string[]; onClose: () => void };
 
 /** The folders a favorite is in: any number of them, or none ("Todos" always has it). */
 export function FolderPicker({ favoriteId, name, folders, selected, onClose }: Props) {
-  const [chosen, setChosen] = useState<number[]>(selected);
+  const [chosen, setChosen] = useState<string[]>(selected);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const toggle = (id: number) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
   const save = () =>
     start(async () => {
       const r = await setFavoriteFoldersAction(favoriteId, chosen).catch(offline);

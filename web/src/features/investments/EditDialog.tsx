@@ -4,8 +4,8 @@ import { Dialog } from "@/components/ui/Dialog";
 import { TextField } from "@/components/ui/Field";
 import { notify } from "@/components/ui/Toaster";
 import { addDays } from "@/domain/dates";
-import { updateInvestmentAction } from "@/server/actions";
-import type { Holding } from "@/server/investments";
+import { updateInvestmentAction } from "@/server/api/investments-actions";
+import type { Holding } from "@/server/api/investments";
 import { followTerms } from "./classes";
 import { FixedFields, type FixedValues } from "./FixedFields";
 

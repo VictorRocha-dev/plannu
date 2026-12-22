@@ -3,7 +3,7 @@ import { findInstitution } from "@/config/institutions";
 import type { IsoDate } from "@/domain/dates";
 import type { AssetClass } from "@/domain/investments";
 import type { Account } from "@/domain/types";
-import type { MoneySide, NewInvestmentAccount } from "@/server/investments";
+import type { MoneySide, NewInvestmentAccount } from "@/server/api/investments";
 import { CLASS_ORDER } from "../classes";
 import { entryReady, entryTotal, type Entry } from "../entry";
 
@@ -21,7 +21,7 @@ type AccountRef = Pick<Account, "id" | "name" | "institution" | "color" | "balan
 
 export type Draft = {
   place: Place;
-  existingId: number | null;
+  existingId: string | null;
   account: NewAccountDraft;
   /** Kinds picked, in the order of CLASS_ORDER. */
   classes: AssetClass[];
@@ -39,11 +39,11 @@ export type Setup = {
   /** Some accounts were left out of `others` because they hold the reserve. */
   reserveHidden: boolean;
   /** Accounts already holding investments, when the steps run again: the usual answer is one of them. */
-  investmentIds: number[];
+  investmentIds: string[];
 };
 
 /** The reserve's accounts are never offered: the same money would count twice. The investment accounts come first. */
-export function createSetup(accounts: Account[], reserveIds: number[], today: IsoDate, investmentIds: number[] = []): Setup {
+export function createSetup(accounts: Account[], reserveIds: string[], today: IsoDate, investmentIds: string[] = []): Setup {
   const others = accounts.filter((a) => !reserveIds.includes(a.id));
   const linked = investmentIds.filter((id) => others.some((a) => a.id === id));
   return {
@@ -68,7 +68,7 @@ export function createDraft(setup?: Pick<Setup, "investmentIds">): Draft {
 }
 
 /** The steps of this run, with one for each kind picked. An account opened in this run is not asked for again. */
-export function stepsOf(draft: Draft, created: number | null): OnboardingStep[] {
+export function stepsOf(draft: Draft, created: string | null): OnboardingStep[] {
   const kinds = draft.watchOnly ? [] : CLASS_ORDER.filter((c) => draft.classes.includes(c));
   return ["intro", ...(created === null ? (["place"] as const) : []), "classes", ...kinds, "review"];
 }
@@ -97,7 +97,7 @@ export function saveEntry(draft: Draft, entry: Entry): Draft {
 export const removeEntry = (draft: Draft, key: string): Draft => ({ ...draft, entries: draft.entries.filter((e) => e.key !== key) });
 
 /** The account the investments go to: the one this run opened, or the one picked. */
-export const targetOf = (draft: Draft, created: number | null) => created ?? (draft.place === "existing" ? draft.existingId : null);
+export const targetOf = (draft: Draft, created: string | null) => created ?? (draft.place === "existing" ? draft.existingId : null);
 
 export const targetName = (draft: Draft, setup: Setup) => (draft.place === "new" ? draft.account.name.trim() : (setup.others.find((a) => a.id === draft.existingId)?.name ?? ""));
 
@@ -118,7 +118,7 @@ export const totalOf = (entries: Entry[]) => entries.reduce((sum, e) => sum + en
 /** Steps after this one, the review included. */
 export const remainingAfter = (step: OnboardingStep, steps: OnboardingStep[]) => steps.length - 1 - steps.indexOf(step);
 
-export function isStepValid(step: OnboardingStep, draft: Draft, setup: Setup, created: number | null): boolean {
+export function isStepValid(step: OnboardingStep, draft: Draft, setup: Setup, created: string | null): boolean {
   switch (step) {
     case "intro":
       return true;
@@ -137,6 +137,6 @@ export function isStepValid(step: OnboardingStep, draft: Draft, setup: Setup, cr
 export const buildAccount = ({ account }: Draft): NewInvestmentAccount => ({ name: account.name.trim(), institution: account.institution, color: account.color });
 
 /** Accounts to keep linked to the investments once the chosen one is in; null when it already is (nothing to save). */
-export function linkedAfter(setup: Pick<Setup, "investmentIds">, id: number): number[] | null {
+export function linkedAfter(setup: Pick<Setup, "investmentIds">, id: string): string[] | null {
   return setup.investmentIds.includes(id) ? null : [...setup.investmentIds, id];
 }

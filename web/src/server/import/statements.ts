@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { addDays, todayIso, type IsoDate, type YearMonth } from "@/domain/dates";
 import { invoiceMonthFor } from "@/domain/invoice";
 import { isOfx, OfxError, parseOfx } from "@/domain/import/ofx";

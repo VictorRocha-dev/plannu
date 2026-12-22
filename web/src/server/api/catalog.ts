@@ -2,14 +2,14 @@ import "server-only";
 import type { Category, Tag } from "@/domain/types";
 import { apiFetch } from "../api-client";
 import { flag, query, segment } from "./http";
-import type { Schemas, WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Categories and tags from the Spring API, in the shape the screens already use.
 
 type CategoryPayload = Schemas["CategoryResponse"];
 type TagPayload = Schemas["TagResponse"];
 
-const toCategory = (c: CategoryPayload): WithApiIds<Category> => ({
+const toCategory = (c: CategoryPayload): Category => ({
   id: c.id,
   name: c.name,
   kind: c.kind.toLowerCase() as Category["kind"],
@@ -20,15 +20,15 @@ const toCategory = (c: CategoryPayload): WithApiIds<Category> => ({
   system_key: c.systemKey,
 });
 
-const toTag = (t: TagPayload): WithApiIds<Tag> => ({ id: t.id, name: t.name, usage: t.usage });
+const toTag = (t: TagPayload): Tag => ({ id: t.id, name: t.name, usage: t.usage });
 
 const categories = (includeArchived: boolean) => apiFetch<CategoryPayload[]>(`/categories${query({ includeArchived: includeArchived ? true : undefined })}`);
 
-export async function listCategories(options: { includeArchived?: boolean } = {}): Promise<WithApiIds<Category>[]> {
+export async function listCategories(options: { includeArchived?: boolean } = {}): Promise<Category[]> {
   return (await categories(options.includeArchived === true)).map(toCategory);
 }
 
-export async function listTags(): Promise<WithApiIds<Tag>[]> {
+export async function listTags(): Promise<Tag[]> {
   return (await apiFetch<TagPayload[]>("/tags")).map(toTag);
 }
 

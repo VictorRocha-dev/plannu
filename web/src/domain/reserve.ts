@@ -17,7 +17,7 @@ export type ReservePlan = {
   target_cents: number;
   /** Money kept outside the linked accounts. */
   extra_cents: number;
-  account_ids: number[];
+  account_ids: string[];
   yield_kind: YieldKind;
   /** Share of the CDI (1 = 100%), for `cdi`. */
   cdi_share: number;

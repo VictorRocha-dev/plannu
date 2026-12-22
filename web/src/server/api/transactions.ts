@@ -2,10 +2,11 @@ import "server-only";
 import type { IsoDate, YearMonth } from "@/domain/dates";
 import type { InstallmentValue } from "@/domain/installments";
 import type { Periodicity } from "@/domain/schedule";
+import type { BudgetPlace } from "@/domain/budget";
 import type { Transaction } from "@/domain/types";
 import { ApiError, apiFetch } from "../api-client";
 import { flag, query, segment } from "./http";
-import type { Schemas, WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Lançamentos from the Spring API, in the shape the screens already use (snake_case, lowercase enums, 0/1 flags, string ids).
 // Installment and recurring scopes, transfers and the budget place are the API's rules; this file only translates.
@@ -13,24 +14,8 @@ import type { Schemas, WithApiIds } from "./types";
 type TransactionPayload = Schemas["TransactionResponse"];
 type Repeat = Schemas["RepeatRequest"];
 
-/** A row of the overview reports (ReportRowResponse in reports/internal/dto): not in the generated contract yet. */
-type ReportRowPayload = {
-  id: string;
-  description: string;
-  reportDate: string;
-  date: string;
-  amountCents: number;
-  paid: boolean;
-  accountId: string | null;
-  cardId: string | null;
-  installmentNumber: number | null;
-  installmentTotal: number | null;
-};
-
 export type Origin = { type: "account"; id: string } | { type: "card"; id: string };
 export type Scope = "one" | "future" | "all";
-/** Where an expense counts in the budget: "free", the id of a budget part, or null for no part. */
-export type BudgetPlace = string | null;
 
 export type TransactionInput = {
   kind: "expense" | "income" | "transfer";
@@ -78,7 +63,7 @@ export type TransactionPatch = {
 export type BulkOp = "paid" | "unpaid" | "delete" | { category_id: string | null } | { budget: BudgetPlace };
 
 export type TransactionDetails = {
-  transaction: WithApiIds<Transaction>;
+  transaction: Transaction;
   /** How often the series repeats (null outside a series). */
   periodicity: Periodicity | null;
   previous_id: string | null;
@@ -100,7 +85,7 @@ const lower = <T extends string>(value: string) => value.toLowerCase() as T;
 const upper = (value: string) => value.toUpperCase();
 
 /** The API's TransactionResponse as the screens' Transaction. */
-export function toTransaction(t: TransactionPayload): WithApiIds<Transaction> {
+export function toTransaction(t: TransactionPayload): Transaction {
   return {
     id: t.id,
     type: lower(t.type),
@@ -124,6 +109,8 @@ export function toTransaction(t: TransactionPayload): WithApiIds<Transaction> {
     budget_rule: t.budget === null ? null : t.budget === "free" ? "free" : "part",
     budget_part_id: t.budget === null || t.budget === "free" ? null : t.budget,
     attachment_count: t.attachmentCount,
+    reserve_kind: t.reserveKind ? lower<NonNullable<Transaction["reserve_kind"]>>(t.reserveKind) : null,
+    investment_kind: t.investmentKind ? lower<NonNullable<Transaction["investment_kind"]>>(t.investmentKind) : null,
   };
 }
 
@@ -133,7 +120,7 @@ const notFound = (error: unknown) => {
 };
 
 /** Lançamentos of a period (by the date of each occurrence), newest first. */
-export async function listTransactions(f: TxFilters): Promise<WithApiIds<Transaction>[]> {
+export async function listTransactions(f: TxFilters): Promise<Transaction[]> {
   const search = f.search?.trim();
   const { items } = await apiFetch<{ items: TransactionPayload[] }>(
     `/transactions${query({
@@ -150,7 +137,7 @@ export async function listTransactions(f: TxFilters): Promise<WithApiIds<Transac
   return items.map(toTransaction);
 }
 
-export async function getTransaction(id: string): Promise<WithApiIds<Transaction> | undefined> {
+export async function getTransaction(id: string): Promise<Transaction | undefined> {
   const row = await apiFetch<{ transaction: TransactionPayload }>(`/transactions/${segment(id)}`).catch(notFound);
   return row && toTransaction(row.transaction);
 }
@@ -162,55 +149,22 @@ export async function transactionDetails(id: string): Promise<TransactionDetails
   return { transaction: toTransaction(row.transaction), periodicity: row.transaction.periodicity ? lower<Periodicity>(row.transaction.periodicity) : null, previous_id: row.previousId, next_id: row.nextId };
 }
 
-/**
- * The full rows behind some ids the API only listed (a report row, a pending bill), found in one read of their period.
- * Rows it does not find are left out.
- */
-export async function transactionsById(ids: string[], range: { start: IsoDate; end: IsoDate }, filters: Omit<TxFilters, "start" | "end"> = {}): Promise<Map<string, WithApiIds<Transaction>>> {
-  if (!ids.length) return new Map();
-  const wanted = new Set(ids);
-  const rows = await listTransactions({ ...filters, ...range });
-  return new Map(rows.filter((t) => wanted.has(t.id)).map((t) => [t.id, t]));
+/** The most ids the API reads in one call. */
+const IDS_PER_CALL = 200;
+
+/** The full rows behind some ids the API only listed (a report row, a pending bill): one call per 200 ids, in parallel. Ids it does not find are left out. */
+export async function transactionsByIds(ids: string[]): Promise<Map<string, Transaction>> {
+  const unique = [...new Set(ids)];
+  const calls: string[][] = [];
+  for (let i = 0; i < unique.length; i += IDS_PER_CALL) calls.push(unique.slice(i, i + IDS_PER_CALL));
+  const pages = await Promise.all(calls.map((chunk) => apiFetch<{ items: TransactionPayload[] }>(`/transactions${query({ ids: chunk })}`)));
+  return new Map(pages.flatMap((page) => page.items.map(toTransaction)).map((t) => [t.id, t]));
 }
 
-/**
- * The month's expenses in some categories (`null` stands for "Sem categoria"), card purchases by purchase date: the sheet
- * behind a slice of "Maiores gastos". The report answers slim rows; the full lançamentos come from one read of their period.
- */
-export async function categoryExpenses(month: YearMonth, ids: (string | null)[]): Promise<WithApiIds<Transaction>[]> {
-  const categories = ids.filter((id): id is string => id !== null);
-  const rows = await apiFetch<ReportRowPayload[]>(`/reports/overview/category-expenses${query({ month, categoryIds: categories.length ? categories : undefined, uncategorized: ids.includes(null) ? true : undefined })}`);
-  if (!rows.length) return [];
-  const dates = rows.map((r) => r.date).sort();
-  // With "Sem categoria" in the family the period is read whole: the list cannot filter by "no category".
-  const full = await transactionsById(
-    rows.map((r) => r.id),
-    { start: dates[0], end: dates[dates.length - 1] },
-    { types: ["expense"], categories: ids.includes(null) ? undefined : categories },
-  );
-  return rows.map(
-    (r) =>
-      full.get(r.id) ?? {
-        id: r.id,
-        type: "expense",
-        description: r.description,
-        amount_cents: r.amountCents,
-        date: r.date,
-        purchase_date: r.reportDate,
-        paid: flag(r.paid),
-        account_id: r.accountId,
-        to_account_id: null,
-        card_id: r.cardId,
-        invoice_month: null,
-        category_id: null,
-        notes: null,
-        series_id: null,
-        series_kind: null,
-        installment_number: r.installmentNumber,
-        installment_total: r.installmentTotal,
-        tag_ids: null,
-      },
-  );
+/** Balance at the end of each day of a period: the overview's "Saldo geral" as the list's "Saldo do dia" shows it. */
+export async function dailyBalances(start: IsoDate, end: IsoDate): Promise<Record<IsoDate, number>> {
+  const rows = await apiFetch<Schemas["DailyBalanceResponse"][]>(`/transactions/daily-balances${query({ start, end })}`);
+  return Object.fromEntries(rows.map((r) => [r.date, r.balanceCents]));
 }
 
 /** Copies one lançamento (same date, value, bill and tags) outside any series. Returns the new id. */

@@ -82,8 +82,8 @@ describe("editing a budget", () => {
   const plan: BudgetPlan = {
     total_cents: 400000,
     parts: [
-      { id: 10, name: "Contas", icon: "home", color: PART_COLORS[0], kind: "spending", amount_cents: 200000 },
-      { id: 11, name: "Comida", icon: "cart", color: PART_COLORS[4], kind: "spending", amount_cents: 90000 },
+      { id: "10", name: "Contas", icon: "home", color: PART_COLORS[0], kind: "spending", amount_cents: 200000 },
+      { id: "11", name: "Comida", icon: "cart", color: PART_COLORS[4], kind: "spending", amount_cents: 90000 },
     ],
   };
 
@@ -97,18 +97,18 @@ describe("editing a budget", () => {
   });
 
   it("turns off a removed part, so it can come back", () => {
-    const draft = removePart(createDraft(plan), 11);
-    expect(buildInput(draft).parts.map((p) => p.id)).toEqual([10]);
-    expect(buildInput(togglePart(draft, 11))).toEqual(plan);
-    expect(amounts(togglePart(setAmount(draft, 10, 350000), 11)).Comida).toBe(50000);
+    const draft = removePart(createDraft(plan), "11");
+    expect(buildInput(draft).parts.map((p) => p.id)).toEqual(["10"]);
+    expect(buildInput(togglePart(draft, "11"))).toEqual(plan);
+    expect(amounts(togglePart(setAmount(draft, "10", 350000), "11")).Comida).toBe(50000);
   });
 
   it("blocks when the total gets lower than the parts, which can then only go down", () => {
     let draft = setTotal(createDraft(plan), 150000);
     expect(followUp("total", draft)).toBe("amounts");
     expect(isStepValid("review", draft)).toBe(false);
-    expect(amounts(setAmount(draft, 11, 95000)).Comida).toBe(90000);
-    draft = setAmount(setAmount(draft, 11, 50000), 10, 100000);
+    expect(amounts(setAmount(draft, "11", 95000)).Comida).toBe(90000);
+    draft = setAmount(setAmount(draft, "11", 50000), "10", 100000);
     expect(amounts(draft)).toEqual({ Contas: 100000, Comida: 50000 });
     expect(followUp("total", draft)).toBeNull();
   });

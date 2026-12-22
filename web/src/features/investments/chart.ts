@@ -1,6 +1,6 @@
 import { brDate } from "@/domain/dates";
 import { axisMoney } from "@/features/reports/chartMath";
-import type { HistoryRange } from "@/server/market/types";
+import type { HistoryRange } from "@/server/api/market-types";
 import { formatPrice, momentDay, momentTime } from "./text";
 
 // Scale and words of the price and portfolio charts. Pure functions.

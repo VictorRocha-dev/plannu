@@ -3,9 +3,9 @@ import { budgetMonth, nextColor, PART_COLORS, PART_PRESETS, placeOfRow, suggestA
 
 const reais = (value: number) => value * 100;
 
-const FIXED = 1;
-const DAILY = 2;
-const SAVING = 3;
+const FIXED = "1";
+const DAILY = "2";
+const SAVING = "3";
 
 /** R$ 8.800 in three parts, which leaves R$ 2.000 in "Livre". */
 const plan: BudgetPlan = {
@@ -18,8 +18,8 @@ const plan: BudgetPlan = {
 };
 
 const spent = (place: BudgetPlace, value: number, pending = 0): BudgetEntry => ({
-  budget_rule: typeof place === "number" ? "part" : place,
-  budget_part_id: typeof place === "number" ? place : null,
+  budget_rule: place === null || place === "free" ? place : "part",
+  budget_part_id: place === null || place === "free" ? null : place,
   cents: reais(value),
   pending_cents: reais(pending),
 });

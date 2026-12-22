@@ -3,21 +3,21 @@ import type { Attachment, Transaction } from "@/domain/types";
 import { ApiError, apiFetch } from "../api-client";
 import { query, segment } from "./http";
 import { apiRawFetch } from "../api-client";
-import type { Schemas, WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Attachments of a lançamento on the Spring API. The type of a file comes from its content, and the size and count limits are
 // checked there; the files travel as raw bodies (no multipart), with the user's token.
 
 type AttachmentPayload = Schemas["AttachmentResponse"];
 
-const toAttachment = (a: AttachmentPayload): WithApiIds<Attachment> => ({ id: a.id, transaction_id: a.transactionId, name: a.name, mime: a.mime, size: a.size, created_at: a.createdAt });
+const toAttachment = (a: AttachmentPayload): Attachment => ({ id: a.id, transaction_id: a.transactionId, name: a.name, mime: a.mime, size: a.size, created_at: a.createdAt });
 
-export async function listAttachments(transactionId: string): Promise<WithApiIds<Attachment>[]> {
+export async function listAttachments(transactionId: string): Promise<Attachment[]> {
   return (await apiFetch<AttachmentPayload[]>(`/transactions/${segment(transactionId)}/attachments`)).map(toAttachment);
 }
 
 /** Listed rows already carry `attachment_count` (the API fills it), so there is nothing to add. */
-export async function withAttachmentCounts<T extends WithApiIds<Transaction>>(rows: T[]): Promise<T[]> {
+export async function withAttachmentCounts<T extends Transaction>(rows: T[]): Promise<T[]> {
   return rows;
 }
 
@@ -31,7 +31,7 @@ export type NewAttachment = {
 };
 
 /** Saves one file on a lançamento. The API recognizes the type, checks the limits and keeps the name as a label. */
-export async function addAttachment(input: NewAttachment): Promise<WithApiIds<Attachment>> {
+export async function addAttachment(input: NewAttachment): Promise<Attachment> {
   const response = await apiRawFetch(`/transactions/${segment(input.transaction_id)}/attachments`, {
     method: "POST",
     body: input.content,

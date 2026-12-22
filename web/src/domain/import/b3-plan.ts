@@ -39,7 +39,7 @@ export type PlannedMove = {
 export type PlannedNote = { file: number; line: number; date: IsoDate; label: string; text: string; /** Worth a warning. */ warn: boolean };
 
 export type ExistingMove = { kind: MoveKind; date: IsoDate; quantity: number | null; amount_cents: number; import_key: string | null };
-export type ExistingInvestment = { id: number; class: AssetClass; symbol: string | null; name: string; moves: ExistingMove[] };
+export type ExistingInvestment = { id: string; class: AssetClass; symbol: string | null; name: string; moves: ExistingMove[] };
 
 export type PlannedAsset = {
   key: string;
@@ -51,7 +51,7 @@ export type PlannedAsset = {
   /** Something to check after the import (a kind guessed by the code, a rate to inform). */
   note: string | null;
   /** Already in the chosen account. */
-  investment_id: number | null;
+  investment_id: string | null;
   /** Oldest first. */
   existing: ExistingMove[];
   /** Oldest first. */

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { defaultMilestones } from "@/domain/reserve";
 import { applyPatch, buildInput, createDraft, createSetup, draftMilestones, hasLateMilestone, targetOf, type Draft } from "@/features/reserve/wizard/draft";
 import { rowCents, suggestedRows } from "@/features/reserve/wizard/milestones";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 
 const TODAY = "2026-12-14";
 const setup = createSetup(null, []);
@@ -33,8 +33,8 @@ describe("milestones of the reserve wizard", () => {
   });
 
   it("starts on the cost of a month and on a new account, even when there is one named after the reserve", () => {
-    const savings = { id: 3, name: "Itaú - Reserva" } as Parameters<typeof createDraft>[1][number];
-    expect(createDraft(null, [savings], TODAY)).toMatchObject({ targetMode: "expenses", place: "new", accountIds: [3] });
+    const savings = { id: "3", name: "Itaú - Reserva" } as Parameters<typeof createDraft>[1][number];
+    expect(createDraft(null, [savings], TODAY)).toMatchObject({ targetMode: "expenses", place: "new", accountIds: ["3"] });
   });
 
   it("makes untouched rows again for every target", () => {

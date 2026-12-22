@@ -4,7 +4,7 @@ import { brDate, type IsoDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 import { PostYieldDialog } from "./PostYieldDialog";
 
 /** What the reserve earned since the last posting, with the way to post it. Nothing while there is no yield. */

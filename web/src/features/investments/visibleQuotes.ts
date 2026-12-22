@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import type { QuotedClass } from "@/server/market/types";
+import type { QuotedClass } from "@/server/api/market-types";
 
 // Market data asked for many small things on screen at once (prices of the coins in a list, the lines of the highlights).
 // Asked a few at a time, once per page visit, so a page full of rows does not flood the server.

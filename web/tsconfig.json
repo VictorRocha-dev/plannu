@@ -37,7 +37,9 @@
     ".next-demo/types/**/*.ts",
     ".next-demo/dev/types/**/*.ts",
     ".e2e/next/types/**/*.ts",
-    ".e2e/next/dev/types/**/*.ts"
+    ".e2e/next/dev/types/**/*.ts",
+    ".e2e/next-api/types/**/*.ts",
+    ".e2e/next-api/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

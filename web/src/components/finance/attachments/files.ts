@@ -20,7 +20,7 @@ export async function readFiles(files: File[], room: number): Promise<{ items: A
 }
 
 /** Sends the files one by one. Answers the keys that were saved and what went wrong with the others. */
-export async function uploadFiles(transactionId: number, items: AttachmentItem[]): Promise<{ saved: string[]; errors: string[] }> {
+export async function uploadFiles(transactionId: string, items: AttachmentItem[]): Promise<{ saved: string[]; errors: string[] }> {
   const saved: string[] = [];
   const errors: string[] = [];
   for (const item of items) {

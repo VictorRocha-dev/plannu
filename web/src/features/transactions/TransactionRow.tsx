@@ -9,7 +9,7 @@ import { notify } from "@/components/ui/Toaster";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { setPaidAction } from "@/server/actions";
+import { setPaidAction } from "@/server/api/transactions-actions";
 import { shownCents } from "./totals";
 import { TransactionBadges, TransactionMark } from "./TransactionBadges";
 
@@ -23,7 +23,7 @@ type Props = {
   /** Opens the drawer, or toggles the row while selecting. */
   onPress: () => void;
   /** Account whose statement is being read: gives transfers a sign. */
-  account?: number;
+  account?: string;
 };
 
 /** One line of Lançamentos: bubble, description, status icons, origin at a fixed middle column, value and the paid thumb. */

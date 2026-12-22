@@ -1,9 +1,9 @@
 "use server";
 
 import type { YearMonth } from "@/domain/dates";
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
-import { deleteBudget, saveBudget, saveBudgetMonth, type BudgetInput, type MonthValues } from "./budget";
+import { apiWrite, type ActionResult } from "./action";
+import type { MonthValues } from "@/domain/budget";
+import { deleteBudget, saveBudget, saveBudgetMonth, type BudgetInput } from "./budget";
 
 // Server actions of the budget over the Spring API. Same names and answers as in actions.ts, with string ids.
 

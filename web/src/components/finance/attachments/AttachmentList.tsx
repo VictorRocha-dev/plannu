@@ -6,7 +6,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { formatFileSize, hasPreview } from "@/domain/attachments";
 import { cx } from "@/lib/cx";
 
-export type AttachmentItem = { key: string; name: string; mime: string; size: number } & ({ id: number } | { file: File });
+export type AttachmentItem = { key: string; name: string; mime: string; size: number } & ({ id: string } | { file: File });
 
 const action = "grid size-8 shrink-0 place-items-center rounded-lg text-ink-muted transition-colors hover:bg-surface-muted hover:text-ink max-sm:size-10";
 

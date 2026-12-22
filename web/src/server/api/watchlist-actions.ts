@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { addFavorite, deleteFolder, removeFavorite, saveFolder, setFolders, type FavoriteInput } from "./watchlist";
 
 // Server actions of Favoritos over the Spring API. Same names and answers as the ones in actions.ts, with string ids.

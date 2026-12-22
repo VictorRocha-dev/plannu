@@ -2,7 +2,7 @@ import type { NewAccountDraft } from "@/components/finance/NewAccountFields";
 import { monthOf, type IsoDate, type YearMonth } from "@/domain/dates";
 import { annualYield, DEFAULT_CDI_RATE, forecastReserve, milestonesOf, projectReserve, type YieldKind } from "@/domain/reserve";
 import type { Account } from "@/domain/types";
-import type { NewReserveAccount, Reserve, ReserveInput } from "@/server/reserve";
+import type { NewReserveAccount, Reserve, ReserveInput } from "@/server/api/reserve";
 import type { AccountChoice } from "../AccountChecklist";
 import { toInput } from "../status";
 import { followTarget, isPastTarget, isSuggestion, rowCents, toRows, type StepRow } from "./milestones";
@@ -26,7 +26,7 @@ export type Draft = {
   /** The user changed the rows, so they no longer follow the target. Set by `applyPatch`. */
   ownMilestones: boolean;
   place: Place;
-  accountIds: number[];
+  accountIds: string[];
   extra: number | null;
   account: AccountDraft;
   yieldKind: YieldKind;
@@ -43,7 +43,7 @@ export type Setup = {
   /** Accounts to choose from, including linked ones that were archived. */
   choices: AccountChoice[];
   /** Accounts already linked when the wizard opened. */
-  linkedIds: number[];
+  linkedIds: string[];
   /** There was money outside the app before, so it goes on being counted next to the accounts. */
   keepsExtra: boolean;
 };
@@ -122,7 +122,7 @@ export function applyPatch(draft: Draft, patch: Partial<Draft>): Draft {
 }
 
 /** Existing accounts that hold the reserve. A new account joins the ones that were already linked. */
-export function accountIdsOf(draft: Draft, setup: Setup): number[] {
+export function accountIdsOf(draft: Draft, setup: Setup): string[] {
   if (draft.place === "existing") return draft.accountIds;
   return draft.place === "new" ? draft.accountIds.filter((id) => setup.linkedIds.includes(id)) : [];
 }

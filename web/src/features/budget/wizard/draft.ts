@@ -1,5 +1,5 @@
 import { nextColor, PART_PRESETS, suggestAmounts, type BudgetPart, type BudgetPlan, type PartPreset } from "@/domain/budget";
-import type { BudgetInput } from "@/server/budget";
+import type { BudgetInput } from "@/server/api/budget";
 
 // What the user has answered so far, and everything the steps read from it. Pure functions.
 
@@ -10,9 +10,9 @@ export const CREATE_STEPS: BudgetStep[] = ["intro", "total", "parts", "amounts"]
 export const MAX_NAME = 30;
 
 export type PartDraft = Pick<BudgetPart, "name" | "icon" | "color" | "kind"> & {
-  /** The saved id, or a negative number until it is saved. */
-  key: number;
-  id: number | null;
+  /** The saved id, or "new-N" until it is saved. */
+  key: string;
+  id: string | null;
   /** Key of the ready-made part it started from. A saved part has none. */
   preset: string | null;
   /** A part that is off keeps its answers, in case it comes back. */
@@ -26,13 +26,13 @@ export type StepProps = { draft: Draft; onChange: (draft: Draft) => void };
 
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 
-const fromPreset = ({ key: preset, name, icon, color, kind }: PartPreset, key: number, on: boolean): PartDraft => ({ key, id: null, preset, name, icon, color, kind, on, amount: null });
+const fromPreset = ({ key: preset, name, icon, color, kind }: PartPreset, key: string, on: boolean): PartDraft => ({ key, id: null, preset, name, icon, color, kind, on, amount: null });
 
 export function createDraft(plan: BudgetPlan | null): Draft {
-  if (!plan) return { total: null, parts: PART_PRESETS.map((preset, i) => fromPreset(preset, -1 - i, true)) };
+  if (!plan) return { total: null, parts: PART_PRESETS.map((preset, i) => fromPreset(preset, `new-${i + 1}`, true)) };
   const saved = plan.parts.map(({ id, name, icon, color, kind, amount_cents }): PartDraft => ({ key: id, id, preset: null, name, icon, color, kind, on: true, amount: amount_cents }));
   const saving = PART_PRESETS.find((p) => p.kind === "saving");
-  if (saving && !saved.some((p) => p.kind === "saving")) saved.push({ ...fromPreset(saving, -1, false), color: nextColor(saved.map((p) => p.color)) });
+  if (saving && !saved.some((p) => p.kind === "saving")) saved.push({ ...fromPreset(saving, "new-0", false), color: nextColor(saved.map((p) => p.color)) });
   return { total: plan.total_cents, parts: saved };
 }
 
@@ -45,14 +45,14 @@ export const presetOf = (part: PartDraft) => PART_PRESETS.find((p) => p.key === 
 export const setTotal = (draft: Draft, total: number | null): Draft => ({ ...draft, total });
 
 /** A part that comes back keeps only what still fits. */
-export const togglePart = (draft: Draft, key: number): Draft => ({
+export const togglePart = (draft: Draft, key: string): Draft => ({
   ...draft,
   parts: draft.parts.map((p) => (p.key === key ? { ...p, on: !p.on, amount: p.on ? p.amount : Math.min(p.amount ?? 0, roomFor(draft, key)) || null } : p)),
 });
 
 /** A blank part, which is in the draft only after `putPart`. */
 export const newPart = (draft: Draft): PartDraft => ({
-  key: Math.min(0, ...draft.parts.map((p) => p.key)) - 1,
+  key: `new-${1 + Math.max(0, ...draft.parts.map((p) => Number(/^new-(\d+)$/.exec(p.key)?.[1] ?? 0)))}`,
   id: null,
   preset: null,
   name: "",
@@ -70,16 +70,16 @@ export const putPart = (draft: Draft, part: PartDraft): Draft => ({
 });
 
 /** Only a part made by the user and not saved yet leaves the list; the others are turned off. */
-export const removePart = (draft: Draft, key: number): Draft => ({
+export const removePart = (draft: Draft, key: string): Draft => ({
   ...draft,
   parts: draft.parts.filter((p) => p.key !== key || p.id !== null || p.preset !== null).map((p) => (p.key === key ? { ...p, on: false } : p)),
 });
 
 /** What a part can take: the total minus the other parts. */
-export const roomFor = (draft: Draft, key: number) => Math.max(0, (draft.total ?? 0) - sum(activeParts(draft).map((p) => (p.key === key ? 0 : (p.amount ?? 0)))));
+export const roomFor = (draft: Draft, key: string) => Math.max(0, (draft.total ?? 0) - sum(activeParts(draft).map((p) => (p.key === key ? 0 : (p.amount ?? 0)))));
 
 /** A part never takes more than its room. If a lower total already left it past that, it can only go down. */
-export function setAmount(draft: Draft, key: number, typed: number | null): Draft {
+export function setAmount(draft: Draft, key: string, typed: number | null): Draft {
   const limit = Math.max(roomFor(draft, key), draft.parts.find((p) => p.key === key)?.amount ?? 0);
   const amount = typed === null || limit === 0 ? null : Math.min(typed, limit);
   return { ...draft, parts: draft.parts.map((p) => (p.key === key ? { ...p, amount } : p)) };

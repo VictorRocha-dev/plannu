@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("../src/server/api-client", () => ({ apiFetch: mocks.apiFetch, ApiError: mocks.ApiError }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-forwarded-for": "203.0.113.9" }) }));
+vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, UnauthorizedError: class UnauthorizedError extends Error {} }));
 vi.mock("../src/server/rate-limit", () => ({
   allow: mocks.allow,

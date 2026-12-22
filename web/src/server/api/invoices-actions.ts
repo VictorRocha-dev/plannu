@@ -1,8 +1,7 @@
 "use server";
 
 import type { IsoDate, YearMonth } from "@/domain/dates";
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { payInvoice } from "./invoices";
 
 // Server action of the card bills over the Spring API. Same name and answer as the one in actions.ts, with string ids.

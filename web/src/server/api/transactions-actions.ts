@@ -1,11 +1,8 @@
 "use server";
 
-import type { IsoDate, YearMonth } from "@/domain/dates";
-import type { Transaction } from "@/domain/types";
-import type { ActionResult } from "../actions";
-import { apiRead, apiWrite } from "./action";
+import type { IsoDate } from "@/domain/dates";
+import { apiRead, apiWrite, type ActionResult } from "./action";
 import * as t from "./transactions";
-import type { WithApiIds } from "./types";
 
 // Server actions of the lançamentos over the Spring API. Same names and answers as the ones in actions.ts and
 // transactions-actions.ts, with string ids. The rules (scopes, transfers, budget place, limits) are the API's.
@@ -13,14 +10,6 @@ import type { WithApiIds } from "./types";
 /** Read for the drawer (no revalidation): null when the lançamento no longer exists. */
 export async function transactionDetailsAction(id: string): Promise<ActionResult<t.TransactionDetails | null>> {
   return apiRead(() => t.transactionDetails(id), "Não foi possível carregar o lançamento.");
-}
-
-/**
- * Read for the home's "Maiores gastos" sheet (no revalidation): the month's expenses in these categories, card purchases
- * by purchase date. `null` stands for "Sem categoria".
- */
-export async function categoryExpensesAction(month: YearMonth, ids: (string | null)[]): Promise<ActionResult<WithApiIds<Transaction>[]>> {
-  return apiRead(() => t.categoryExpenses(month, ids), "Não foi possível carregar os lançamentos.");
 }
 
 export async function createTransactionAction(input: t.TransactionInput): Promise<ActionResult<string[]>> {

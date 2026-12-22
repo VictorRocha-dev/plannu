@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PART_COLORS, type BudgetPlace } from "@/domain/budget";
 import { budgetTransactions, deleteBudget, lastPlaces, readBudget, readBudgetMonth, saveBudget, saveBudgetMonth, usualIncome, type BudgetInput } from "@/server/budget";

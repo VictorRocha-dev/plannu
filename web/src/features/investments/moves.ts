@@ -1,13 +1,13 @@
 import { isQuoted } from "@/domain/investments";
 import type { Account } from "@/domain/types";
-import type { Holding, MoneySide, Portfolio } from "@/server/investments";
+import type { Holding, MoneySide, Portfolio } from "@/server/api/investments";
 
 // Choices of the dialogs that add a move to an investment. Pure functions.
 
 export type DialogKind = "buy" | "sell" | "dividend" | "value";
 
 /** Money of an investment account that is not in any open investment. */
-export function spareOf(portfolio: Pick<Portfolio, "accounts" | "holdings">, accountId: number): number {
+export function spareOf(portfolio: Pick<Portfolio, "accounts" | "holdings">, accountId: string): number {
   const balance = portfolio.accounts.find((a) => a.id === accountId)?.balance_cents ?? 0;
   return balance - portfolio.holdings.reduce((sum, h) => (h.account_id === accountId && !h.closed ? sum + h.cost_cents : sum), 0);
 }
@@ -19,7 +19,7 @@ export const everydayAccount = (accounts: Account[]) => accounts.find((a) => a.k
 export type SideValue = string;
 
 export const sideValue = (side: MoneySide): SideValue => (side.type === "account" ? `a${side.id}` : side.type);
-export const sideFrom = (value: SideValue): MoneySide => (value === "here" || value === "before" ? { type: value } : { type: "account", id: Number(value.slice(1)) });
+export const sideFrom = (value: SideValue): MoneySide => (value === "here" || value === "before" ? { type: value } : { type: "account", id: value.slice(1) });
 
 /** Accounts on the other side, without the investment's own one (that one is "here"). */
 export const otherAccounts = (holding: Holding, accounts: Account[]) => accounts.filter((a) => a.id !== holding.account_id);

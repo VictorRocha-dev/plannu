@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Block } from "@/components/common/Card";
 import { StarIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 import { assetPath, CLASS_INFO, CLASS_SLUGS, QUOTED_CLASSES } from "../classes";
 import { useInvestmentsArea } from "../InvestmentsShell";
 import { MarketList } from "../MarketList";

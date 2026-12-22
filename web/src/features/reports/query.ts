@@ -1,3 +1,4 @@
+import { idList, isId } from "@/domain/ids";
 import { monthOf, todayIso, type YearMonth } from "@/domain/dates";
 import type { Granularity, ReportBasis } from "@/domain/reports";
 
@@ -16,12 +17,12 @@ export type ReportQuery = {
   view: ViewKey;
   period: PeriodKey;
   /** Exact category ids; empty = all. */
-  categories: number[];
+  categories: string[];
   /** "a{id}" for accounts, "c{id}" for cards (as in Lançamentos); empty = all. */
   origins: string[];
   status: StatusKey | null;
   includeUnpaid: boolean;
-  account: number | null;
+  account: string | null;
   /** Comparar meses: the chosen months, or the average of the ones before `second`; null until chosen. */
   first: YearMonth | "media" | null;
   second: YearMonth | null;
@@ -45,7 +46,6 @@ export const TAB_PERIODS: Record<TabKey, PeriodKey[]> = {
 const defaultPeriod = (tab: TabKey): PeriodKey => (tab === "fluxo" ? "semanal" : "diario");
 
 const pick = <T extends string>(value: string | undefined, allowed: readonly T[], fallback: T): T => allowed.find((a) => a === value) ?? fallback;
-const idList = (value: string | undefined) => (value ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0);
 const monthParam = (value: string | undefined): YearMonth | null => (value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null);
 const thisMonth = () => monthOf(todayIso());
 
@@ -64,7 +64,7 @@ export function parseReportQuery(params: SearchParams, currentMonth = thisMonth(
     view: pick<ViewKey>(get("visao"), ["rosca", "linhas"], "rosca"),
     period: pick(get("periodo"), TAB_PERIODS[tab], defaultPeriod(tab)),
     categories: idList(get("cat")),
-    origins: (get("origem") ?? "").split(",").filter((o) => /^[ac]\d+$/.test(o)),
+    origins: (get("origem") ?? "").split(",").filter((o) => /^[ac]/.test(o) && isId(o.slice(1))),
     status: get("status") === "pago" ? "pago" : get("status") === "pendente" ? "pendente" : null,
     includeUnpaid: get("naopagas") === "1",
     account: tab === "contas" ? (idList(get("conta"))[0] ?? null) : null,

@@ -7,7 +7,7 @@ import { TextField } from "@/components/ui/Field";
 import { MoneyField } from "@/components/ui/MoneyField";
 import { isQuoted } from "@/domain/investments";
 import type { IsoDate } from "@/domain/dates";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 import { AssetMark } from "./AssetMark";
 import { assetPath, CLASS_INFO } from "./classes";
 import { dateProblem, type Entry } from "./entry";

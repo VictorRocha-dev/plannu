@@ -5,7 +5,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { brDate, type IsoDate } from "@/domain/dates";
 import { isQuoted, type AssetClass, type FixedProduct } from "@/domain/investments";
 import { formatBRL } from "@/domain/money";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 import { AssetMark } from "../AssetMark";
 import { CLASS_INFO, PRODUCT_NAMES, PRODUCT_ORDER } from "../classes";
 import { entryTitle, entryTotal, newEntry, type Entry } from "../entry";

@@ -3,7 +3,7 @@ import type { IsoDate } from "@/domain/dates";
 import type { Account, Card } from "@/domain/types";
 import { apiFetch, ApiError } from "../api-client";
 import { flag, query, segment } from "./http";
-import type { Schemas, WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Accounts and cards from the Spring API, in the shape the screens already use (snake_case, lowercase enums, 0/1 flags).
 
@@ -26,7 +26,7 @@ export type AccountPayload = {
 
 type CardPayload = Schemas["CardResponse"];
 
-export function toAccount(a: AccountPayload): WithApiIds<Account> {
+export function toAccount(a: AccountPayload): Account {
   return {
     id: a.id,
     name: a.name,
@@ -43,7 +43,7 @@ export function toAccount(a: AccountPayload): WithApiIds<Account> {
   };
 }
 
-export function toCard(c: CardPayload): WithApiIds<Card> {
+export function toCard(c: CardPayload): Card {
   return {
     id: c.id,
     name: c.name,
@@ -63,23 +63,23 @@ const notFoundAsUndefined = (error: unknown) => {
   throw error;
 };
 
-export async function listAccounts(options: { includeArchived?: boolean; until?: IsoDate } = {}): Promise<WithApiIds<Account>[]> {
+export async function listAccounts(options: { includeArchived?: boolean; until?: IsoDate } = {}): Promise<Account[]> {
   const rows = await apiFetch<AccountPayload[]>(`/accounts${query({ includeArchived: options.includeArchived ? true : undefined, until: options.until })}`);
   return rows.map(toAccount);
 }
 
 /** One account with its balance, archived or not. */
-export async function getAccount(id: string): Promise<WithApiIds<Account> | undefined> {
+export async function getAccount(id: string): Promise<Account | undefined> {
   const row = await apiFetch<AccountPayload>(`/accounts/${segment(id)}`).catch(notFoundAsUndefined);
   return row && toAccount(row);
 }
 
-export async function listCards(options: { includeArchived?: boolean } = {}): Promise<WithApiIds<Card>[]> {
+export async function listCards(options: { includeArchived?: boolean } = {}): Promise<Card[]> {
   const rows = await apiFetch<CardPayload[]>(`/cards${query({ includeArchived: options.includeArchived ? true : undefined })}`);
   return rows.map(toCard);
 }
 
-export async function getCard(id: string): Promise<WithApiIds<Card> | undefined> {
+export async function getCard(id: string): Promise<Card | undefined> {
   const row = await apiFetch<CardPayload>(`/cards/${segment(id)}`).catch(notFoundAsUndefined);
   return row && toCard(row);
 }

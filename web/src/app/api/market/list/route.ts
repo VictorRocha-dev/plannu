@@ -1,9 +1,8 @@
 import type { NextRequest } from "next/server";
 import { ASSET_CLASSES, isQuoted, type AssetClass } from "@/domain/investments";
-import { getQ } from "@/server/db";
-import { provider } from "@/server/market/provider";
-import { browseAssets } from "@/server/market/store";
-import type { QuotedClass } from "@/server/market/types";
+import { browseAssets } from "@/server/api/market";
+import type { QuotedClass } from "@/server/api/market-types";
+import { apiFailure } from "@/server/api/route";
 import { authorize } from "@/server/route-guard";
 
 const MAX_LIMIT = 100;
@@ -19,7 +18,11 @@ export async function GET(request: NextRequest) {
   if (!ASSET_CLASSES.includes(assetClass) || !isQuoted(assetClass) || !Number.isInteger(offset) || offset < 0 || !Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
     return Response.json({ error: "Pedido inválido." }, { status: 400 });
   }
-  const page = await browseAssets(await getQ(), provider, assetClass as QuotedClass, params.get("q") ?? "", offset, limit);
-  if (!page) return Response.json({ error: "A lista está fora do ar agora. Tente de novo em instantes." }, { status: 503 });
-  return Response.json(page);
+  try {
+    const page = await browseAssets(assetClass as QuotedClass, params.get("q") ?? "", offset, limit);
+    if (!page) return Response.json({ error: "A lista está fora do ar agora. Tente de novo em instantes." }, { status: 503 });
+    return Response.json(page);
+  } catch (err) {
+    return apiFailure(err, { failed: { status: 503, error: "A lista está fora do ar agora. Tente de novo em instantes." } });
+  }
 }

@@ -13,9 +13,9 @@ import { formatBRL } from "@/domain/money";
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
 import { playFeedback, primeFeedback } from "@/lib/feedback";
-import { createInvestmentAction } from "@/server/actions";
-import type { Portfolio } from "@/server/investments";
-import type { MarketAsset } from "@/server/market/types";
+import { createInvestmentAction } from "@/server/api/investments-actions";
+import type { Portfolio } from "@/server/api/investments";
+import type { MarketAsset } from "@/server/api/market-types";
 import { CLASS_INFO, CLASS_ORDER } from "./classes";
 import { entryInput, entryMove, entryReady, entryTitle, entryTotal, newEntry, patchEntry, suggestedSide, type Entry } from "./entry";
 import { EntryFields } from "./EntryFields";
@@ -44,7 +44,7 @@ const plain = (label: string, Icon: typeof WalletIcon): Omit<SelectOption, "valu
 /** "Novo investimento": the kind, the asset from the market list, how much and when, and where the money came from. */
 export function AddInvestmentDialog({ prefill, portfolio, accounts, today, onClose }: Props) {
   const linked = portfolio.accounts.filter((a) => !a.archived);
-  const [accountId, setAccountId] = useState<number | null>(linked[0]?.id ?? null);
+  const [accountId, setAccountId] = useState<string | null>(linked[0]?.id ?? null);
   const account = linked.find((a) => a.id === accountId) ?? null;
   const bank = findInstitution(account?.institution)?.name ?? null;
   const [entry, setEntry] = useState<Entry | null>(() => (prefill ? newEntry(prefill.assetClass, today, bank, { asset: prefill.asset ?? null }) : null));
@@ -149,7 +149,7 @@ export function AddInvestmentDialog({ prefill, portfolio, accounts, today, onClo
             options={linked.map((a) => accountOption(a))}
             value={accountId ? `a${accountId}` : ""}
             onChange={(v) => {
-              const id = Number(v.slice(1));
+              const id = v.slice(1);
               setAccountId(id);
               const nextBank = findInstitution(linked.find((a) => a.id === id)?.institution)?.name ?? null;
               setEntry((e) => (e ? patchEntry(e, {}, nextBank) : e));

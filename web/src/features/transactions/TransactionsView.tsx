@@ -3,6 +3,7 @@
 import { EllipsisVerticalIcon, FileDownIcon, FileTextIcon, ListIcon, PrinterIcon, RowsIcon } from "@/components/icons";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { isId } from "@/domain/ids";
 import { MonthNav } from "@/components/common/MonthNav";
 import { pageClasses } from "@/components/layout/Page";
 import { useLookup } from "@/components/finance/RefsContext";
@@ -12,8 +13,8 @@ import { formatBRL } from "@/domain/money";
 import type { Transaction } from "@/domain/types";
 import { StatementImportDialog } from "@/features/statement-import/StatementImportDialog";
 import { useStoredState } from "@/hooks/useStoredState";
-import type { Origin } from "@/server/mutations";
-import type { ListOrder } from "@/server/preferences";
+import type { Origin } from "@/server/api/transactions";
+import type { ListOrder } from "@/server/api/preferences";
 import { ActionMenu, roundButtonClasses } from "./ActionMenu";
 import { BulkBar, SelectButton, useSelection } from "./BulkSelection";
 import { downloadCsv, transactionsCsv } from "./csv";
@@ -26,11 +27,11 @@ import { TransactionRow } from "./TransactionRow";
 
 /** The account or card filtered alone, to open the import with it chosen. */
 const importTarget = (origin: string[]): Origin | null => {
-  const m = origin.length === 1 ? /^([ac])(\d+)$/.exec(origin[0]) : null;
-  return m ? { type: m[1] === "a" ? "account" : "card", id: Number(m[2]) } : null;
+  const m = origin.length === 1 ? /^([ac])(.+)$/.exec(origin[0]) : null;
+  return m && isId(m[2]) ? { type: m[1] === "a" ? "account" : "card", id: m[2] } : null;
 };
 
-type Filters = { origin: string[]; types: string[]; categories: number[]; tags: number[]; search: string };
+type Filters = { origin: string[]; types: string[]; categories: string[]; tags: string[]; search: string };
 
 const TYPE_GROUPS = [
   {
@@ -60,7 +61,7 @@ export function TransactionsView({ month, rows, filters, today, order, balances 
   const params = useSearchParams();
   const selection = useSelection();
   const [view, setView] = useStoredState<"compact" | "detailed">("yf-transactions-view", "compact");
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
 
   const account = accountInView(filters.origin);

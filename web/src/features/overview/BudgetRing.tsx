@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { BudgetView } from "@/server/budget";
+import type { BudgetView } from "@/server/api/budget";
 import { partTones, slicesOf, spentOf, takenPercent } from "../budget/parts";
 
 const WIDTH = 13;

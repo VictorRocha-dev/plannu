@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { brDate } from "@/domain/dates";
 import { cx } from "@/lib/cx";
-import type { History, HistoryRange, QuotedClass } from "@/server/market/types";
+import type { History, HistoryRange, QuotedClass } from "@/server/api/market-types";
 import { axisPrice, pointLabel, RANGE_OPTIONS, rangeWords } from "./chart";
 import { pointIndexOf } from "./portfolio-view";
 import { changeText, changeTone, formatPrice, formatQuantity } from "./text";

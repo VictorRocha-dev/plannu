@@ -16,7 +16,7 @@ import { formatBRL } from "@/domain/money";
 import { brDate } from "@/domain/dates";
 import type { Account, Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { archiveAccountAction, deleteAccountAction, setAccountInTotalAction } from "@/server/actions";
+import { archiveAccountAction, deleteAccountAction, setAccountInTotalAction } from "@/server/api/accounts-actions";
 import { ImportStatementButton } from "@/features/statement-import/ImportStatementButton";
 import { TransactionMark } from "@/features/transactions/TransactionBadges";
 import { AccountDialog, OUT_OF_TOTAL_HINT, OUT_OF_TOTAL_LABEL } from "./AccountDialog";

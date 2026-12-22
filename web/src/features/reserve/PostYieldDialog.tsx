@@ -6,7 +6,7 @@ import { MoneyField } from "@/components/ui/MoneyField";
 import { Select } from "@/components/ui/Select";
 import { notify } from "@/components/ui/Toaster";
 import type { Account } from "@/domain/types";
-import { postReserveYieldAction } from "@/server/actions";
+import { postReserveYieldAction } from "@/server/api/reserve-actions";
 
 /** Starts with the estimate; the user can type what the bank shows. */
 export function PostYieldDialog({ estimate, accounts, onClose }: { estimate: number; accounts: Account[]; onClose: () => void }) {
@@ -18,7 +18,7 @@ export function PostYieldDialog({ estimate, accounts, onClose }: { estimate: num
   const post = () =>
     start(async () => {
       setError(null);
-      const r = await postReserveYieldAction({ account_id: Number(account.slice(1)), amount_cents: amount ?? 0 });
+      const r = await postReserveYieldAction({ account_id: account.slice(1), amount_cents: amount ?? 0 });
       if (!r.ok) return setError(r.error);
       notify.success("Rendimento lançado.");
       onClose();

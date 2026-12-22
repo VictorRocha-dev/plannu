@@ -3,7 +3,7 @@ import type { YelScene } from "@/components/brand/YelActor";
 import type { IsoDate } from "@/domain/dates";
 import type { MoveKind } from "@/domain/reserve";
 import type { Account } from "@/domain/types";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 import { MoveDialog } from "./MoveDialog";
 
 /**

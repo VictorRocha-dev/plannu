@@ -7,8 +7,8 @@ import { notify } from "@/components/ui/Toaster";
 import { shortDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { Transaction } from "@/domain/types";
-import { deleteTransactionAction } from "@/server/actions";
-import type { Scope } from "@/server/mutations";
+import { deleteTransactionAction } from "@/server/api/transactions-actions";
+import type { Scope } from "@/server/api/transactions";
 
 const SCOPES: [Scope, string][] = [
   ["one", "Somente este"],
@@ -35,7 +35,7 @@ function Confirm({ transaction, onClose, onDeleted }: Props & { transaction: Tra
         notify.error(r.error);
         return;
       }
-      notify.success(payment ? "Pagamento excluído." : r.data > 1 ? `${r.data} lançamentos excluídos.` : "Lançamento excluído.");
+      notify.success(payment ? "Pagamento excluído." : scope !== "one" ? "Lançamentos excluídos." : "Lançamento excluído.");
       onClose();
       onDeleted?.();
     });

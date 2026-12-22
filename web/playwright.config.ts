@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
-// Port 5175 is the owner's dev server; the suite has its own, with throwaway databases (see e2e/serve.mjs).
+// Port 5175 is the owner's dev server; the suite has its own stack, with a throwaway Postgres, the Spring API and the app (see e2e/serve-api.mjs).
 const PORT = Number(process.env.E2E_PORT ?? 5176);
 
 /**
@@ -49,10 +49,11 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 900 } } }],
   webServer: {
-    command: "node e2e/serve.mjs",
+    command: "node e2e/serve-api.mjs",
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: false,
-    timeout: 120_000,
+    // Postgres, the API (Flyway on an empty database) and the Next app have to come up first.
+    timeout: 300_000,
     env: { E2E_PORT: String(PORT) },
   },
 });

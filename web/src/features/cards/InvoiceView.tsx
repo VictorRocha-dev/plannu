@@ -59,7 +59,7 @@ export function InvoiceView({ card, month, items, invoices, today }: { card: Car
   });
 
   const term = normalizeText(filters.search.trim());
-  const inCategories = (id: number | null) => {
+  const inCategories = (id: string | null) => {
     const parent = refs.category(id)?.parent_id;
     return filters.categories.includes(String(id)) || Boolean(parent && filters.categories.includes(String(parent)));
   };

@@ -9,7 +9,7 @@ import { notify } from "@/components/ui/Toaster";
 import type { YearMonth } from "@/domain/dates";
 import type { Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { duplicateTransactionAction } from "@/server/transactions-actions";
+import { duplicateTransactionAction } from "@/server/api/transactions-actions";
 import { ActionMenu } from "../transactions/ActionMenu";
 import type { Selection } from "../transactions/BulkSelection";
 import { DeleteTransactionDialog } from "../transactions/DeleteTransactionDialog";
@@ -20,7 +20,7 @@ import { invoiceDayLabel } from "./InvoiceBreakdown";
 
 /** Purchases of a bill by day, each with its category line and the ⋮ menu. */
 export function InvoiceItems({ items, month, today, selection, emptyText }: { items: Transaction[]; month: YearMonth; today: string; selection: Selection; emptyText: string }) {
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Transaction | null>(null);
 
   if (!items.length) return <p className="py-16 text-center text-[15px] text-ink-muted">{emptyText}</p>;

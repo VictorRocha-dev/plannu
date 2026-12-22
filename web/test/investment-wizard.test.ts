@@ -19,18 +19,18 @@ import {
 
 const TODAY = "2026-12-14";
 
-const account = (id: number, patch: Partial<Account> = {}): Account =>
+const account = (id: string, patch: Partial<Account> = {}): Account =>
   ({ id, name: `Conta ${id}`, kind: "checking", institution: null, color: null, balance_cents: 0, include_in_total: 1, archived: 0, ...patch }) as Account;
 
-const everyday = account(1, { name: "Nubank", institution: "nubank" });
-const reserve = account(2, { name: "Reserva", kind: "savings" });
+const everyday = account("1", { name: "Nubank", institution: "nubank" });
+const reserve = account("2", { name: "Reserva", kind: "savings" });
 const petr4 = { symbol: "PETR4", name: "Petrobras PN", class: "stock" as const, price: 32.1, change: null, sector: "Petróleo" };
 
 describe("first steps: where the investments are", () => {
   it("opens a new account by default, and never offers the reserve's", () => {
-    const setup = createSetup([everyday, reserve], [2], TODAY);
+    const setup = createSetup([everyday, reserve], ["2"], TODAY);
     expect(createDraft().place).toBe("new");
-    expect(setup.others.map((a) => a.id)).toEqual([1]);
+    expect(setup.others.map((a) => a.id)).toEqual(["1"]);
     expect(setup.reserveHidden).toBe(true);
   });
 
@@ -38,35 +38,35 @@ describe("first steps: where the investments are", () => {
     const setup = createSetup([everyday], [], TODAY);
     const draft = { ...createDraft(), place: "existing" as const };
     expect(isStepValid("place", draft, setup, null)).toBe(false);
-    expect(isStepValid("place", { ...draft, existingId: 1 }, setup, null)).toBe(true);
-    expect(targetOf({ ...draft, existingId: 1 }, null)).toBe(1);
+    expect(isStepValid("place", { ...draft, existingId: "1" }, setup, null)).toBe(true);
+    expect(targetOf({ ...draft, existingId: "1" }, null)).toBe("1");
   });
 
   it("skips the question once the account exists, so a retry does not open another one", () => {
     expect(stepsOf(createDraft(), null)).toContain("place");
-    expect(stepsOf(createDraft(), 99)).not.toContain("place");
-    expect(targetOf(createDraft(), 99)).toBe(99);
+    expect(stepsOf(createDraft(), "99")).not.toContain("place");
+    expect(targetOf(createDraft(), "99")).toBe("99");
   });
 });
 
 describe("first steps again, from the menu", () => {
-  const xp = account(5, { name: "XP", kind: "investment" });
-  const setup = createSetup([everyday, xp, reserve], [2], TODAY, [5]);
+  const xp = account("5", { name: "XP", kind: "investment" });
+  const setup = createSetup([everyday, xp, reserve], ["2"], TODAY, ["5"]);
 
   it("offers the account the investments are already in first, and picks it", () => {
-    expect(setup.others.map((a) => a.id)).toEqual([5, 1]);
-    expect(createDraft(setup)).toMatchObject({ place: "existing", existingId: 5 });
+    expect(setup.others.map((a) => a.id)).toEqual(["5", "1"]);
+    expect(createDraft(setup)).toMatchObject({ place: "existing", existingId: "5" });
     expect(createDraft().place).toBe("new");
   });
 
   it("saves nothing for that account, and adds another one next to it", () => {
-    expect(linkedAfter(setup, 5)).toBeNull();
-    expect(linkedAfter(setup, 1)).toEqual([5, 1]);
-    expect(linkedAfter(createSetup([everyday], [], TODAY), 1)).toEqual([1]);
+    expect(linkedAfter(setup, "5")).toBeNull();
+    expect(linkedAfter(setup, "1")).toEqual(["5", "1"]);
+    expect(linkedAfter(createSetup([everyday], [], TODAY), "1")).toEqual(["1"]);
   });
 
   it("forgets an investment account that holds the reserve", () => {
-    expect(createSetup([everyday, reserve], [2], TODAY, [2]).investmentIds).toEqual([]);
+    expect(createSetup([everyday, reserve], ["2"], TODAY, ["2"]).investmentIds).toEqual([]);
   });
 });
 
@@ -129,7 +129,7 @@ describe("first steps: what the person has", () => {
 
   it("counts the money as invested before the app in a new account, and as already there in one of the app", () => {
     expect(moneySideOf(createDraft())).toEqual({ type: "before" });
-    expect(moneySideOf({ ...createDraft(), place: "existing", existingId: 1 })).toEqual({ type: "here" });
+    expect(moneySideOf({ ...createDraft(), place: "existing", existingId: "1" })).toEqual({ type: "here" });
   });
 });
 
@@ -139,7 +139,7 @@ describe("one investment being typed", () => {
     expect(entryTotal(stock)).toBe(32_100);
     expect(entryReady(stock, TODAY)).toBe(true);
     expect(entryMove(stock, { type: "before" })).toEqual({ kind: "buy", date: TODAY, quantity: 10, amount_cents: 32_100, side: { type: "before" } });
-    expect(entryInput(stock, 10)).toMatchObject({ account_id: 10, class: "stock", symbol: "PETR4", name: "Petrobras PN", product: null, terms: null });
+    expect(entryInput(stock, "10")).toMatchObject({ account_id: "10", class: "stock", symbol: "PETR4", name: "Petrobras PN", product: null, terms: null });
     const coin = newEntry("crypto", TODAY, null, { asset: { ...petr4, symbol: "SHIB", name: "Shiba Inu", class: "crypto" }, quantity: 10_000_000, price: 0.00012 });
     expect(entryTotal(coin)).toBe(120_000);
   });
@@ -174,7 +174,7 @@ describe("one investment being typed", () => {
     expect(entry.index).toBe("savings");
     expect(entry.maturity).toBe("");
     expect(entryReady(entry, TODAY)).toBe(true);
-    expect(entryInput(entry, 10).terms).toEqual({ index: "savings", rate: 0, maturity: null });
+    expect(entryInput(entry, "10").terms).toEqual({ index: "savings", rate: 0, maturity: null });
   });
 
   it("names the treasury bonds by their index", () => {
@@ -185,7 +185,7 @@ describe("one investment being typed", () => {
 });
 
 describe("where the money of a new investment comes from", () => {
-  const base = { today: TODAY, total: 50_000, accounts: [everyday, account(10, { name: "XP", include_in_total: 0 })], accountId: 10 };
+  const base = { today: TODAY, total: 50_000, accounts: [everyday, account("10", { name: "XP", include_in_total: 0 })], accountId: "10" };
 
   it("counts an older date as invested before the app", () => {
     expect(suggestedSide({ ...base, date: "2025-03-01", spare: 0 })).toEqual({ type: "before" });
@@ -196,7 +196,7 @@ describe("where the money of a new investment comes from", () => {
   });
 
   it("takes today's money from the everyday account", () => {
-    expect(suggestedSide({ ...base, date: TODAY, spare: 10_000 })).toEqual({ type: "account", id: 1 });
+    expect(suggestedSide({ ...base, date: TODAY, spare: 10_000 })).toEqual({ type: "account", id: "1" });
     expect(suggestedSide({ ...base, accounts: [], date: TODAY, spare: 0 })).toEqual({ type: "before" });
   });
 });

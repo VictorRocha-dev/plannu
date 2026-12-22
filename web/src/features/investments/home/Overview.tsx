@@ -1,7 +1,7 @@
 import { ArrowDownLeftIcon, ArrowUpRightIcon } from "@/components/icons";
 import { formatAmount, formatBRL } from "@/domain/money";
 import { cx } from "@/lib/cx";
-import type { Portfolio } from "@/server/investments";
+import type { Portfolio } from "@/server/api/investments";
 import { useInvestmentsArea } from "../InvestmentsShell";
 import { useTween } from "../motion";
 import { resultChip } from "../PositionResult";

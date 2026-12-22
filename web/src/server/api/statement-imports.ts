@@ -76,7 +76,15 @@ export type StatementPreview = {
 
 export type PreviewInput = { bytes: Uint8Array; file_name: string; target: Origin; mapping?: CsvMapping | null };
 
-export type CommitRow = { import_key: string; date: IsoDate; description: string; amount_cents: number; category_id: string | null };
+export type CommitRow = {
+  import_key: string;
+  date: IsoDate;
+  description: string;
+  amount_cents: number;
+  category_id: string | null;
+  /** The reason the preview gave for a duplicate the person ticked anyway; the API then imports the row again. */
+  kept_duplicate?: "key" | "similar" | null;
+};
 
 export type CommitInput = {
   target: Origin;
@@ -197,7 +205,7 @@ export async function commitStatement(input: CommitInput): Promise<{ batch_id: s
       source: input.source === "ofx" ? "OFX" : "CSV",
       fileName: input.file_name,
       invoiceMonth: input.invoice_month,
-      rows: input.rows.map((r) => ({ importKey: r.import_key, date: r.date, description: r.description, amountCents: r.amount_cents, categoryId: r.category_id })),
+      rows: input.rows.map((r) => ({ importKey: r.import_key, date: r.date, description: r.description, amountCents: r.amount_cents, categoryId: r.category_id, keptDuplicate: r.kept_duplicate ? (r.kept_duplicate.toUpperCase() as "KEY" | "SIMILAR") : null })),
       mapping: input.mapping ? toMappingPayload(input.mapping) : undefined,
     } satisfies Partial<Schemas["StatementCommitRequest"]>,
   });

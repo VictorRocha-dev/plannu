@@ -12,7 +12,7 @@ import { invoiceStatus, type InvoiceStatus } from "@/domain/invoice";
 import { formatBRL } from "@/domain/money";
 import type { CardSummary, Invoice } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { archiveCardAction } from "@/server/actions";
+import { archiveCardAction } from "@/server/api/accounts-actions";
 import { ImportStatementButton } from "@/features/statement-import/ImportStatementButton";
 import { CardDialog } from "./CardDialog";
 
@@ -109,7 +109,7 @@ export function CardDetailView({ card, invoices, year, today }: { card: CardSumm
   );
 }
 
-function YearLink({ cardId, year, label, enabled, icon }: { cardId: number; year: number; label: string; enabled: boolean; icon: ReactNode }) {
+function YearLink({ cardId, year, label, enabled, icon }: { cardId: string; year: number; label: string; enabled: boolean; icon: ReactNode }) {
   const box = "grid size-10 place-items-center rounded-xl";
   if (!enabled) return <span className={cx(box, "opacity-35")}>{icon}</span>;
   return (

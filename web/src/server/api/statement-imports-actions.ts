@@ -3,11 +3,10 @@
 import { headers } from "next/headers";
 import { MAX_STATEMENT_BYTES } from "@/domain/import/statement";
 import type { CsvMapping } from "@/domain/import/statement-csv";
-import type { ActionResult } from "../actions";
 import { ApiError } from "../api-client";
 import { allow, clientAddress, TOO_MANY } from "../rate-limit";
 import { requireUser } from "../session";
-import { apiRead, apiWrite } from "./action";
+import { apiRead, apiWrite, type ActionResult } from "./action";
 import * as s from "./statement-imports";
 import type { Origin } from "./transactions";
 

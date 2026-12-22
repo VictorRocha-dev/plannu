@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { archiveCategory, deleteCategory, deleteTag, saveCategory, saveTag, type CategoryInput } from "./catalog";
 
 // Server actions of Categorias and Tags over the Spring API. Same names and answers as the ones in actions.ts, with string ids.

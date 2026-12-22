@@ -5,8 +5,8 @@ import { ReceiptTextIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/Switch";
 import { notify } from "@/components/ui/Toaster";
-import type { ListOrder, Preferences } from "@/server/preferences";
-import { savePreferencesAction } from "@/server/preferences-actions";
+import type { ListOrder, Preferences } from "@/server/api/preferences";
+import { savePreferencesAction } from "@/server/api/preferences-actions";
 import { Section } from "./Section";
 
 /** How Lançamentos is listed. Each choice is saved as it is made. */

@@ -2,7 +2,7 @@ import { addMonths, monthOf, type IsoDate, type YearMonth } from "@/domain/dates
 import { allocation, isQuoted, type AssetClass } from "@/domain/investments";
 import { groupShares, highlights } from "@/domain/portfolio";
 import { normalizeText } from "@/lib/text";
-import type { Holding, Portfolio } from "@/server/investments";
+import type { Holding, Portfolio } from "@/server/api/investments";
 import { CLASS_INFO } from "./classes";
 import type { ShareItem } from "./ShareDonut";
 import { resultShare } from "./text";
@@ -44,7 +44,7 @@ export function portfolioMovers(holdings: Holding[], mode: MoverMode, size = 3) 
   const byId = new Map(holdings.map((h) => [h.id, h]));
   const items = holdings.filter((h) => mode === "total" || isQuoted(h.class)).map((h) => ({ id: h.id, ratio: moverRatio(h, mode) }));
   const { up, down } = highlights(items, size);
-  const pick = (list: { id: number; ratio: number }[]) => list.map((m) => ({ holding: byId.get(m.id)!, ratio: m.ratio }));
+  const pick = (list: { id: string; ratio: number }[]) => list.map((m) => ({ holding: byId.get(m.id)!, ratio: m.ratio }));
   return { up: pick(up), down: pick(down) };
 }
 

@@ -1,7 +1,7 @@
 import { isQuoted } from "@/domain/investments";
 import { formatPercent } from "@/lib/format";
 import { cx } from "@/lib/cx";
-import type { Holding } from "@/server/investments";
+import type { Holding } from "@/server/api/investments";
 import { CLASS_INFO } from "../classes";
 import { concentration } from "../portfolio-view";
 import { panelClasses } from "./panel";

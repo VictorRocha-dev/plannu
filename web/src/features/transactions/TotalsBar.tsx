@@ -8,7 +8,7 @@ import { cx } from "@/lib/cx";
 import { listTotals } from "./totals";
 
 /** Total of the list, stuck to the bottom of the screen; the + opens incomes and expenses. */
-export function TotalsBar({ rows, account }: { rows: Transaction[]; account?: number }) {
+export function TotalsBar({ rows, account }: { rows: Transaction[]; account?: string }) {
   const [open, setOpen] = useState(false);
   const { income, expense, transfers, total } = listTotals(rows, account);
   const ToggleIcon = open ? MinusIcon : PlusIcon;

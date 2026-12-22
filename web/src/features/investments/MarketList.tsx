@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { SearchInput } from "@/components/ui/Field";
 import { cx } from "@/lib/cx";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
 import { AssetMark } from "./AssetMark";
 import { CLASS_INFO } from "./classes";
 import { changeText, changeTone, formatPrice, realName } from "./text";

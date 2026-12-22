@@ -10,13 +10,13 @@ export const canHavePlace = (t: Transaction) => t.type === "expense" && !t.reser
 export const NO_PLACE = "none";
 
 export const placeValue = (place: BudgetPlace) => (place === null ? "" : String(place));
-export const placeFromValue = (value: string): BudgetPlace => (value === "free" ? value : value === NO_PLACE || value === "" ? null : Number(value));
+export const placeFromValue = (value: string): BudgetPlace => (value === "free" ? value : value === NO_PLACE || value === "" ? null : value);
 
 /**
  * Where the expense in the form counts. A choice of the user always stays (null included); until there is one (undefined),
  * it follows the category, with the place picked last for it.
  */
-export function placeInForm(picked: BudgetPlace | undefined, category: string, lastPlaces: Record<number, BudgetPlace>, plan: BudgetPlan): BudgetPlace {
-  const place = picked === undefined ? (lastPlaces[Number(category)] ?? null) : picked;
-  return typeof place === "number" && !plan.parts.some((p) => p.id === place) ? null : place;
+export function placeInForm(picked: BudgetPlace | undefined, category: string, lastPlaces: Record<string, BudgetPlace>, plan: BudgetPlan): BudgetPlace {
+  const place = picked === undefined ? (lastPlaces[category] ?? null) : picked;
+  return place !== null && place !== "free" && !plan.parts.some((p) => p.id === place) ? null : place;
 }

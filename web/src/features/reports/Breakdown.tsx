@@ -6,8 +6,9 @@ import { useComposer } from "@/components/finance/Composer";
 import { useLookup } from "@/components/finance/RefsContext";
 import { shortDate } from "@/domain/dates";
 import { formatAmount, formatBRL } from "@/domain/money";
-import type { ReportChild, ReportGroup, ReportKind, ReportRow, ReportSection } from "@/domain/reports";
+import type { ReportChild, ReportGroup, ReportKind, ReportLine, ReportSection } from "@/domain/reports";
 import { cx } from "@/lib/cx";
+import { transactionDetailsAction } from "@/server/api/transactions-actions";
 import { donutSlice } from "./chartMath";
 import { categoryPaint, tagPalette } from "./series";
 
@@ -111,14 +112,23 @@ function ChildRow({ child, group }: { child: ReportChild; group: ReportGroup }) 
 }
 
 /** Lançamentos behind a total; each one opens for editing. */
-function RowList({ rows }: { rows: ReportRow[] }) {
+function RowList({ rows }: { rows: ReportLine[] }) {
   const refs = useLookup();
   const { edit } = useComposer();
+  const [opening, setOpening] = useState(false);
+  // The report lists only what it shows of a lançamento: the form needs all of it, so it is read when a row is pressed.
+  const open = async (id: string) => {
+    if (opening) return;
+    setOpening(true);
+    const found = await transactionDetailsAction(id);
+    setOpening(false);
+    if (found.ok && found.data) edit(found.data.transaction);
+  };
   return (
     <ul className="my-1.5 rounded-2xl bg-surface-muted p-1.5 sm:ml-10 print:bg-transparent">
       {rows.map((row) => (
         <li key={row.id}>
-          <button type="button" onClick={() => edit(row)} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-[14px] transition-colors hover:bg-surface">
+          <button type="button" onClick={() => open(row.id)} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left text-[14px] transition-colors hover:bg-surface">
             <span className="num w-16 shrink-0 text-ink-muted">{shortDate(row.date)}</span>
             <span className="min-w-0 flex-1 truncate text-ink">
               {row.description}

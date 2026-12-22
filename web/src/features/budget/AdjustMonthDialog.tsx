@@ -5,14 +5,14 @@ import { Dialog } from "@/components/ui/Dialog";
 import { MoneyField } from "@/components/ui/MoneyField";
 import { notify } from "@/components/ui/Toaster";
 import { cx } from "@/lib/cx";
-import { saveBudgetMonthAction } from "@/server/actions";
-import type { BudgetView } from "@/server/budget";
+import { saveBudgetMonthAction } from "@/server/api/budget-actions";
+import type { BudgetView } from "@/server/api/budget";
 import { monthText, shortMoney } from "../reserve/status";
 
 /** Total and parts of one month only; the plan stays as it is. */
 export function AdjustMonthDialog({ budget, onClose }: { budget: BudgetView; onClose: () => void }) {
   const [total, setTotal] = useState<number | null>(budget.total_cents);
-  const [amounts, setAmounts] = useState<Record<number, number | null>>(() => Object.fromEntries(budget.parts.map((p) => [p.id, p.limit_cents])));
+  const [amounts, setAmounts] = useState<Record<string, number | null>>(() => Object.fromEntries(budget.parts.map((p) => [p.id, p.limit_cents])));
   const [pending, start] = useTransition();
   const formId = useId();
 

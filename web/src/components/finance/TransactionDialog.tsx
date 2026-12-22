@@ -22,9 +22,9 @@ import { addMonths, monthLabel, todayIso } from "@/domain/dates";
 import { invoiceMonthFor } from "@/domain/invoice";
 import type { Account, Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { createTransactionAction, deleteTransactionAction, updateTransactionAction } from "@/server/actions";
-import { deleteAttachmentsAction, listAttachmentsAction } from "@/server/attachments-actions";
-import type { Scope, TransactionInput } from "@/server/mutations";
+import { createTransactionAction, deleteTransactionAction, updateTransactionAction } from "@/server/api/transactions-actions";
+import { deleteAttachmentsAction, listAttachmentsAction } from "@/server/api/attachments-actions";
+import type { Scope, TransactionInput } from "@/server/api/transactions";
 import type { AttachmentItem } from "./attachments/AttachmentList";
 import { AttachmentsField } from "./attachments/AttachmentsField";
 import { savedItem, uploadFiles } from "./attachments/files";
@@ -38,7 +38,7 @@ import { TagsField } from "./transaction-form/TagsField";
 export type Kind = "expense" | "income" | "transfer";
 
 /** What a new lançamento starts with: the card (default: the first account) or the accounts of a transfer. */
-export type Prefill = { cardId?: number; fromAccountId?: number; toAccountId?: number };
+export type Prefill = { cardId?: string; fromAccountId?: string; toAccountId?: string };
 
 type Props = { open: boolean; onClose: () => void; kind: Kind; prefill?: Prefill; transaction?: Transaction | null };
 
@@ -96,7 +96,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   const [tags, setTags] = useState<string[]>(transaction?.tag_ids ? transaction.tag_ids.split(",") : []);
   const [invoice, setInvoice] = useState(transaction?.invoice_month ?? "");
   const [attachments, setAttachments] = useState<AttachmentItem[]>([]);
-  const [removedAttachments, setRemovedAttachments] = useState<number[]>([]);
+  const [removedAttachments, setRemovedAttachments] = useState<string[]>([]);
   const [repeat, setRepeat] = useState(NO_REPEAT);
   // Open sections, the last opened first: it shows right under the buttons.
   const [sections, setSections] = useState<Section[]>(() => {
@@ -106,7 +106,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   /** The section the user just opened gets the focus; the ones that start open do not. */
   const [focusSection, setFocusSection] = useState<Section | null>(null);
   /** Set when the lançamento was created but a file failed: the next save only sends the files again. */
-  const [createdId, setCreatedId] = useState<number | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
   const [scopeAsk, setScopeAsk] = useState<null | "save" | "delete">(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -134,7 +134,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   }, [focusSection]);
 
   const isCard = origin.startsWith("c");
-  const cardId = isCard ? Number(origin.slice(1)) : null;
+  const cardId = isCard ? origin.slice(1) : null;
   const card = refs.card(cardId);
   const computedInvoice = card ? invoiceMonthFor(date || todayIso(), { closingDay: card.closing_day, dueDay: card.due_day }) : null;
   const invoiceValue = invoice || computedInvoice || "";
@@ -164,9 +164,9 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
       amount_cents: amount,
       date,
       paid: isCard ? true : paid,
-      origin: { type: isCard ? "card" : "account", id: Number(origin.slice(1)) },
-      to_account_id: kind === "transfer" && toAccount ? Number(toAccount.slice(1)) : null,
-      category_id: kind === "transfer" ? null : category ? Number(category) : null,
+      origin: { type: isCard ? "card" : "account", id: origin.slice(1) },
+      to_account_id: kind === "transfer" && toAccount ? toAccount.slice(1) : null,
+      category_id: kind === "transfer" ? null : category || null,
       budget: budget ? place : undefined,
       notes: notes || null,
       ...tagInput(tags),
@@ -181,7 +181,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   }
 
   /** Creates or updates the lançamento. Answers its id (the first one of a series), or null after showing the error. */
-  async function persist(data: TransactionInput, scope: Scope): Promise<number | null> {
+  async function persist(data: TransactionInput, scope: Scope): Promise<string | null> {
     if (createdId !== null) return createdId;
     const result = transaction
       ? await updateTransactionAction(
@@ -208,11 +208,11 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
       setScopeAsk(null);
       return null;
     }
-    return transaction ? transaction.id : (result.data as number[])[0];
+    return transaction ? transaction.id : (result.data as string[])[0];
   }
 
   /** Applies the removals and sends the new files. Answers what went wrong, keeping the unsent files in the form. */
-  async function saveAttachments(id: number): Promise<string[]> {
+  async function saveAttachments(id: string): Promise<string[]> {
     const pending = attachments.filter((a) => "file" in a);
     if (!pending.length && !removedAttachments.length) return [];
     const errors: string[] = [];

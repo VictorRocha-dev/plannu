@@ -7,7 +7,7 @@ import type { IsoDate } from "@/domain/dates";
 import type { AssetClass } from "@/domain/investments";
 import type { Account } from "@/domain/types";
 import { playFeedback, primeFeedback } from "@/lib/feedback";
-import { createInvestmentAccountAction, createInvestmentAction, saveInvestmentAccountsAction } from "@/server/actions";
+import { createInvestmentAccountAction, createInvestmentAction, saveInvestmentAccountsAction } from "@/server/api/investments-actions";
 import { entryInput, entryMove, entryTitle } from "../entry";
 import { offline } from "../text";
 import { ClassesStep } from "./ClassesStep";
@@ -39,10 +39,10 @@ import { stepTitle, yelMoment } from "./script";
 
 type Props = {
   accounts: Account[];
-  reserveIds: number[];
+  reserveIds: string[];
   today: IsoDate;
   /** Accounts already holding investments: set when the steps run again from the menu. */
-  investmentIds?: number[];
+  investmentIds?: string[];
   /** Leaves the steps; `next` is a page to open after them. */
   onClose: (next?: string) => void;
   /** Leaves the steps for "Importar da B3". */
@@ -71,7 +71,7 @@ export function InvestmentsOnboarding({ accounts, reserveIds, today, investmentI
   const [setup] = useState(() => createSetup(accounts, reserveIds, today, investmentIds));
   const [draft, setDraft] = useState(() => createDraft(setup));
   /** Account this run already opened or linked: a retry after a failure must not open another one. */
-  const [created, setCreated] = useState<number | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
   /** Entries already saved by a try that stopped half way: a retry saves only the rest. */
   const [saved, setSaved] = useState<string[]>([]);
   const [flow, setFlow] = useState<Flow>({ step: "intro", direction: 1, before: null, done: false });
@@ -91,7 +91,7 @@ export function InvestmentsOnboarding({ accounts, reserveIds, today, investmentI
   };
 
   /** The account the investments go to, opened or linked now when needed. Throws the words to show. */
-  const ensureAccount = async (): Promise<number> => {
+  const ensureAccount = async (): Promise<string> => {
     const known = targetOf(draft, created);
     if (created !== null) return created;
     if (draft.place === "new") {

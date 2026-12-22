@@ -1,6 +1,6 @@
 import { BitcoinIcon, BriefcaseIcon, BuildingsIcon, ChartLineIcon, GlobalIcon, LandmarkIcon, LayersIcon, type IconType } from "@/components/icons";
 import type { AssetClass, FixedProduct, IndexKind } from "@/domain/investments";
-import type { QuotedClass } from "@/server/market/types";
+import type { QuotedClass } from "@/server/api/market-types";
 
 // What each kind of investment is called and how it is drawn. Plain words: the page is for people who never invested.
 

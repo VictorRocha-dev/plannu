@@ -4,7 +4,7 @@ type TxType = "expense" | "income" | "transfer" | "adjustment" | "invoice_paymen
 type CategoryKind = "expense" | "income" | "system";
 
 export type Account = {
-  id: number;
+  id: string;
   name: string;
   institution: string | null;
   kind: string;
@@ -19,14 +19,14 @@ export type Account = {
 };
 
 export type Card = {
-  id: number;
+  id: string;
   name: string;
   institution: string | null;
   color: string | null;
   limit_cents: number;
   closing_day: number;
   due_day: number;
-  payment_account_id: number | null;
+  payment_account_id: string | null;
   archived: number;
   position: number;
 };
@@ -39,31 +39,31 @@ export type CardSummary = Card & {
 };
 
 export type Category = {
-  id: number;
+  id: string;
   name: string;
   kind: CategoryKind;
   color: string;
   icon: string;
-  parent_id: number | null;
+  parent_id: string | null;
   archived: number;
   system_key: string | null;
 };
 
-export type Tag = { id: number; name: string; usage: number };
+export type Tag = { id: string; name: string; usage: number };
 
 export type Transaction = {
-  id: number;
+  id: string;
   type: TxType;
   description: string;
   amount_cents: number;
   date: IsoDate;
   purchase_date: IsoDate;
   paid: number;
-  account_id: number | null;
-  to_account_id: number | null;
-  card_id: number | null;
+  account_id: string | null;
+  to_account_id: string | null;
+  card_id: string | null;
   invoice_month: YearMonth | null;
-  category_id: number | null;
+  category_id: string | null;
   notes: string | null;
   series_id: string | null;
   series_kind: "installment" | "fixed" | null;
@@ -76,16 +76,16 @@ export type Transaction = {
   investment_kind?: "buy" | "sell" | "dividend" | "gain" | null;
   /** Where an expense counts in the budget (see `placeOfRow`); null = in no part. */
   budget_rule?: "part" | "free" | null;
-  budget_part_id?: number | null;
+  budget_part_id?: string | null;
   /** Only on listed rows; read `listAttachments` when it is missing. */
   attachment_count?: number;
 };
 
 /** A file of a lançamento, without its content (served by /api/attachments/[id]). */
-export type Attachment = { id: number; transaction_id: number; name: string; mime: string; size: number; created_at: string };
+export type Attachment = { id: string; transaction_id: string; name: string; mime: string; size: number; created_at: string };
 
 export type Invoice = {
-  card_id: number;
+  card_id: string;
   month: YearMonth;
   /** Includes `carried_cents`. */
   total_cents: number;

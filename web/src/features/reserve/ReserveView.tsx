@@ -4,7 +4,7 @@ import { useState } from "react";
 import { pageClasses } from "@/components/layout/Page";
 import type { IsoDate } from "@/domain/dates";
 import type { Account } from "@/domain/types";
-import type { Reserve, ReserveMonth, ReserveMovement } from "@/server/reserve";
+import type { Reserve, ReserveMonth, ReserveMovement } from "@/server/api/reserve";
 import { MovementsCard } from "./MovementsCard";
 import { PlanSummary } from "./PlanSummary";
 import { ReserveHero } from "./ReserveHero";

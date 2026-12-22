@@ -9,7 +9,7 @@ import { notify } from "@/components/ui/Toaster";
 import { todayIso } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { Account } from "@/domain/types";
-import { adjustBalanceAction } from "@/server/actions";
+import { adjustBalanceAction } from "@/server/api/transactions-actions";
 import { BalanceField, balanceCents, toBalance } from "./BalanceField";
 
 /** "Ajuste de saldo": type the real balance; the difference becomes one lançamento. */

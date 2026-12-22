@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/Button";
 import { MoneyField } from "@/components/ui/MoneyField";
-import type { UsualIncome } from "@/server/budget";
+import type { UsualIncome } from "@/server/api/budget";
 import { shortMoney } from "../../reserve/status";
 import { setTotal, type StepProps } from "./draft";
 import { textMoney } from "./script";

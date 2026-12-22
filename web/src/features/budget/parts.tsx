@@ -13,7 +13,7 @@ export function partText(kind: PartKind, { left_cents: left, over_cents: over, u
 }
 
 /** One place of the month as the cards and the charts show it. */
-export type Slice = { /** null = "Livre". */ id: number | null; icon: string; /** "Livre" has none: it is neutral. */ color?: string; name: string; kind: PartKind; status: PartStatus };
+export type Slice = { /** null = "Livre". */ id: string | null; icon: string; /** "Livre" has none: it is neutral. */ color?: string; name: string; kind: PartKind; status: PartStatus };
 
 /** The parts in the order of the plan, with "Livre" at the end. */
 export const slicesOf = ({ parts, free }: BudgetMonth): Slice[] => [

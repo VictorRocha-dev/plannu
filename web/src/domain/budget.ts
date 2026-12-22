@@ -3,7 +3,7 @@
 export type PartKind = "spending" | "saving";
 
 export type BudgetPart = {
-  id: number;
+  id: string;
   name: string;
   /** Key of src/config/category-icons.tsx. */
   icon: string;
@@ -21,10 +21,10 @@ export type BudgetPlan = {
 };
 
 /** Where an expense counts: the id of a part, "Livre", or null when it is in no part, and so out of the sums. */
-export type BudgetPlace = number | "free" | null;
+export type BudgetPlace = string | null;
 
 /** As stored in the lançamentos. */
-export type BudgetRow = { budget_rule?: "part" | "free" | null; budget_part_id?: number | null };
+export type BudgetRow = { budget_rule?: "part" | "free" | null; budget_part_id?: string | null };
 
 export const placeOfRow = ({ budget_rule: rule, budget_part_id: part }: BudgetRow): BudgetPlace => (rule === "free" ? "free" : rule === "part" ? (part ?? null) : null);
 
@@ -57,7 +57,7 @@ export type BudgetMonth = {
 };
 
 /** Values of one month that differ from the plan. */
-export type MonthValues = { total_cents: number; amounts: Record<number, number> };
+export type MonthValues = { total_cents: number; amounts: Record<string, number> };
 
 export function budgetMonth(plan: BudgetPlan, entries: BudgetEntry[], savedCents: number, own: MonthValues | null = null): BudgetMonth {
   const used = new Map<BudgetPlace, { cents: number; pending: number }>();

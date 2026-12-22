@@ -12,10 +12,10 @@ import { monthOf, type IsoDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { setPaidAction } from "@/server/actions";
-import type { Appointment } from "@/server/appointments";
-import { setAppointmentDoneAction } from "@/server/appointments-actions";
-import type { AgendaItem } from "@/server/repo";
+import { setPaidAction } from "@/server/api/transactions-actions";
+import type { Appointment } from "@/server/api/agenda";
+import { setAppointmentDoneAction } from "@/server/api/agenda-actions";
+import type { AgendaItem } from "@/server/api/invoices";
 import { longDayLabel, REPEAT_LABELS, shortValue, statusText, type CalendarItem, type ItemGroup } from "./calendar";
 
 /** What the details can open; the screen owns the drawers and dialogs. */

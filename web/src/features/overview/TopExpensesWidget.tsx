@@ -11,7 +11,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { MONTH_NAMES, parseYm, shortDate, type YearMonth } from "@/domain/dates";
 import type { Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { categoryExpensesAction } from "@/server/transactions-actions";
+import { categoryExpensesAction } from "@/server/api/overview-actions";
 import { donutSlice } from "../reports/chartMath";
 import { TransactionDrawer } from "../transactions/TransactionDrawer";
 import { categoryFamily, categoryReportHref, sharePercent, TOP_COUNT, topSlices, type TopRow, type TopSlice } from "./top-expenses";
@@ -23,7 +23,7 @@ const GRAY = "9ca3af";
 type Props = { title: string; rows: TopRow[]; month: YearMonth; today: string; hidden: boolean; compact: boolean; fold: Fold };
 
 /** Key of a row in state: `null` (Sem categoria) is a category too. */
-const keyOf = (id: number | null) => String(id);
+const keyOf = (id: string | null) => String(id);
 
 /**
  * "Maiores gastos": the list shows the biggest categories and the ring all of them. Pointing at (or tabbing to) a slice or a
@@ -34,7 +34,7 @@ export function TopExpensesWidget({ title, rows, month, today, hidden, compact, 
   const [active, setActive] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const slices = topSlices(rows);
-  const nameOf = (id: number | null) => refs.category(id)?.name ?? "Sem categoria";
+  const nameOf = (id: string | null) => refs.category(id)?.name ?? "Sem categoria";
   const openSlice = slices.find((s) => keyOf(s.id) === opened) ?? null;
 
   // Mouse and keyboard highlight; a tap (no hover on phones) only opens.
@@ -116,7 +116,7 @@ const INNER = 60;
 
 type Highlight = (key: string) => { onPointerEnter: (e: PointerEvent) => void; onPointerLeave: (e: PointerEvent) => void; onFocus: (e: FocusEvent<Element>) => void; onBlur: () => void };
 
-type DonutProps = { slices: TopSlice[]; active: string | null; hidden: boolean; nameOf: (id: number | null) => string; colorOf: (id: number | null) => string; onOpen: (key: string) => void; highlight: Highlight };
+type DonutProps = { slices: TopSlice[]; active: string | null; hidden: boolean; nameOf: (id: string | null) => string; colorOf: (id: string | null) => string; onOpen: (key: string) => void; highlight: Highlight };
 
 /** The ring: one tab stop, arrows move between slices, Enter or Space opens one. */
 function Donut({ slices, active, hidden, nameOf, colorOf, onOpen, highlight }: DonutProps) {

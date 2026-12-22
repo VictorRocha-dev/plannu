@@ -1,7 +1,7 @@
 import { ArrowDownLeftIcon, ArrowUpRightIcon, ChevronRightIcon } from "@/components/icons";
 import { isQuoted } from "@/domain/investments";
 import { cx } from "@/lib/cx";
-import type { Holding } from "@/server/investments";
+import type { Holding } from "@/server/api/investments";
 import { AssetMark } from "../AssetMark";
 import { useInvestmentsArea } from "../InvestmentsShell";
 import { resultChip } from "../PositionResult";

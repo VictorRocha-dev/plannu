@@ -1,8 +1,8 @@
 import type { IsoDate } from "@/domain/dates";
 import { isQuoted, type AssetClass, type FixedProduct, type IndexKind } from "@/domain/investments";
 import type { Account } from "@/domain/types";
-import type { InvestmentInput, InvestmentMoveInput, MoneySide } from "@/server/investments";
-import type { MarketAsset } from "@/server/market/types";
+import type { InvestmentInput, InvestmentMoveInput, MoneySide } from "@/server/api/investments";
+import type { MarketAsset } from "@/server/api/market-types";
 import { followTerms, PRODUCT_NAMES } from "./classes";
 import { everydayAccount } from "./moves";
 
@@ -85,7 +85,7 @@ export function entryReady(e: Entry, today: IsoDate): boolean {
   return e.class !== "fixed" || e.index === "savings" || (e.rate ?? 0) > 0;
 }
 
-export function entryInput(e: Entry, accountId: number): InvestmentInput {
+export function entryInput(e: Entry, accountId: string): InvestmentInput {
   const quoted = isQuoted(e.class);
   const fixed = e.class === "fixed";
   return {
@@ -106,7 +106,7 @@ export function entryMove(e: Entry, side: MoneySide): InvestmentMoveInput {
  * Where the money of a new investment comes from, until the person picks: an older date was invested before the app; money
  * the account already has stays there; otherwise it leaves the everyday account.
  */
-export function suggestedSide({ date, today, total, spare, accounts, accountId }: { date: IsoDate; today: IsoDate; total: number; spare: number; accounts: Account[]; accountId: number }): MoneySide {
+export function suggestedSide({ date, today, total, spare, accounts, accountId }: { date: IsoDate; today: IsoDate; total: number; spare: number; accounts: Account[]; accountId: string }): MoneySide {
   if (date < today) return { type: "before" };
   if (spare > 0 && spare >= total) return { type: "here" };
   const everyday = everydayAccount(accounts.filter((a) => a.id !== accountId));

@@ -1,19 +1,13 @@
 import "server-only";
 import type { YearMonth } from "@/domain/dates";
 import type { Commitments, ComparisonSection } from "@/domain/report-insights";
-import type { FlowRow, Granularity, Period, ReportBasis, ReportChild, ReportGroup, ReportKind, ReportRow, ReportSection, SeriesSection } from "@/domain/reports";
+import type { FlowRow, Granularity, Period, ReportBasis, ReportKind, ReportLine, ReportSection, SeriesSection } from "@/domain/reports";
 import { apiFetch } from "../api-client";
 import { flag, lower, query } from "./http";
-import type { WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Relatórios over the Spring API. The API groups, sums, cuts the periods and compares months; the screens get what they
 // used to work out from rows, in the same shapes (domain/reports.ts and domain/report-insights.ts).
-
-/** A transaction behind a total: only what the report lists show (the API sends no more). */
-export type ApiReportRow = WithApiIds<Pick<ReportRow, "id" | "description" | "date" | "report_date" | "amount_cents" | "paid" | "account_id" | "card_id" | "installment_number" | "installment_total">>;
-export type ApiReportChild = Omit<ReportChild, "rows"> & { rows: ApiReportRow[] };
-export type ApiReportGroup = Omit<ReportGroup, "children"> & { children: ApiReportChild[] };
-export type ApiReportSection = Omit<ReportSection, "groups"> & { groups: ApiReportGroup[] };
 
 /** Filters of the category report and its lines view. Ids are the API's UUIDs. */
 export type CategoryReportArgs = {
@@ -26,36 +20,15 @@ export type CategoryReportArgs = {
   paid?: boolean;
 };
 
-// What the API answers (reports/internal/dto; the generated types do not describe them yet).
-type RowPayload = { id: string; description: string; reportDate: string; date: string; amountCents: number; paid: boolean; accountId: string | null; cardId: string | null; installmentNumber: number | null; installmentTotal: number | null };
-type ChildPayload = { key: string; name: string; isParent: boolean; totalCents: number; rows: RowPayload[] };
-type GroupPayload = { key: string; name: string; color: string; icon: string | null; totalCents: number; share: number; children: ChildPayload[] };
-type SectionPayload = { kind: "EXPENSE" | "INCOME"; totalCents: number; groups: GroupPayload[] };
-type PeriodPayload = { key: string; label: string; shortLabel: string; start: string; end: string };
-type SeriesSectionPayload = { kind: "EXPENSE" | "INCOME"; lines: { key: string; name: string; color: string; icon: string | null; valuesCents: number[] }[] };
-type FlowPayload = { key: string; label: string; incomeCents: number; expenseCents: number; resultCents: number; balanceCents: number };
-type CommitmentsPayload = {
-  months: { month: string; installmentsCents: number; fixedCents: number; totalCents: number; incomeCents: number }[];
-  plans: { key: string; description: string; categoryId: string | null; accountId: string | null; cardId: string | null; amountCents: number; nextNumber: number | null; count: number | null; left: number; owedCents: number; lastMonth: string }[];
-  fixed: { key: string; description: string; categoryId: string | null; accountId: string | null; cardId: string | null; amountCents: number; nextDate: string }[];
-};
-type ComparisonGroupPayload = {
-  key: string;
-  name: string;
-  color: string;
-  icon: string | null;
-  nowCents: number;
-  beforeCents: number;
-  diffCents: number;
-  change: number | null;
-  children: { key: string; name: string; isParent: boolean; nowCents: number; beforeCents: number; diffCents: number }[];
-};
-type ComparisonSectionPayload = { kind: "EXPENSE" | "INCOME"; nowCents: number; beforeCents: number; diffCents: number; change: number | null; up: ComparisonGroupPayload[]; down: ComparisonGroupPayload[]; same: ComparisonGroupPayload[] };
-type ComparisonPayload = { first: string; second: string; day: number | null; expenses: ComparisonSectionPayload; incomes: ComparisonSectionPayload };
+type RowPayload = Schemas["ReportRowResponse"];
+type SectionPayload = Schemas["ReportSectionResponse"];
+type SeriesSectionPayload = Schemas["SeriesSectionResponse"];
+type ComparisonGroupPayload = Schemas["ComparisonGroupResponse"];
+type ComparisonSectionPayload = Schemas["ComparisonSectionResponse"];
 
 const upper = (value: string) => value.toUpperCase();
 
-const toRow = (r: RowPayload): ApiReportRow => ({
+const toRow = (r: RowPayload): ReportLine => ({
   id: r.id,
   description: r.description,
   date: r.date,
@@ -68,7 +41,7 @@ const toRow = (r: RowPayload): ApiReportRow => ({
   installment_total: r.installmentTotal,
 });
 
-const toSection = (s: SectionPayload): ApiReportSection => ({
+const toSection = (s: SectionPayload): ReportSection => ({
   kind: lower<ReportKind>(s.kind),
   total: s.totalCents,
   groups: s.groups.map((g) => ({
@@ -85,14 +58,14 @@ const toSection = (s: SectionPayload): ApiReportSection => ({
 const filters = (args: CategoryReportArgs) => ({ month: args.month, basis: upper(args.basis), categoryIds: args.categories, accountIds: args.accounts, cardIds: args.cards, paid: args.paid });
 
 /** Categorias: expenses and incomes of a month by category, with the transactions behind each one. Answers [expenses, incomes]. */
-export async function categoryReport(args: CategoryReportArgs): Promise<ApiReportSection[]> {
-  const r = await apiFetch<{ expenses: SectionPayload; incomes: SectionPayload }>(`/reports/categories${query(filters(args))}`);
+export async function categoryReport(args: CategoryReportArgs): Promise<ReportSection[]> {
+  const r = await apiFetch<Schemas["CategoryReportResponse"]>(`/reports/categories${query(filters(args))}`);
   return [toSection(r.expenses), toSection(r.incomes)];
 }
 
 /** Categorias, as lines: the periods and one line per category in each, [expenses, incomes]. */
 export async function categorySeries(args: CategoryReportArgs & { period: Granularity }): Promise<{ periods: Period[]; sections: SeriesSection[] }> {
-  const r = await apiFetch<{ periods: PeriodPayload[]; expenses: SeriesSectionPayload; incomes: SeriesSectionPayload }>(`/reports/categories/series${query({ ...filters(args), period: upper(args.period) })}`);
+  const r = await apiFetch<Schemas["CategorySeriesResponse"]>(`/reports/categories/series${query({ ...filters(args), period: upper(args.period) })}`);
   const section = (s: SeriesSectionPayload): SeriesSection => ({ kind: lower<ReportKind>(s.kind), lines: s.lines.map((l) => ({ key: l.key, name: l.name, color: l.color, icon: l.icon, values: l.valuesCents })) });
   return {
     periods: r.periods.map((p) => ({ key: p.key, label: p.label, shortLabel: p.shortLabel, start: p.start, end: p.end })),
@@ -101,8 +74,8 @@ export async function categorySeries(args: CategoryReportArgs & { period: Granul
 }
 
 /** Tags: expenses and incomes of a month by tag, [expenses, incomes]. `sharedTags`: the tag totals add up to more than the money moved. */
-export async function tagReport(args: { month: YearMonth; basis: ReportBasis }): Promise<{ sections: ApiReportSection[]; sharedTags: boolean }> {
-  const r = await apiFetch<{ expenses: SectionPayload; incomes: SectionPayload; sharedTags: boolean }>(`/reports/tags${query({ month: args.month, basis: upper(args.basis) })}`);
+export async function tagReport(args: { month: YearMonth; basis: ReportBasis }): Promise<{ sections: ReportSection[]; sharedTags: boolean }> {
+  const r = await apiFetch<Schemas["TagReportResponse"]>(`/reports/tags${query({ month: args.month, basis: upper(args.basis) })}`);
   return { sections: [toSection(r.expenses), toSection(r.incomes)], sharedTags: r.sharedTags };
 }
 
@@ -111,13 +84,13 @@ export async function tagReport(args: { month: YearMonth; basis: ReportBasis }):
  * `expense` is negative. Over all accounts, or over one (`account`, whose transfers are money in or out).
  */
 export async function cashFlowRows(args: { month: YearMonth; period: Granularity; account?: string; includeUnpaid?: boolean }): Promise<FlowRow[]> {
-  const rows = await apiFetch<FlowPayload[]>(`/reports/cash-flow${query({ month: args.month, period: upper(args.period), accountId: args.account, includeUnpaid: args.includeUnpaid ?? false })}`);
+  const rows = await apiFetch<Schemas["FlowRowResponse"][]>(`/reports/cash-flow${query({ month: args.month, period: upper(args.period), accountId: args.account, includeUnpaid: args.includeUnpaid ?? false })}`);
   return rows.map((r) => ({ key: r.key, label: r.label, income: r.incomeCents, expense: r.expenseCents, result: r.resultCents, balance: r.balanceCents }));
 }
 
 /** Compromissos: installments and fixed expenses already entered, 12 months from the month. */
-export async function commitmentsReport(month: YearMonth): Promise<WithApiIds<Commitments>> {
-  const r = await apiFetch<CommitmentsPayload>(`/reports/commitments${query({ month })}`);
+export async function commitmentsReport(month: YearMonth): Promise<Commitments> {
+  const r = await apiFetch<Schemas["CommitmentsResponse"]>(`/reports/commitments${query({ month })}`);
   return {
     months: r.months.map((m) => ({ month: m.month, installments: m.installmentsCents, fixed: m.fixedCents, total: m.totalCents, income: m.incomeCents })),
     plans: r.plans.map((p) => ({
@@ -169,7 +142,7 @@ export type ComparisonResult = { first: YearMonth | "media"; second: YearMonth; 
  */
 export async function comparisonReport(args: { first: YearMonth | "media"; second: YearMonth; basis: ReportBasis; wholeMonth?: boolean }): Promise<ComparisonResult> {
   const ask = (wholeMonth: boolean) =>
-    apiFetch<ComparisonPayload>(`/reports/comparison${query({ first: args.first === "media" ? "average" : args.first, second: args.second, basis: upper(args.basis), wholeMonth })}`);
+    apiFetch<Schemas["ComparisonReportResponse"]>(`/reports/comparison${query({ first: args.first === "media" ? "average" : args.first, second: args.second, basis: upper(args.basis), wholeMonth })}`);
   // With whole months the API sends no day: a second call (up to today) tells the day the toggle offers.
   const [result, cut] = await Promise.all([ask(args.wholeMonth ?? false), args.wholeMonth ? ask(false) : null]);
   return {

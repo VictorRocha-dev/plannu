@@ -7,10 +7,10 @@ import { ArrowLeftIcon, FolderIcon, PlusIcon, StarIcon } from "@/components/icon
 import { Button } from "@/components/ui/Button";
 import { notify } from "@/components/ui/Toaster";
 import { cx } from "@/lib/cx";
-import { addFavoriteAction, removeFavoriteAction } from "@/server/actions";
-import type { MarketAsset, Quote } from "@/server/market/types";
-import type { Holding } from "@/server/investments";
-import type { WatchFolder } from "@/server/watchlist";
+import { addFavoriteAction, removeFavoriteAction } from "@/server/api/watchlist-actions";
+import type { MarketAsset, Quote } from "@/server/api/market-types";
+import type { Holding } from "@/server/api/investments";
+import type { WatchFolder } from "@/server/api/watchlist";
 import { AssetMark } from "../AssetMark";
 import { CLASS_INFO, CLASS_SLUGS } from "../classes";
 import { FolderPicker } from "../favorites/FolderPicker";
@@ -22,7 +22,7 @@ import { changeText, changeTone, formatPrice, offline, quantityText, realName } 
 import { useHiddenValues } from "../useHiddenValues";
 import { useMarket } from "../useMarket";
 
-type Favorite = { id: number; folder_ids: number[] };
+type Favorite = { id: string; folder_ids: string[] };
 type Props = { asset: MarketAsset; favorite: Favorite | null; folders: WatchFolder[] };
 
 /** One paper or coin: its price and chart, the person's part of it, the star of the favorites and "Adicionar à carteira". */

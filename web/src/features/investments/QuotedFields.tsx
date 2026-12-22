@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from "react";
 import type { IsoDate } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
-import type { QuotedClass } from "@/server/market/types";
+import type { QuotedClass } from "@/server/api/market-types";
 import { CLASS_INFO, quantityDecimals } from "./classes";
 import { PriceField } from "./PriceField";
 import { QuantityField } from "./QuantityField";

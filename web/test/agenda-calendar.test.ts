@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { buildItems, groupByDay, longDayLabel, monthWeeks, shortValue, statusText, summarize } from "@/features/agenda/calendar";
-import type { AppointmentOccurrence } from "@/server/appointments";
-import type { AgendaItem } from "@/server/repo";
+import type { AppointmentOccurrence } from "@/server/api/agenda";
+import type { AgendaItem } from "@/server/api/invoices";
 
 const today = "2026-12-12";
 const money = (patch: Partial<AgendaItem>): AgendaItem => ({ id: "t1", kind: "transaction", description: "Conta", date: "2026-12-15", amount_cents: -3500, paid: false, category_id: null, card_id: null, transaction: null, owed_cents: 0, ...patch });
-const appointment = (patch: Partial<AppointmentOccurrence>): AppointmentOccurrence => ({ id: 1, title: "Dentista", location: null, date: today, time: "14:00", repeat: "none", occurrence_date: today, done: false, ...patch });
+const appointment = (patch: Partial<AppointmentOccurrence>): AppointmentOccurrence => ({ id: "1", title: "Dentista", location: null, date: today, time: "14:00", repeat: "none", occurrence_date: today, done: false, ...patch });
 
 describe("monthWeeks", () => {
   it("covers the month with the neighbour days", () => {
@@ -42,7 +42,7 @@ describe("summarize", () => {
     expect(summarize(items, "2026-12", today).toPay).toEqual({ cents: 20000, count: 1 });
   });
   it("keeps today's figures while another month is on screen", () => {
-    const s = summarize(buildItems([money({ date: today })], [appointment({}), appointment({ id: 2, done: true })]), "2027-03", today);
+    const s = summarize(buildItems([money({ date: today })], [appointment({}), appointment({ id: "2", done: true })]), "2027-03", today);
     expect(s.today.appointments).toHaveLength(1);
     expect(s.today.bills).toBe(1);
     expect(s.counts.appointments).toBe(0);
@@ -65,7 +65,7 @@ describe("texts", () => {
     expect(longDayLabel("2026-12-15")).toBe("Terça, 15 de dezembro");
   });
   it("puts appointments before bills in a day, done ones last, and leaves paid bills out", () => {
-    const day = groupByDay(buildItems([money({ id: "paid", date: today, paid: true }), money({ id: "open", date: today })], [appointment({ id: 1, done: true }), appointment({ id: 2 })])).get(today)!;
+    const day = groupByDay(buildItems([money({ id: "paid", date: today, paid: true }), money({ id: "open", date: today })], [appointment({ id: "1", done: true }), appointment({ id: "2" })])).get(today)!;
     expect(day.map((i) => i.key)).toEqual([`a2-${today}`, "open", `a1-${today}`]);
   });
 });

@@ -10,10 +10,10 @@ import { MoneyField } from "@/components/ui/MoneyField";
 import { Select } from "@/components/ui/Select";
 import { notify } from "@/components/ui/Toaster";
 import { monthLabel, todayIso, type YearMonth } from "@/domain/dates";
-import { payInvoiceAction } from "@/server/actions";
+import { payInvoiceAction } from "@/server/api/invoices-actions";
 
 /** "Pagar fatura": takes the amount from an account (default: the card's payment account). */
-export function PayInvoiceDialog({ open, onClose, cardId, month, owedCents }: { open: boolean; onClose: () => void; cardId: number; month: YearMonth; owedCents: number }) {
+export function PayInvoiceDialog({ open, onClose, cardId, month, owedCents }: { open: boolean; onClose: () => void; cardId: string; month: YearMonth; owedCents: number }) {
   const refs = useLookup();
   const card = refs.card(cardId);
   const [account, setAccount] = useState(card?.payment_account_id ? `a${card.payment_account_id}` : refs.accounts[0] ? `a${refs.accounts[0].id}` : "");
@@ -26,7 +26,7 @@ export function PayInvoiceDialog({ open, onClose, cardId, month, owedCents }: { 
   const save = () =>
     start(async () => {
       if (!account) return setError("Escolha a conta.");
-      const r = await payInvoiceAction({ card_id: cardId, month, account_id: Number(account.slice(1)), amount_cents: amount ?? 0, date });
+      const r = await payInvoiceAction({ card_id: cardId, month, account_id: account.slice(1), amount_cents: amount ?? 0, date });
       if (!r.ok) return setError(r.error);
       notify.success("Pagamento registrado.");
       onClose();

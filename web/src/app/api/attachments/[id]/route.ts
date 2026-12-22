@@ -1,26 +1,20 @@
-import { attachmentFile } from "@/server/attachments";
-import { getQ } from "@/server/db";
+import { isId } from "@/domain/ids";
+import { attachmentFile } from "@/server/api/attachments";
+import { apiFailure } from "@/server/api/route";
 import { authorize } from "@/server/route-guard";
 
-/** RFC 5987 value: everything outside the safe set is percent-encoded. */
-const encodeName = (name: string) => encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+const NOT_FOUND = "Anexo não encontrado.";
 
-/** The file itself, shown in the browser; `?download=1` saves it instead. */
+/** The file itself, shown in the browser; `?download=1` saves it instead. The API sends the headers that keep it inert (nosniff, sandbox). */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { denied } = await authorize(request);
   if (denied) return denied;
-  const id = Number((await params).id);
-  const file = Number.isInteger(id) && id > 0 ? await attachmentFile(await getQ(), id) : undefined;
-  if (!file) return Response.json({ error: "Anexo não encontrado." }, { status: 404 });
-  const disposition = new URL(request.url).searchParams.has("download") ? "attachment" : "inline";
-  const ascii = file.name.normalize("NFD").replace(/[^\x20-\x7e]/g, "").replace(/["\\]/g, "");
-  return new Response(file.content, {
-    headers: {
-      "Content-Type": file.mime,
-      "Content-Length": String(file.content.byteLength),
-      "Content-Disposition": `${disposition}; filename="${ascii}"; filename*=UTF-8''${encodeName(file.name)}`,
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": "private, no-cache",
-    },
-  });
+  const id = (await params).id;
+  if (!isId(id)) return Response.json({ error: NOT_FOUND }, { status: 404 });
+  try {
+    const file = await attachmentFile(id, { download: new URL(request.url).searchParams.has("download") });
+    return file ?? Response.json({ error: NOT_FOUND }, { status: 404 });
+  } catch (err) {
+    return apiFailure(err, { notFound: NOT_FOUND, failed: { status: 502, error: "Não foi possível abrir o anexo. Tente de novo." } });
+  }
 }

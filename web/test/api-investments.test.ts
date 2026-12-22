@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
 vi.mock("../src/server/api-client", () => ({ apiFetch: mocks.apiFetch, ApiError: mocks.ApiError }));
 vi.mock("next/server", () => ({ after: (task: () => unknown) => mocks.afterTasks.push(task) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({
   requireUser: mocks.requireUser,
   UnauthorizedError: class UnauthorizedError extends Error {},

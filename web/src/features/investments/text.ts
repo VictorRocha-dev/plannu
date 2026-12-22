@@ -2,7 +2,7 @@ import { todayIso, type IsoDate } from "@/domain/dates";
 import { isQuoted, type AssetClass, type FixedTerms } from "@/domain/investments";
 import { formatBRL } from "@/domain/money";
 import { formatPercent } from "@/lib/format";
-import type { Holding, Portfolio } from "@/server/investments";
+import type { Holding, Portfolio } from "@/server/api/investments";
 
 // What the investments page says about money, prices and dates. Pure functions.
 

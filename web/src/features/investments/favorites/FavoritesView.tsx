@@ -11,9 +11,9 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { notify } from "@/components/ui/Toaster";
 import { ActionMenu, type MenuAction } from "@/features/transactions/ActionMenu";
 import { cx } from "@/lib/cx";
-import { addFavoriteAction, deleteWatchFolderAction, removeFavoriteAction, saveWatchFolderAction, setFavoriteFoldersAction } from "@/server/actions";
-import type { MarketAsset, QuotedClass } from "@/server/market/types";
-import type { Favorite, WatchFolder, Watchlist } from "@/server/watchlist";
+import { addFavoriteAction, deleteWatchFolderAction, removeFavoriteAction, saveWatchFolderAction, setFavoriteFoldersAction } from "@/server/api/watchlist-actions";
+import type { MarketAsset, QuotedClass } from "@/server/api/market-types";
+import type { Favorite, WatchFolder, Watchlist } from "@/server/api/watchlist";
 import { AssetMark } from "../AssetMark";
 import { assetPath, CLASS_INFO, QUOTED_CLASSES } from "../classes";
 import { MarketList } from "../MarketList";
@@ -25,11 +25,11 @@ type Open = { type: "add" } | { type: "folder"; folder: WatchFolder | null } | {
 /** "Favoritos": papers and coins followed with or without investing, in folders of the person's own. */
 export function FavoritesView({ watchlist }: { watchlist: Watchlist }) {
   const { folders, favorites } = watchlist;
-  const [folderId, setFolderId] = useState<number | null>(null);
+  const [folderId, setFolderId] = useState<string | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const folder = folders.find((f) => f.id === folderId) ?? null;
   const shown = folder ? favorites.filter((f) => f.folder_ids.includes(folder.id)) : favorites;
-  const count = (id: number) => favorites.filter((f) => f.folder_ids.includes(id)).length;
+  const count = (id: string) => favorites.filter((f) => f.folder_ids.includes(id)).length;
 
   return (
     <Block
@@ -229,7 +229,7 @@ function AddFavoriteDialog({ favorites, folder, onClose }: { favorites: Favorite
   );
 }
 
-function FolderDialog({ folder, onClose, onSaved }: { folder: WatchFolder | null; onClose: () => void; onSaved: (id: number) => void }) {
+function FolderDialog({ folder, onClose, onSaved }: { folder: WatchFolder | null; onClose: () => void; onSaved: (id: string) => void }) {
   const [name, setName] = useState(folder?.name ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

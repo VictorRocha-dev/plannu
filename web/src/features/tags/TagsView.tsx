@@ -9,7 +9,7 @@ import { TextField } from "@/components/ui/Field";
 import { notify } from "@/components/ui/Toaster";
 import type { Tag } from "@/domain/types";
 import { plural } from "@/lib/text";
-import { deleteTagAction, saveTagAction } from "@/server/actions";
+import { deleteTagAction, saveTagAction } from "@/server/api/catalog-actions";
 
 export function TagsView({ tags }: { tags: Tag[] }) {
   const [editing, setEditing] = useState<Tag | "new" | null>(null);

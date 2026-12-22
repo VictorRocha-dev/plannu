@@ -11,7 +11,7 @@ import { type AssetClass } from "@/domain/investments";
 import { formatAmount } from "@/domain/money";
 import { formatPercent } from "@/lib/format";
 import { cx } from "@/lib/cx";
-import type { Holding, Portfolio } from "@/server/investments";
+import type { Holding, Portfolio } from "@/server/api/investments";
 import { CLASS_INFO, CLASS_ORDER } from "../classes";
 import { HoldingDrawer } from "../HoldingDrawer";
 import { useInvestmentsArea } from "../InvestmentsShell";
@@ -26,11 +26,11 @@ type Tab = "assets" | "classes" | "sectors";
 const ALL = "all";
 
 /** "Carteira": every investment, by kind, to search, filter and sort; and how the money is split by kind and by sector. */
-export function PortfolioView({ portfolio, initialOpen }: { portfolio: Portfolio; initialOpen: number | null }) {
+export function PortfolioView({ portfolio, initialOpen }: { portfolio: Portfolio; initialOpen: string | null }) {
   const { accounts, today, openAdd, openImport } = useInvestmentsArea();
   const [hidden] = useHiddenValues();
   const [tab, setTab] = useState<Tab>("assets");
-  const [openId, setOpenId] = useState<number | null>(initialOpen);
+  const [openId, setOpenId] = useState<string | null>(initialOpen);
   const open = openHoldings(portfolio);
   const closed = portfolio.holdings.filter((h) => h.closed);
   const share = resultShare(portfolio.result_cents, portfolio.cost_cents);
@@ -95,7 +95,7 @@ export function PortfolioView({ portfolio, initialOpen }: { portfolio: Portfolio
   );
 }
 
-function Assets({ holdings, total, hidden, onOpen }: { holdings: Holding[]; total: number; hidden: boolean; onOpen: (id: number) => void }) {
+function Assets({ holdings, total, hidden, onOpen }: { holdings: Holding[]; total: number; hidden: boolean; onOpen: (id: string) => void }) {
   const { openAdd } = useInvestmentsArea();
   const [text, setText] = useState("");
   const [assetClass, setAssetClass] = useState<AssetClass | null>(null);
@@ -212,7 +212,7 @@ function Shares({ items, noun, total, hidden }: { items: ShareItem[]; noun: [str
 }
 
 /** Investments with nothing left, folded by default. */
-function Closed({ holdings, hidden, onOpen }: { holdings: Holding[]; hidden: boolean; onOpen: (id: number) => void }) {
+function Closed({ holdings, hidden, onOpen }: { holdings: Holding[]; hidden: boolean; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <Block

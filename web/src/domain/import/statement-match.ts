@@ -7,7 +7,7 @@ import { descriptionKey, descriptionWords, similarDescriptions } from "./stateme
 
 /** A lançamento of the same account or card, with its amount as seen from it (signed). */
 export type ExistingTransaction = {
-  id: number;
+  id: string;
   date: IsoDate;
   purchase_date: IsoDate;
   amount_cents: number;
@@ -15,7 +15,7 @@ export type ExistingTransaction = {
   import_key: string | null;
 };
 
-export type Duplicate = { reason: "key" | "similar"; transaction_id: number };
+export type Duplicate = { reason: "key" | "similar"; transaction_id: string };
 
 /** Days between two ISO dates (absolute). */
 const daysApart = (a: IsoDate, b: IsoDate) => Math.abs(Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10)) - Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10))) / 86_400_000;
@@ -26,7 +26,7 @@ const daysApart = (a: IsoDate, b: IsoDate) => Math.abs(Date.UTC(+a.slice(0, 4), 
  * stands for one row only: two equal coffees in the file and one in the app leave one of them new.
  */
 export function findDuplicates(rows: StatementRow[], existing: ExistingTransaction[], days = 2): (Duplicate | null)[] {
-  const used = new Set<number>();
+  const used = new Set<string>();
   const byKey = new Map<string, ExistingTransaction[]>();
   for (const t of existing) if (t.import_key) byKey.set(t.import_key, [...(byKey.get(t.import_key) ?? []), t]);
   const out: (Duplicate | null)[] = rows.map((r) => {
@@ -53,17 +53,17 @@ export function findDuplicates(rows: StatementRow[], existing: ExistingTransacti
 }
 
 /** A past lançamento with a category, newest first. */
-export type CategorizedTransaction = { description: string; amount_cents: number; category_id: number };
+export type CategorizedTransaction = { description: string; amount_cents: number; category_id: string };
 
 /**
  * The category most used by past lançamentos of similar description (same first meaningful words) and the same direction
  * (expense or income). Ties go to the newest. `allowed` keeps out archived or deleted categories and those of the other kind.
  */
-export function suggestCategories(rows: { description: string; amount_cents: number }[], history: CategorizedTransaction[], allowed: (categoryId: number, income: boolean) => boolean): (number | null)[] {
-  const tally = new Map<string, Map<number, { n: number; order: number }>>();
-  const count = (key: string, id: number, order: number) => {
+export function suggestCategories(rows: { description: string; amount_cents: number }[], history: CategorizedTransaction[], allowed: (categoryId: string, income: boolean) => boolean): (string | null)[] {
+  const tally = new Map<string, Map<string, { n: number; order: number }>>();
+  const count = (key: string, id: string, order: number) => {
     if (!key) return;
-    const ids = tally.get(key) ?? new Map<number, { n: number; order: number }>();
+    const ids = tally.get(key) ?? new Map<string, { n: number; order: number }>();
     const cur = ids.get(id);
     ids.set(id, { n: (cur?.n ?? 0) + 1, order: cur?.order ?? order });
     tally.set(key, ids);

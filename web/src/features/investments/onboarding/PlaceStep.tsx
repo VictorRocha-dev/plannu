@@ -51,7 +51,7 @@ export function PlaceStep({ draft, setup, onChange }: Props) {
         label="Qual conta"
         options={others.map((a) => ({ ...accountOption(a), description: setup.investmentIds.includes(a.id) ? "Já tem seus investimentos" : formatBRL(a.balance_cents) }))}
         value={draft.existingId ? `a${draft.existingId}` : ""}
-        onChange={(v) => onChange({ existingId: Number(v.slice(1)) })}
+        onChange={(v) => onChange({ existingId: v.slice(1) })}
         placeholder="Escolha a conta"
       />
     </ChoiceCard>

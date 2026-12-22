@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { pageClasses } from "@/components/layout/Page";
 import type { IsoDate } from "@/domain/dates";
-import type { BudgetView as BudgetData, UsualIncome } from "@/server/budget";
+import type { BudgetView as BudgetData, UsualIncome } from "@/server/api/budget";
 import { BudgetSummary } from "./BudgetSummary";
 import { BudgetWizard } from "./BudgetWizard";
 import { PartsCard } from "./PartsCard";

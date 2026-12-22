@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/Switch";
 import { formatBRL } from "@/domain/money";
 import { axisMoney } from "@/features/reports/chartMath";
 import { cx } from "@/lib/cx";
-import type { HistoryRange } from "@/server/market/types";
+import type { HistoryRange } from "@/server/api/market-types";
 import { pointLabel } from "../chart";
 import { useInvestmentsArea } from "../InvestmentsShell";
 import { changeText, changeTone, maskedSigned } from "../text";

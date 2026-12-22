@@ -12,9 +12,9 @@ import { encodeFile, MAX_FILE_BYTES, MAX_FILES, MAX_ROWS, type FileLayout, type 
 import { assetOutcome, type ImportPlan } from "@/domain/import/b3-plan";
 import { cx } from "@/lib/cx";
 import { playFeedback, primeFeedback } from "@/lib/feedback";
-import { commitInvestmentImportAction, previewInvestmentImportAction, undoInvestmentImportAction } from "@/server/investment-import-actions";
-import type { ImportResult } from "@/server/import/b3";
-import type { Portfolio } from "@/server/investments";
+import { commitInvestmentImportAction, previewInvestmentImportAction, undoInvestmentImportAction } from "@/server/api/b3-import-actions";
+import type { ImportResult } from "@/server/api/b3-import";
+import type { Portfolio } from "@/server/api/investments";
 import { maskedMoney } from "../text";
 import { useHiddenValues } from "../useHiddenValues";
 import { ImportPreview } from "./ImportPreview";
@@ -32,7 +32,7 @@ const plural = (n: number, one: string, many: string) => `${n.toLocaleString("pt
 export function B3ImportDialog({ portfolio, onClose }: { portfolio: Portfolio; onClose: () => void }) {
   const accounts = portfolio.accounts.filter((a) => !a.archived);
   const [step, setStep] = useState<Step>("account");
-  const [accountId, setAccountId] = useState<number | null>(accounts[0]?.id ?? null);
+  const [accountId, setAccountId] = useState<string | null>(accounts[0]?.id ?? null);
   const [files, setFiles] = useState<ParsedFile[]>([]);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
   const [reading, setReading] = useState(false);
@@ -241,11 +241,11 @@ function summaryText(t: { moves: number; assets: number; dividends: number }, hi
   return `${parts.join(" · ")}. Os repetidos vêm desmarcados.`;
 }
 
-function AccountStep({ accounts, accountId, onChange }: { accounts: Portfolio["accounts"]; accountId: number | null; onChange: (id: number) => void }) {
+function AccountStep({ accounts, accountId, onChange }: { accounts: Portfolio["accounts"]; accountId: string | null; onChange: (id: string) => void }) {
   return (
     <div className="flex flex-col gap-5">
       {accounts.length > 1 ? (
-        <Select label="Conta de investimentos" options={accounts.map((a) => accountOption(a))} value={accountId ? `a${accountId}` : ""} onChange={(v) => onChange(Number(v.slice(1)))} />
+        <Select label="Conta de investimentos" options={accounts.map((a) => accountOption(a))} value={accountId ? `a${accountId}` : ""} onChange={(v) => onChange(v.slice(1))} />
       ) : accounts.length ? (
         <p className="text-[14.5px] text-ink-muted">
           Os investimentos vão para <span className="font-semibold text-ink">{accounts[0].name}</span>.

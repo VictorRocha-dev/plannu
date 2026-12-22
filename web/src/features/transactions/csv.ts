@@ -16,12 +16,12 @@ export const csvText = (text: string | null | undefined) => {
 
 export const csvAmount = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 
-type Lookup = (id: number | null) => { name: string } | undefined;
+type Lookup = (id: string | null) => { name: string } | undefined;
 /** The lookups of `useLookup()`. Archived accounts and cards are not in them. */
-export type CsvLookup = { account: Lookup; card: Lookup; category: Lookup; tag: (id: number) => { name: string } | undefined };
+export type CsvLookup = { account: Lookup; card: Lookup; category: Lookup; tag: (id: string) => { name: string } | undefined };
 
 export function transactionsCsv(rows: Transaction[], refs: CsvLookup): string {
-  const accountName = (id: number | null) => (id ? (refs.account(id)?.name ?? "Conta arquivada") : "");
+  const accountName = (id: string | null) => (id ? (refs.account(id)?.name ?? "Conta arquivada") : "");
   const lines = rows.map((t) => {
     const onCard = t.card_id !== null && t.type !== "invoice_payment";
     return [
@@ -36,7 +36,7 @@ export function transactionsCsv(rows: Transaction[], refs: CsvLookup): string {
       csvText(refs.category(t.category_id)?.name),
       csvText(
         (t.tag_ids?.split(",") ?? [])
-          .map((id) => refs.tag(Number(id))?.name)
+          .map((id) => refs.tag(id)?.name)
           .filter(Boolean)
           .join(", "),
       ),

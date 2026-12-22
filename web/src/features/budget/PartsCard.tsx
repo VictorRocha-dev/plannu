@@ -5,7 +5,7 @@ import { ChevronRightIcon } from "@/components/icons";
 import { buttonClasses } from "@/components/ui/Button";
 import type { IsoDate } from "@/domain/dates";
 import { cx } from "@/lib/cx";
-import type { BudgetView } from "@/server/budget";
+import type { BudgetView } from "@/server/api/budget";
 import { shortMoney } from "../reserve/status";
 import { budgetHref, FREE_SLUG, NONE_SLUG } from "./links";
 import { coveredText, PartBar, partText, slicesOf, usageText, type Slice } from "./parts";

@@ -6,7 +6,7 @@ import { Button, buttonClasses } from "@/components/ui/Button";
 import type { IsoDate } from "@/domain/dates";
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 import { ProgressBar } from "../reserve/ProgressBar";
 import { linkedAccounts, MOOD_SCENES, reserveStatus, shortMoney } from "../reserve/status";
 import { useReserveMove, useYelReaction } from "../reserve/useReserveMove";

@@ -13,6 +13,6 @@ export function tagToCreate(term: string, names: string[]): string | null {
 
 /** Splits the field's values into what the server action takes. */
 export const tagInput = (values: string[]) => ({
-  tag_ids: values.filter((v) => newTagName(v) === null).map(Number),
+  tag_ids: values.filter((v) => newTagName(v) === null),
   new_tags: values.map(newTagName).filter((name): name is string => name !== null),
 });

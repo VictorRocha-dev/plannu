@@ -3,7 +3,7 @@ import { TrashIcon } from "@/components/icons";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { notify } from "@/components/ui/Toaster";
-import { deleteBudgetAction } from "@/server/actions";
+import { deleteBudgetAction } from "@/server/api/budget-actions";
 
 /** "Excluir orçamento" and its confirmation. */
 export function DeleteBudget({ disabled, onDeleted, onError }: { disabled: boolean; onDeleted: () => void; onError: (message: string) => void }) {

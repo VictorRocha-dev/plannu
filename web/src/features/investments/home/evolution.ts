@@ -1,5 +1,5 @@
 import { addDays, type IsoDate } from "@/domain/dates";
-import type { HistoryRange } from "@/server/market/types";
+import type { HistoryRange } from "@/server/api/market-types";
 import { RANGE_OPTIONS, rangeWords } from "../chart";
 import { useMarket } from "../useMarket";
 

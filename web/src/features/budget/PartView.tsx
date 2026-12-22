@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { BudgetPlace, PartKind, PartStatus } from "@/domain/budget";
 import { shortDate, type IsoDate } from "@/domain/dates";
 import type { Transaction } from "@/domain/types";
-import type { BudgetView } from "@/server/budget";
+import type { BudgetView } from "@/server/api/budget";
 import { shortMoney } from "../reserve/status";
 import { BulkBar, useSelection } from "../transactions/BulkSelection";
 import { groupByDate } from "../transactions/totals";

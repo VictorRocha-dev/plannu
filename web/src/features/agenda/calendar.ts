@@ -1,8 +1,8 @@
 import { addDays, daysInMonth, firstDay, monthOf, MONTH_NAMES, type IsoDate, type YearMonth } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import { weekdayOf } from "@/domain/quick-add";
-import type { AppointmentOccurrence, AppointmentRepeat } from "@/server/appointments";
-import type { AgendaItem } from "@/server/repo";
+import type { AppointmentOccurrence, AppointmentRepeat } from "@/server/api/agenda";
+import type { AgendaItem } from "@/server/api/invoices";
 
 // Pure view model of the Agenda screen.
 

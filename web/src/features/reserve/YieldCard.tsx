@@ -9,7 +9,7 @@ import { annualYield, yieldAlone } from "@/domain/reserve";
 import type { Account } from "@/domain/types";
 import { useStoredState } from "@/hooks/useStoredState";
 import { plural } from "@/lib/format";
-import type { Reserve, ReserveMonth } from "@/server/reserve";
+import type { Reserve, ReserveMonth } from "@/server/api/reserve";
 import { PendingYield } from "./PendingYield";
 import { PlanRow, yieldOf } from "./PlanSummary";
 import { shortMoney } from "./status";

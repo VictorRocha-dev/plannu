@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { savePreferences, type Preferences } from "./preferences";
 
 export async function savePreferencesAction(preferences: Preferences): Promise<ActionResult> {

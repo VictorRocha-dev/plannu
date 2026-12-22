@@ -4,7 +4,7 @@ import { cx } from "@/lib/cx";
 import { formatMoneyInput, readTypedMoney } from "@/components/ui/MoneyField";
 import { Spinner } from "@/components/ui/Spinner";
 import { brDate, type IsoDate } from "@/domain/dates";
-import type { QuotedClass } from "@/server/market/types";
+import type { QuotedClass } from "@/server/api/market-types";
 import { quoteLine } from "./market-status";
 import { cleanQuantity, formatPrice, priceDecimals, priceInput, readQuantity } from "./text";
 import { useMarket } from "./useMarket";

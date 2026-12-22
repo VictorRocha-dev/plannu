@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), requireUser: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({
   requireUser: mocks.requireUser,
   UnauthorizedError: class UnauthorizedError extends Error {},
@@ -77,6 +78,8 @@ describe("toTransaction", () => {
       budget_rule: null,
       budget_part_id: null,
       attachment_count: 3,
+      reserve_kind: null,
+      investment_kind: null,
     });
   });
 
@@ -135,50 +138,27 @@ describe("reads", () => {
     expect(await t.transactionDetails(T1)).toBeNull();
   });
 
-  it("finds the full rows of some ids in one read of their period", async () => {
+  it("finds the full rows of some ids by id, in chunks of 200 read in parallel", async () => {
     mocks.apiFetch.mockResolvedValue({ items: [payload(), payload({ id: T2 })], totals: {} });
-    const found = await t.transactionsById([T2], { start: "2026-12-01", end: "2026-12-31" }, { types: ["expense"] });
-    expect([...found.keys()]).toEqual([T2]);
+    const found = await t.transactionsByIds([T2, T2]);
+    expect([...found.keys()]).toEqual([T1, T2]);
     expect(mocks.apiFetch).toHaveBeenCalledTimes(1);
-    expect(await t.transactionsById([], { start: "2026-12-01", end: "2026-12-31" })).toEqual(new Map());
+    expect(new URL(`http://x${mocks.apiFetch.mock.calls[0][0] as string}`).searchParams.getAll("ids")).toEqual([T2]);
+    expect(await t.transactionsByIds([])).toEqual(new Map());
     expect(mocks.apiFetch).toHaveBeenCalledTimes(1);
+    const many = Array.from({ length: 450 }, (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`);
+    mocks.apiFetch.mockClear();
+    await t.transactionsByIds(many);
+    expect(mocks.apiFetch).toHaveBeenCalledTimes(3);
   });
-});
 
-describe("categoryExpenses", () => {
-  const row = (id: string, over: Record<string, unknown> = {}) => ({ id, description: "Mercado", reportDate: "2026-12-10", date: "2026-12-10", amountCents: -500, paid: false, accountId: A, cardId: null, installmentNumber: null, installmentTotal: null, ...over });
-
-  it("asks the report for the family and fills the rows from one read of their period", async () => {
-    mocks.apiFetch.mockResolvedValueOnce([row(T1), row(T2, { date: "2026-12-20" })]).mockResolvedValueOnce({ items: [payload({ id: T2, categoryId: C }), payload({ id: T1 })], totals: {} });
-    const rows = await t.categoryExpenses("2026-12", [B, C]);
-    expect(rows.map((r) => [r.id, r.category_id])).toEqual([
-      [T1, B],
-      [T2, C],
+  it("answers the balance at the end of each day as a date map", async () => {
+    mocks.apiFetch.mockResolvedValueOnce([
+      { date: "2026-12-01", balanceCents: 1000 },
+      { date: "2026-12-02", balanceCents: -50 },
     ]);
-    const first = new URL(`http://x${mocks.apiFetch.mock.calls[0][0] as string}`);
-    expect(first.pathname).toBe("/reports/overview/category-expenses");
-    expect(first.searchParams.get("month")).toBe("2026-12");
-    expect(first.searchParams.getAll("categoryIds")).toEqual([B, C]);
-    expect(first.searchParams.has("uncategorized")).toBe(false);
-    const second = new URL(`http://x${mocks.apiFetch.mock.calls[1][0] as string}`);
-    expect(second.searchParams.get("start")).toBe("2026-12-10");
-    expect(second.searchParams.get("end")).toBe("2026-12-20");
-    expect(second.searchParams.getAll("kinds")).toEqual(["EXPENSE"]);
-    expect(second.searchParams.getAll("categoryIds")).toEqual([B, C]);
-  });
-
-  it("reads the whole period when 'Sem categoria' is in the family, and falls back to the report row", async () => {
-    mocks.apiFetch.mockResolvedValueOnce([row(T1, { cardId: B, purchaseDate: undefined, reportDate: "2026-11-30", installmentNumber: 1, installmentTotal: 3 })]).mockResolvedValueOnce({ items: [], totals: {} });
-    const rows = await t.categoryExpenses("2026-12", [null]);
-    expect(new URL(`http://x${mocks.apiFetch.mock.calls[0][0] as string}`).searchParams.get("uncategorized")).toBe("true");
-    expect(new URL(`http://x${mocks.apiFetch.mock.calls[1][0] as string}`).searchParams.has("categoryIds")).toBe(false);
-    expect(rows[0]).toMatchObject({ id: T1, type: "expense", amount_cents: -500, purchase_date: "2026-11-30", card_id: B, installment_total: 3, paid: 0 });
-  });
-
-  it("answers nothing without a second read when the report is empty", async () => {
-    mocks.apiFetch.mockResolvedValueOnce([]);
-    expect(await t.categoryExpenses("2026-12", [B])).toEqual([]);
-    expect(mocks.apiFetch).toHaveBeenCalledTimes(1);
+    expect(await t.dailyBalances("2026-12-01", "2026-12-31")).toEqual({ "2026-12-01": 1000, "2026-12-02": -50 });
+    expect(mocks.apiFetch).toHaveBeenCalledWith("/transactions/daily-balances?start=2026-12-01&end=2026-12-31");
   });
 });
 
@@ -314,7 +294,6 @@ describe("server actions", () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.apiFetch.mockRejectedValue(new ApiError(500, "Boom"));
     expect(await actions.transactionDetailsAction(T1)).toEqual({ ok: false, error: "Não foi possível carregar o lançamento." });
-    expect(await actions.categoryExpensesAction("2026-12", [B])).toEqual({ ok: false, error: "Não foi possível carregar os lançamentos." });
     expect(await actions.deleteTransactionAction(T1, "one")).toEqual({ ok: false, error: "Não foi possível salvar. Tente de novo." });
     log.mockRestore();
   });

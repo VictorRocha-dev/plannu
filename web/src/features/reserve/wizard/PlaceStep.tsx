@@ -12,7 +12,7 @@ const POPULAR = popularBanks(["nubank", "itau", "intermedium", "bradesco", "sant
 export function PlaceStep({ draft, setup, onChange }: StepProps) {
   const name = useId();
   const linked = setup.choices.filter((a) => setup.linkedIds.includes(a.id));
-  const setIds = (accountIds: number[]) => onChange({ accountIds });
+  const setIds = (accountIds: string[]) => onChange({ accountIds });
   const setExtra = (extra: number | null) => onChange({ extra });
   const keptExtra = setup.keepsExtra ? <MoneyField label="Guardado fora do app" value={draft.extra} onChange={setExtra} hint="Continua somando na reserva, junto com as contas." /> : null;
   return (

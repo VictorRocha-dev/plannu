@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { currentTokens } from "./session-token";
 
 // Calls to the Spring API from server code (actions, Route Handlers, pages), as the signed-in user: the access token comes
@@ -34,11 +35,7 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(typeof status === "number" ? status : response.status, typeof title === "string" ? title : response.statusText || "Erro na API", typeof detail === "string" ? detail : undefined, typeof type === "string" ? type : undefined, extensions);
 }
 
-/**
- * fetch against API_URL with the user's bearer token and JSON headers. Returns the parsed JSON (undefined on 204); any
- * non-2xx answer throws ApiError. `path` is relative to the API ("/v1/...") so the token never goes to another host.
- */
-export async function apiFetch<T = unknown>(path: string, { json, headers, ...init }: ApiInit = {}): Promise<T> {
+async function request<T>(path: string, { json, headers, ...init }: ApiInit = {}): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//")) throw new Error("apiFetch expects a path starting with a single '/'.");
   const tokens = await currentTokens();
   if (!tokens?.accessToken || tokens.error) throw new ApiError(401, "Sessão expirada", "Entre de novo.");
@@ -50,6 +47,19 @@ export async function apiFetch<T = unknown>(path: string, { json, headers, ...in
   if (!response.ok) throw await toApiError(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+// A plain GET is asked once per request (React cache): the layout and the page, or two widgets, may want the same list.
+const readOnce = cache((path: string) => request<unknown>(path));
+
+/**
+ * fetch against API_URL with the user's bearer token and JSON headers. Returns the parsed JSON (undefined on 204); any
+ * non-2xx answer throws ApiError. `path` is relative to the API ("/v1/...") so the token never goes to another host.
+ * The same GET twice in one request is one call to the API.
+ */
+export async function apiFetch<T = unknown>(path: string, init: ApiInit = {}): Promise<T> {
+  const plainRead = (init.method === undefined || init.method === "GET") && init.json === undefined && init.headers === undefined;
+  return plainRead ? ((await readOnce(path)) as T) : request<T>(path, init);
 }
 
 export type RawInit = {

@@ -11,9 +11,9 @@ import { notify } from "@/components/ui/Toaster";
 import { CATEGORY_COLORS, CATEGORY_ICONS } from "@/config/category-icons";
 import type { Category } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { saveCategoryAction } from "@/server/actions";
+import { saveCategoryAction } from "@/server/api/catalog-actions";
 
-export type CategoryDraft = { category: Category | null; kind: "expense" | "income"; parentId: number | null };
+export type CategoryDraft = { category: Category | null; kind: "expense" | "income"; parentId: string | null };
 
 /** "Nova categoria" / "Editar categoria": name, icon, color and (optionally) the main category it belongs to. */
 export function CategoryDialog({ draft, parents, onClose }: { draft: CategoryDraft; parents: Category[]; onClose: () => void }) {
@@ -29,7 +29,7 @@ export function CategoryDialog({ draft, parents, onClose }: { draft: CategoryDra
 
   const save = () =>
     start(async () => {
-      const r = await saveCategoryAction({ name, kind: draft.kind, color, icon, parent_id: parentId !== "none" ? Number(parentId) : null }, c?.id);
+      const r = await saveCategoryAction({ name, kind: draft.kind, color, icon, parent_id: parentId !== "none" ? parentId : null }, c?.id);
       if (!r.ok) {
         setError(r.error);
         return;

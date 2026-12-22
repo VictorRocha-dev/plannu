@@ -4,7 +4,6 @@ import type { ExistingMove, ImportPlan, PlannedAsset, PlannedMove, PlannedNote }
 import { ApiError, apiFetch } from "../api-client";
 import { lower, toTerms, type HoldingPayload } from "./investment-wire";
 import { segment } from "./http";
-import type { WithApiIds } from "./types";
 
 // Import of investments from the B3 files over the Spring API. The browser reads the spreadsheets and sends their rows in
 // the compact form of `WireFile`; they are opened here into what the API takes, and the API checks everything again.
@@ -82,7 +81,7 @@ const toPlannedMove = (m: PlannedMovePayload): PlannedMove => ({
   duplicate: m.duplicate,
 });
 
-const toPlannedAsset = (a: PlannedAssetPayload): WithApiIds<PlannedAsset> => ({
+const toPlannedAsset = (a: PlannedAssetPayload): PlannedAsset => ({
   key: a.key,
   class: lower(a.assetClass) as PlannedAsset["class"],
   symbol: a.symbol,
@@ -99,7 +98,7 @@ const toPlannedAsset = (a: PlannedAssetPayload): WithApiIds<PlannedAsset> => ({
 });
 
 /** What the files propose for the account. Saves nothing. */
-export async function previewB3(files: WireFile[], accountId: string): Promise<WithApiIds<ImportPlan>> {
+export async function previewB3(files: WireFile[], accountId: string): Promise<ImportPlan> {
   const plan = await apiFetch<ImportPlanPayload>("/investments/imports/b3/preview", { method: "POST", json: { accountId, files: files.map(expandFile) } });
   return {
     files: plan.files.map((f) => ({ name: f.name, layout: lower(f.layout) as ImportPlan["files"][number]["layout"], rows: f.rows, skipped: f.skipped })),

@@ -2,6 +2,7 @@
 
 import { CircleCheckIcon } from "@/components/icons";
 import Link from "next/link";
+import { isId } from "@/domain/ids";
 import { useCallback, useMemo, useState, useTransition } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -12,9 +13,9 @@ import { MAX_STATEMENT_BYTES } from "@/domain/import/statement";
 import { guessMapping, mappingProblem, readCsv, splitCsv, type CsvMapping } from "@/domain/import/statement-csv";
 import { monthOf } from "@/domain/dates";
 import { plural } from "@/lib/text";
-import { commitStatementAction, csvPresetAction, previewStatementAction, undoStatementImportAction } from "@/server/import-actions";
-import type { StatementPreview } from "@/server/import/statements";
-import type { Origin } from "@/server/mutations";
+import { commitStatementAction, csvPresetAction, previewStatementAction, undoStatementImportAction } from "@/server/api/statement-imports-actions";
+import type { StatementPreview } from "@/server/api/statement-imports";
+import type { Origin } from "@/server/api/transactions";
 import { CsvMappingStep } from "./CsvMappingStep";
 import { PreviewStep } from "./PreviewStep";
 import { SourceStep } from "./SourceStep";
@@ -24,12 +25,12 @@ type Step = "source" | "mapping" | "preview" | "done";
 /** "a12" / "c3" ↔ the origin of the server. */
 const targetValue = (origin: Origin) => `${origin.type === "account" ? "a" : "c"}${origin.id}`;
 const originOf = (value: string): Origin | null => {
-  const m = /^([ac])(\d+)$/.exec(value);
-  return m ? { type: m[1] === "a" ? "account" : "card", id: Number(m[2]) } : null;
+  const m = /^([ac])(.+)$/.exec(value);
+  return m && isId(m[2]) ? { type: m[1] === "a" ? "account" : "card", id: m[2] } : null;
 };
 
 type Csv = { text: string; mapping: CsvMapping };
-type Done = { batch_id: number; count: number; month: string };
+type Done = { batch_id: string; count: number; month: string };
 
 /**
  * "Importar extrato": choose the account or card and the file (OFX or CSV), map the columns of a CSV, review the rows
@@ -43,7 +44,7 @@ export function StatementImportDialog({ target: initial, onClose }: { target?: O
   const [csv, setCsv] = useState<Csv | null>(null);
   const [preview, setPreview] = useState<StatementPreview | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
-  const [categories, setCategories] = useState<Record<string, number | null>>({});
+  const [categories, setCategories] = useState<Record<string, string | null>>({});
   const [invoice, setInvoice] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export function StatementImportDialog({ target: initial, onClose }: { target?: O
 
   const origin = originOf(target);
   const originName = origin ? (origin.type === "account" ? refs.account(origin.id)?.name : refs.card(origin.id)?.name.trim()) : undefined;
-  const setCategory = useCallback((key: string, id: number | null) => setCategories((c) => ({ ...c, [key]: id })), []);
+  const setCategory = useCallback((key: string, id: string | null) => setCategories((c) => ({ ...c, [key]: id })), []);
   const csvRows = useMemo(() => (csv ? splitCsv(csv.text, csv.mapping.delimiter) : []), [csv]);
 
   const pickFile = (next: File | null) => {
@@ -106,7 +107,7 @@ export function StatementImportDialog({ target: initial, onClose }: { target?: O
       setError(null);
       const rows = preview.rows
         .filter((r) => checked.has(r.import_key))
-        .map((r) => ({ import_key: r.import_key, date: r.date, description: r.description, amount_cents: r.amount_cents, category_id: categories[r.import_key] ?? null }));
+        .map((r) => ({ import_key: r.import_key, date: r.date, description: r.description, amount_cents: r.amount_cents, category_id: categories[r.import_key] ?? null, kept_duplicate: r.duplicate?.reason ?? null }));
       const r = await commitStatementAction({ target: origin, source: preview.source, file_name: preview.file_name, invoice_month: invoice || null, rows, mapping: csv?.mapping ?? null });
       if (!r.ok) return setError(r.error);
       const latest = rows.map((row) => row.date).sort().at(-1)!;

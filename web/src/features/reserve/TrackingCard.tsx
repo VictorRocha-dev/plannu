@@ -10,7 +10,7 @@ import { ChartTip, Gridlines, scaleOf, ValueAxis } from "@/features/reports/char
 import { useChartCursor } from "@/features/reports/useChartCursor";
 import { cx } from "@/lib/cx";
 import { plural } from "@/lib/format";
-import type { Reserve, ReserveMonth } from "@/server/reserve";
+import type { Reserve, ReserveMonth } from "@/server/api/reserve";
 import { shortMoney } from "./status";
 
 type Props = {

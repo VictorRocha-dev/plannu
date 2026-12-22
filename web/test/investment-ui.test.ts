@@ -9,14 +9,14 @@ import { classShares, concentration, dayRatio, filterHoldings, monthlyDividends,
 import { followTerms } from "@/features/investments/classes";
 import { defaultSide, sideFrom, sideNote, sideValue, spareOf } from "@/features/investments/moves";
 import { realName, changeText, cleanQuantity, dayLabel, dayText, groupHoldings, holdingDetail, maskedMoney, maskedSigned, priceInput, quantityText, readQuantity, signedMoney, signedPercent, valueNote, yieldText } from "@/features/investments/text";
-import type { Holding, Portfolio } from "@/server/investments";
+import type { Holding, Portfolio } from "@/server/api/investments";
 
 const TODAY = "2026-12-14";
 
 const holding = (patch: Partial<Holding>): Holding =>
-  ({ id: 1, account_id: 10, account_name: "XP - Investimentos", class: "stock", name: "Petrobras PN", symbol: "PETR4", product: null, terms: null, quantity: 10, average_price: 30, price: 32, price_state: "live", price_at: "2026-12-14T15:00:00Z", cost_cents: 30_000, value_cents: 32_000, result_cents: 2_000, day_cents: 100, realized_cents: 0, dividends_cents: 0, closed: false, valued_on: null, moves: [], ...patch }) as Holding;
+  ({ id: "1", account_id: "10", account_name: "XP - Investimentos", class: "stock", name: "Petrobras PN", symbol: "PETR4", product: null, terms: null, quantity: 10, average_price: 30, price: 32, price_state: "live", price_at: "2026-12-14T15:00:00Z", cost_cents: 30_000, value_cents: 32_000, result_cents: 2_000, day_cents: 100, realized_cents: 0, dividends_cents: 0, closed: false, valued_on: null, moves: [], ...patch }) as Holding;
 
-const account = (id: number, patch: Partial<Account> = {}): Account => ({ id, name: `Conta ${id}`, kind: "checking", institution: null, color: null, balance_cents: 0, include_in_total: 1, archived: 0, ...patch }) as Account;
+const account = (id: string, patch: Partial<Account> = {}): Account => ({ id, name: `Conta ${id}`, kind: "checking", institution: null, color: null, balance_cents: 0, include_in_total: 1, archived: 0, ...patch }) as Account;
 
 describe("words of the investments page", () => {
   it("signs results and never shows a sign on zero", () => {
@@ -59,7 +59,7 @@ describe("words of the investments page", () => {
   });
 
   it("groups by kind, the largest kind first", () => {
-    const groups = groupHoldings([holding({ id: 1, value_cents: 100 }), holding({ id: 2, class: "fixed", value_cents: 500 }), holding({ id: 3, value_cents: 200 })], ["fixed", "stock"]);
+    const groups = groupHoldings([holding({ id: "1", value_cents: 100 }), holding({ id: "2", class: "fixed", value_cents: 500 }), holding({ id: "3", value_cents: 200 })], ["fixed", "stock"]);
     expect(groups.map((g) => [g.class, g.value_cents])).toEqual([
       ["fixed", 500],
       ["stock", 300],
@@ -95,25 +95,25 @@ describe("terms of fixed income", () => {
 });
 
 describe("moves of an investment", () => {
-  const nubank = account(1, { name: "Nubank" });
-  const broker = account(10, { name: "XP - Investimentos", include_in_total: 0 });
+  const nubank = account("1", { name: "Nubank" });
+  const broker = account("10", { name: "XP - Investimentos", include_in_total: 0 });
 
   it("knows the money of the account that is not invested", () => {
-    const portfolio = { accounts: [{ id: 10, balance_cents: 50_000 }], holdings: [holding({ cost_cents: 30_000 }), holding({ cost_cents: 5_000, closed: true })] } as unknown as Portfolio;
-    expect(spareOf(portfolio, 10)).toBe(20_000);
+    const portfolio = { accounts: [{ id: "10", balance_cents: 50_000 }], holdings: [holding({ cost_cents: 30_000 }), holding({ cost_cents: 5_000, closed: true })] } as unknown as Portfolio;
+    expect(spareOf(portfolio, "10")).toBe(20_000);
   });
 
   it("starts each move where the money usually is", () => {
     expect(defaultSide("buy", holding({}), [nubank, broker], 100)).toEqual({ type: "here" });
-    expect(defaultSide("buy", holding({}), [nubank, broker], 0)).toEqual({ type: "account", id: 1 });
+    expect(defaultSide("buy", holding({}), [nubank, broker], 0)).toEqual({ type: "account", id: "1" });
     expect(defaultSide("sell", holding({}), [nubank, broker], 0)).toEqual({ type: "here" });
-    expect(defaultSide("sell", holding({ class: "fixed" }), [nubank, broker], 0)).toEqual({ type: "account", id: 1 });
+    expect(defaultSide("sell", holding({ class: "fixed" }), [nubank, broker], 0)).toEqual({ type: "account", id: "1" });
     expect(defaultSide("dividend", holding({}), [nubank, broker], 0)).toEqual({ type: "here" });
     expect(defaultSide("buy", holding({ account_id: null }), [], 0)).toEqual({ type: "before" });
   });
 
   it("round-trips the choice of the select", () => {
-    for (const side of [{ type: "here" as const }, { type: "before" as const }, { type: "account" as const, id: 7 }]) expect(sideFrom(sideValue(side))).toEqual(side);
+    for (const side of [{ type: "here" as const }, { type: "before" as const }, { type: "account" as const, id: "7" }]) expect(sideFrom(sideValue(side))).toEqual(side);
   });
 
   it("says what the choice does", () => {
@@ -198,10 +198,10 @@ describe("whether the market is open", () => {
 
 describe("what the pages read from the portfolio", () => {
   const items = [
-    holding({ id: 1, symbol: "PETR4", name: "Petrobras PN", value_cents: 40_000, cost_cents: 30_000, result_cents: 10_000, day_ratio: 0.02, sector: "Petróleo" }),
-    holding({ id: 2, class: "fii", symbol: "HGLG11", name: "CSHG Logística", value_cents: 50_000, cost_cents: 60_000, result_cents: -10_000, day_ratio: -0.01, sector: "Logística" }),
-    holding({ id: 3, class: "fixed", symbol: null, name: "CDB XP", value_cents: 10_000, cost_cents: 9_000, result_cents: 1_000, day_ratio: null, sector: null, terms: { index: "cdi", rate: 1, maturity: null } }),
-    holding({ id: 4, symbol: "VALE3", name: "Vale ON", value_cents: 0, cost_cents: 0, result_cents: 0, day_ratio: 0, sector: "Outros" }),
+    holding({ id: "1", symbol: "PETR4", name: "Petrobras PN", value_cents: 40_000, cost_cents: 30_000, result_cents: 10_000, day_ratio: 0.02, sector: "Petróleo" }),
+    holding({ id: "2", class: "fii", symbol: "HGLG11", name: "CSHG Logística", value_cents: 50_000, cost_cents: 60_000, result_cents: -10_000, day_ratio: -0.01, sector: "Logística" }),
+    holding({ id: "3", class: "fixed", symbol: null, name: "CDB XP", value_cents: 10_000, cost_cents: 9_000, result_cents: 1_000, day_ratio: null, sector: null, terms: { index: "cdi", rate: 1, maturity: null } }),
+    holding({ id: "4", symbol: "VALE3", name: "Vale ON", value_cents: 0, cost_cents: 0, result_cents: 0, day_ratio: 0, sector: "Outros" }),
   ];
 
   it("splits by kind and by sector, fixed income by its class", () => {
@@ -217,10 +217,10 @@ describe("what the pages read from the portfolio", () => {
 
   it("picks the highlights of the day among the quoted ones, and of the whole time among all", () => {
     const today = portfolioMovers(items, "day");
-    expect(today.up.map((m) => m.holding.id)).toEqual([1]);
-    expect(today.down.map((m) => m.holding.id)).toEqual([2]);
+    expect(today.up.map((m) => m.holding.id)).toEqual(["1"]);
+    expect(today.down.map((m) => m.holding.id)).toEqual(["2"]);
     const total = portfolioMovers(items, "total");
-    expect(total.up.map((m) => m.holding.id)).toEqual([1, 3]);
+    expect(total.up.map((m) => m.holding.id)).toEqual(["1", "3"]);
   });
 
   it("gives the change of the day over what the portfolio was worth yesterday", () => {
@@ -229,11 +229,11 @@ describe("what the pages read from the portfolio", () => {
   });
 
   it("filters by text, kind and sector, and sorts", () => {
-    expect(filterHoldings(items, { text: "petro", assetClass: null, sector: null, sort: "value" }).map((h) => h.id)).toEqual([1]);
-    expect(filterHoldings(items, { text: "", assetClass: "fii", sector: null, sort: "value" }).map((h) => h.id)).toEqual([2]);
-    expect(filterHoldings(items, { text: "", assetClass: null, sector: "Renda fixa", sort: "value" }).map((h) => h.id)).toEqual([3]);
-    expect(filterHoldings(items, { text: "", assetClass: null, sector: null, sort: "worst" }).map((h) => h.id)[0]).toBe(2);
-    expect(filterHoldings(items, { text: "", assetClass: null, sector: null, sort: "name" }).map((h) => h.id)).toEqual([3, 2, 1, 4]);
+    expect(filterHoldings(items, { text: "petro", assetClass: null, sector: null, sort: "value" }).map((h) => h.id)).toEqual(["1"]);
+    expect(filterHoldings(items, { text: "", assetClass: "fii", sector: null, sort: "value" }).map((h) => h.id)).toEqual(["2"]);
+    expect(filterHoldings(items, { text: "", assetClass: null, sector: "Renda fixa", sort: "value" }).map((h) => h.id)).toEqual(["3"]);
+    expect(filterHoldings(items, { text: "", assetClass: null, sector: null, sort: "worst" }).map((h) => h.id)[0]).toBe("2");
+    expect(filterHoldings(items, { text: "", assetClass: null, sector: null, sort: "name" }).map((h) => h.id)).toEqual(["3", "2", "1", "4"]);
   });
 });
 
@@ -244,7 +244,7 @@ describe("the numbers of the dashboard", () => {
   });
 
   it("adds the proventos of each of the last 12 months, the current one last", () => {
-    const dividend = (date: string, amount_cents: number) => ({ id: 1, kind: "dividend" as const, date, quantity: null, amount_cents, other_account: null, gain_cents: null });
+    const dividend = (date: string, amount_cents: number) => ({ id: "1", kind: "dividend" as const, date, quantity: null, amount_cents, other_account: null, gain_cents: null });
     const months = monthlyDividends(
       [
         { moves: [dividend("2026-12-02", 1_000), dividend("2026-12-20", 500), dividend("2026-01-10", 300), dividend("2025-12-31", 999)] },
@@ -259,9 +259,9 @@ describe("the numbers of the dashboard", () => {
   });
 
   it("says how much the biggest investments hold", () => {
-    const items = [10, 40, 20, 5, 15, 10].map((v, i) => holding({ id: i + 1, value_cents: v * 100 }));
+    const items = [10, 40, 20, 5, 15, 10].map((v, i) => holding({ id: String(i + 1), value_cents: v * 100 }));
     const found = concentration(items)!;
-    expect(found.top.map((h) => h.id)).toEqual([2, 3, 5, 1, 6]);
+    expect(found.top.map((h) => h.id)).toEqual(["2", "3", "5", "1", "6"]);
     expect(found.share).toBeCloseTo(0.95);
     expect(found.count).toBe(6);
     expect(concentration([holding({ value_cents: 0 })])).toBeNull();

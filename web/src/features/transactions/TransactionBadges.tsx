@@ -20,7 +20,7 @@ export function TransactionMark({ transaction: t, size = 28 }: { transaction: Tr
 /** Small status icons: fixed repeat, note, attachments and tags. */
 export function TransactionBadges({ transaction: t }: { transaction: Transaction }) {
   const refs = useLookup();
-  const tags = (t.tag_ids?.split(",") ?? []).map((id) => refs.tag(Number(id))?.name).filter(Boolean).join(", ");
+  const tags = (t.tag_ids?.split(",") ?? []).map((id) => refs.tag(id)?.name).filter(Boolean).join(", ");
   const badges = [
     t.series_kind === "fixed" ? { label: "Lançamento fixo", hint: "Lançamento fixo", BadgeIcon: RepeatIcon } : null,
     t.notes ? { label: "Com observação", hint: t.notes.length > 80 ? `${t.notes.slice(0, 80)}…` : t.notes, BadgeIcon: MessageTextIcon } : null,

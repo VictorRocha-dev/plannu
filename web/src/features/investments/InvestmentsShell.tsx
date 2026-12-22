@@ -11,7 +11,7 @@ import type { IsoDate } from "@/domain/dates";
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
 import { ActionMenu } from "@/features/transactions/ActionMenu";
-import type { Portfolio } from "@/server/investments";
+import type { Portfolio } from "@/server/api/investments";
 import { AddInvestmentDialog, type AddPrefill } from "./AddInvestmentDialog";
 import { B3ImportDialog } from "./import/B3ImportDialog";
 import { InvestmentsOnboarding } from "./onboarding/InvestmentsOnboarding";
@@ -48,7 +48,7 @@ const TABS = [
 const isTab = (pathname: string, href: string) =>
   href === "/investimentos" ? pathname === href : pathname.startsWith(href) || (href === "/investimentos/buscar" && pathname.startsWith("/investimentos/ativo/"));
 
-type Props = { portfolio: Portfolio | null; accounts: Account[]; reserveIds: number[]; today: IsoDate; children: ReactNode };
+type Props = { portfolio: Portfolio | null; accounts: Account[]; reserveIds: string[]; today: IsoDate; children: ReactNode };
 
 /** The frame of Investimentos: the first steps on the first visit; after them, the title, the eye, the tabs and "Novo investimento". */
 export function InvestmentsShell({ portfolio, accounts, reserveIds, today, children }: Props) {

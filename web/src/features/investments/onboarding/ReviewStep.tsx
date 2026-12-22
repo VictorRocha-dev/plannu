@@ -5,7 +5,7 @@ import { CLASS_INFO } from "../classes";
 import { entryTitle } from "../entry";
 import { activeEntries, entriesOf, stepsOf, targetName, totalOf, type Draft, type OnboardingStep, type Setup } from "./draft";
 
-type Props = { draft: Draft; setup: Setup; created: number | null; /** Keys already saved by a try that stopped half way. */ saved: string[]; disabled: boolean; onEdit: (step: OnboardingStep) => void };
+type Props = { draft: Draft; setup: Setup; created: string | null; /** Keys already saved by a try that stopped half way. */ saved: string[]; disabled: boolean; onEdit: (step: OnboardingStep) => void };
 
 const list = (names: string[]) => (names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} e mais ${names.length - 3}`);
 

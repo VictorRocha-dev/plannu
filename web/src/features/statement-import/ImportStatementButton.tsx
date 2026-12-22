@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import type { Origin } from "@/server/mutations";
+import type { Origin } from "@/server/api/transactions";
 import { StatementImportDialog } from "./StatementImportDialog";
 
 /** "Importar extrato" of an account or card page: the dialog opens with it already chosen. */

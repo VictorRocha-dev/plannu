@@ -5,7 +5,7 @@ import type { BudgetPlace, BudgetPlan } from "@/domain/budget";
 import type { Account, Card, Category, Tag } from "@/domain/types";
 
 /** Reference lists every form needs (accounts, cards, categories, tags) and the budget (null until it is created), loaded once by the root layout. */
-export type Refs = { accounts: Account[]; cards: Card[]; categories: Category[]; tags: Tag[]; budget: BudgetPlan | null; /** Place in the budget of the newest lançamento of each category. */ lastPlaces: Record<number, BudgetPlace> };
+export type Refs = { accounts: Account[]; cards: Card[]; categories: Category[]; tags: Tag[]; budget: BudgetPlan | null; /** Place in the budget of the newest lançamento of each category. */ lastPlaces: Record<string, BudgetPlace> };
 
 const RefsContext = createContext<Refs>({ accounts: [], cards: [], categories: [], tags: [], budget: null, lastPlaces: {} });
 
@@ -22,5 +22,5 @@ export function useLookup() {
   const cards = new Map(refs.cards.map((c) => [c.id, c]));
   const categories = new Map(refs.categories.map((c) => [c.id, c]));
   const tags = new Map(refs.tags.map((t) => [t.id, t]));
-  return { ...refs, account: (id: number | null) => (id ? accounts.get(id) : undefined), card: (id: number | null) => (id ? cards.get(id) : undefined), category: (id: number | null) => (id ? categories.get(id) : undefined), tag: (id: number) => tags.get(id) };
+  return { ...refs, account: (id: string | null) => (id ? accounts.get(id) : undefined), card: (id: string | null) => (id ? cards.get(id) : undefined), category: (id: string | null) => (id ? categories.get(id) : undefined), tag: (id: string) => tags.get(id) };
 }

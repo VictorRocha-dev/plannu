@@ -11,14 +11,14 @@ import { Select } from "@/components/ui/Select";
 import { notify } from "@/components/ui/Toaster";
 import type { Transaction } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import { bulkTransactionsAction } from "@/server/actions";
+import { bulkTransactionsAction } from "@/server/api/transactions-actions";
 
-export type Selection = { active: boolean; ids: Set<number>; toggleMode: () => void; toggle: (id: number) => void; set: (ids: number[]) => void; stop: () => void };
+export type Selection = { active: boolean; ids: Set<string>; toggleMode: () => void; toggle: (id: string) => void; set: (ids: string[]) => void; stop: () => void };
 
 /** State of the "Selecionar" mode. */
 export function useSelection(): Selection {
   const [active, setActive] = useState(false);
-  const [ids, setIds] = useState<Set<number>>(new Set());
+  const [ids, setIds] = useState<Set<string>>(new Set());
   const stop = () => {
     setActive(false);
     setIds(new Set());
@@ -134,7 +134,7 @@ export function BulkBar({ selection, rows, payable = true, placing = false }: { 
         footer={
           <>
             <Button onClick={() => setDialog(null)}>Cancelar</Button>
-            <Button variant="primary" disabled={!category} loading={pending} onClick={() => run({ category_id: Number(category) })}>
+            <Button variant="primary" disabled={!category} loading={pending} onClick={() => run({ category_id: category })}>
               Aplicar
             </Button>
           </>

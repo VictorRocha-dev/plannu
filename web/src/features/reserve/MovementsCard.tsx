@@ -9,7 +9,7 @@ import { monthLabel, monthOf, type YearMonth } from "@/domain/dates";
 import { formatBRL } from "@/domain/money";
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
-import type { ReserveMovement } from "@/server/reserve";
+import type { ReserveMovement } from "@/server/api/reserve";
 import { REASONS } from "./reasons";
 
 const PREVIEW = 6;

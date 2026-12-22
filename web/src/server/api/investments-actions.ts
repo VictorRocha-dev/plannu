@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { addMove, createInvestment, createInvestmentAccount, deleteInvestment, deleteMove, saveInvestmentAccounts, updateInvestment, type InvestmentInput, type InvestmentMoveInput, type NewInvestmentAccount } from "./investments";
 
 // Server actions of Investimentos over the Spring API. Same names and answers as the ones in actions.ts, with string ids.

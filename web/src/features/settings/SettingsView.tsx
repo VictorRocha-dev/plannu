@@ -1,11 +1,12 @@
+import type { DataStats } from "@/server/api/stats";
 import Link from "next/link";
 import { CreditCardIcon, DatabaseIcon, DownloadIcon, LogOutIcon, UserIcon } from "@/components/icons";
 import { panelClasses } from "@/components/layout/Page";
 import { buttonClasses } from "@/components/ui/Button";
 import { brDate } from "@/domain/dates";
 import { signOutAction } from "@/server/auth-actions";
-import type { StatementBatch } from "@/server/import/statements";
-import type { Preferences } from "@/server/preferences";
+import type { StatementBatch } from "@/server/api/statement-imports";
+import type { Preferences } from "@/server/api/preferences";
 import { AppearanceSection } from "./AppearanceSection";
 import { BudgetSection } from "./BudgetSection";
 import { ImportsSection } from "./ImportsSection";
@@ -13,7 +14,7 @@ import { Section } from "./Section";
 import { TransactionsSection } from "./TransactionsSection";
 
 export type ProfileUser = { name: string; email: string; image: string | null };
-export type DataStats = { transactions: number; accounts: number; cards: number; categories: number; tags: number; first: string | null };
+export type { DataStats };
 
 /** "Gerais", the last tab of Configurações: the signed-in user, the look, the list preferences, the budget and the data. */
 export function SettingsView({ user, preferences, budgetCents, stats, imports }: { user: ProfileUser | null; preferences: Preferences; budgetCents: number | null; stats: DataStats; imports: StatementBatch[] }) {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { notify } from "@/components/ui/Toaster";
 import type { IsoDate } from "@/domain/dates";
 import { parseQuickAdd } from "@/domain/quick-add";
-import { saveAppointmentAction } from "@/server/appointments-actions";
+import { saveAppointmentAction } from "@/server/api/agenda-actions";
 import { longDayLabel } from "./calendar";
 
 /** One line of text → an appointment. The toast says the day and time that were understood. */

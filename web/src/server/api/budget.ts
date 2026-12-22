@@ -1,20 +1,13 @@
 import "server-only";
-import type { BudgetMonth, BudgetPlan as PlanOfScreens, PartKind } from "@/domain/budget";
+import type { BudgetMonth, BudgetPlace, BudgetPlan, MonthValues, PartKind } from "@/domain/budget";
 import type { YearMonth } from "@/domain/dates";
 import type { Transaction } from "@/domain/types";
 import { apiFetch } from "../api-client";
-import { flag, lower, orNull, query, segment } from "./http";
-import type { Schemas, WithApiIds } from "./types";
+import { lower, orNull, query, segment } from "./http";
+import { toTransaction } from "./transactions";
+import type { Schemas } from "./types";
 
 // Budget over the Spring API. The month's figures (limits, spent, left, "Livre") are worked out by the API.
-
-export type BudgetPlan = WithApiIds<PlanOfScreens>;
-
-/** Where an expense counts: the id of a part, "free" (Livre), or null when it is in no part. */
-export type BudgetPlace = string | null;
-
-/** Values of one month that differ from the plan, by part id. */
-export type MonthValues = { total_cents: number; amounts: Record<string, number> };
 
 export type BudgetInput = {
   total_cents: number;
@@ -22,7 +15,7 @@ export type BudgetInput = {
   parts: { id: string | null; name: string; icon: string; color: string; kind: PartKind; amount_cents: number }[];
 };
 
-export type BudgetView = WithApiIds<BudgetMonth> & {
+export type BudgetView = BudgetMonth & {
   month: YearMonth;
   plan: BudgetPlan;
   /** This month has values of its own. */
@@ -76,43 +69,10 @@ export async function readBudgetMonth(month: YearMonth): Promise<BudgetView | nu
   };
 }
 
-/** A transaction as the API answers it (TransactionResponse). */
-type TransactionPayload = Schemas["TransactionResponse"];
-
-/**
- * Local copy of the mapping of a transaction row: it stays here because adapters do not import each other.
- * `budget` is "free" or the id of a part; `reserve_kind` and `investment_kind` are not in the answer.
- */
-function toTransaction(t: TransactionPayload): WithApiIds<Transaction> {
-  return {
-    id: t.id,
-    type: lower<Transaction["type"]>(t.type),
-    description: t.description,
-    amount_cents: t.amountCents,
-    date: t.date,
-    purchase_date: t.purchaseDate,
-    paid: flag(t.paid),
-    account_id: t.accountId,
-    to_account_id: t.toAccountId,
-    card_id: t.cardId,
-    invoice_month: t.invoiceMonth,
-    category_id: t.categoryId,
-    notes: t.notes,
-    series_id: t.seriesId,
-    series_kind: t.seriesKind ? lower<"installment" | "fixed">(t.seriesKind) : null,
-    installment_number: t.installmentNumber,
-    installment_total: t.installmentTotal,
-    tag_ids: t.tagIds.length ? t.tagIds.join(",") : null,
-    budget_rule: t.budget === null ? null : t.budget === "free" ? "free" : "part",
-    budget_part_id: t.budget === null || t.budget === "free" ? null : t.budget,
-    attachment_count: t.attachmentCount,
-  };
-}
-
 /** Lançamentos behind one place of a month, newest first. A saving part also has what went into the reserve. */
-export async function budgetTransactions(month: YearMonth, place: BudgetPlace): Promise<WithApiIds<Transaction>[]> {
+export async function budgetTransactions(month: YearMonth, place: BudgetPlace): Promise<Transaction[]> {
   // In no part is "none" for the API.
-  const rows = await apiFetch<TransactionPayload[]>(`/transactions/budget-place${query({ month, place: place ?? "none" })}`);
+  const rows = await apiFetch<Schemas["TransactionResponse"][]>(`/transactions/budget-place${query({ month, place: place ?? "none" })}`);
   return rows.map(toTransaction);
 }
 

@@ -29,12 +29,12 @@ export function invoiceFigures(items: Transaction[], record: Invoice | undefined
   return { itemsCents, previousCents, totalCents, paidCents, owedCents: Math.max(0, totalCents - paidCents - movedCents), movedCents };
 }
 
-export type CategorySlice = { id: number | null; name: string; color: string | null; icon: string | null; totalCents: number; share: number; items: Transaction[] };
+export type CategorySlice = { id: string | null; name: string; color: string | null; icon: string | null; totalCents: number; share: number; items: Transaction[] };
 
 /** "Despesas por categoria": expenses of the bill by parent category (subcategories rolled up), biggest first. */
 export function expensesByCategory(items: Transaction[], categories: Category[]): { totalCents: number; slices: CategorySlice[] } {
   const byId = new Map(categories.map((c) => [c.id, c]));
-  const slices = new Map<number | null, CategorySlice>();
+  const slices = new Map<string | null, CategorySlice>();
   let totalCents = 0;
   for (const t of items) {
     if (t.type === "invoice_payment" || t.amount_cents >= 0) continue;

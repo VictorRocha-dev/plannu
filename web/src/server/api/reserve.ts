@@ -3,11 +3,11 @@ import type { IsoDate, YearMonth } from "@/domain/dates";
 import type { MoveKind, ReservePlan as PlanOfScreens, WithdrawReason, YieldKind } from "@/domain/reserve";
 import { apiFetch } from "../api-client";
 import { flag, lower, orNull, query } from "./http";
-import type { Schemas, WithApiIds } from "./types";
+import type { Schemas } from "./types";
 
 // Emergency reserve over the Spring API. The plan's figures (balance, pending yield, ordering of the moves) come worked out.
 
-export type ReservePlan = WithApiIds<PlanOfScreens>;
+export type ReservePlan = PlanOfScreens;
 
 export type ReserveInput = Omit<ReservePlan, "celebrated_cents" | "yield_since">;
 

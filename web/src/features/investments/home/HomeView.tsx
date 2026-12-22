@@ -5,7 +5,7 @@ import { YelActor } from "@/components/brand/YelActor";
 import { Block } from "@/components/common/Card";
 import { PlusIcon, SearchIcon } from "@/components/icons";
 import { buttonClasses, Button } from "@/components/ui/Button";
-import type { Portfolio } from "@/server/investments";
+import type { Portfolio } from "@/server/api/investments";
 import { useInvestmentsArea } from "../InvestmentsShell";
 import { concentration, monthlyDividends, openHoldings } from "../portfolio-view";
 import { useHiddenValues } from "../useHiddenValues";

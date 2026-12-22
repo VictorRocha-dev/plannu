@@ -38,11 +38,12 @@ import type { Account, CardSummary, Transaction } from "@/domain/types";
 import { useStoredState } from "@/hooks/useStoredState";
 import { cx } from "@/lib/cx";
 import { readTheme, serverTheme, setTheme, subscribeTheme } from "@/lib/theme";
-import { setPaidAction } from "@/server/actions";
-import type { BudgetView } from "@/server/budget";
-import type { Bill, CategoryTotal } from "@/server/repo";
-import type { Portfolio } from "@/server/investments";
-import type { Reserve } from "@/server/reserve";
+import { setPaidAction } from "@/server/api/transactions-actions";
+import type { BudgetView } from "@/server/api/budget";
+import type { Bill } from "@/server/api/invoices";
+import type { CategoryTotal } from "@/server/api/overview";
+import type { Portfolio } from "@/server/api/investments";
+import type { Reserve } from "@/server/api/reserve";
 import { AccountDialog } from "../accounts/AccountDialog";
 import { PayInvoiceDialog } from "../cards/PayInvoiceDialog";
 import { TransactionDrawer } from "../transactions/TransactionDrawer";
@@ -365,8 +366,8 @@ function CardsWidget({ cards, month, hidden, compact, fold }: Pick<Props, "cards
   );
 }
 
-/** "i3-2026-12" → "2026-12": the bill's month, from the id `pendingItems` gives it. */
-const invoiceMonthOf = (b: Bill) => b.id.split("-").slice(1).join("-");
+/** "i{card id}-2026-12" → "2026-12": the bill's month, from the id `pendingItems` gives it (the card id has dashes too, the month is the last 7 characters). */
+const invoiceMonthOf = (b: Bill) => b.id.slice(-7);
 
 /** A pending item: the whole line (but the pay button) opens its details. */
 const rowClasses = "-ml-2 flex min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1 pr-2 pl-2 text-left transition-colors hover:bg-surface-muted";
@@ -496,7 +497,7 @@ function BillsWidget({ bills, today, all, onAll, preview, income = false, hidden
 /** Subcategories roll up into their parent in the chart. */
 function useTopRows(top: CategoryTotal[]): TopRow[] {
   const refs = useLookup();
-  const byParent = new Map<number | null, number>();
+  const byParent = new Map<string | null, number>();
   for (const t of top) {
     const key = refs.category(t.category_id)?.parent_id ?? t.category_id;
     byParent.set(key, (byParent.get(key) ?? 0) + t.total_cents);

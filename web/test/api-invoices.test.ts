@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ apiFetch: vi.fn(), requireUser: vi.fn(), revalidatePath: vi.fn() }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
+vi.mock("../src/server/billing/access", () => ({ requireWritable: vi.fn(), subscriptionErrorMessage: () => null }));
 vi.mock("../src/server/session", () => ({ requireUser: mocks.requireUser, UnauthorizedError: class UnauthorizedError extends Error {} }));
 vi.mock("../src/server/session-token", () => ({ currentTokens: vi.fn() }));
 vi.mock("../src/server/api-client", async (importOriginal) => ({ ...(await importOriginal<typeof import("../src/server/api-client")>()), apiFetch: mocks.apiFetch }));
@@ -105,7 +106,7 @@ describe("card summaries", () => {
 describe("pendingItems", () => {
   const bill = (over: Record<string, unknown> = {}) => ({ kind: "TRANSACTION", id: `t${T1}`, description: "Aluguel", date: "2026-12-05", amountCents: -150000, categoryId: CAT, cardId: null, transactionId: T1, overdue: true, ...over });
 
-  it("lists what is owed, with the full lançamento from one read of their span", async () => {
+  it("lists what is owed, with the full lançamento read by id", async () => {
     mocks.apiFetch.mockImplementation(async (path: string) =>
       path.startsWith("/reports/overview/pending")
         ? [bill(), bill({ kind: "INVOICE", id: `i${CARD}-2027-01`, description: "Fatura Nubank", date: "2027-01-10", amountCents: -60000, categoryId: null, cardId: CARD, transactionId: null, overdue: false }), bill({ id: `t${T2}`, transactionId: T2, date: "2026-12-20", overdue: false })]
@@ -120,7 +121,8 @@ describe("pendingItems", () => {
     expect(bills[1]).toMatchObject({ card_id: CARD, transaction_id: null, amount_cents: -60000, description: "Fatura Nubank" });
     expect(mocks.apiFetch.mock.calls[0][0]).toBe("/reports/overview/pending?kind=EXPENSE");
     const list = new URL(`http://x${mocks.apiFetch.mock.calls[1][0] as string}`);
-    expect([list.searchParams.get("start"), list.searchParams.get("end"), list.searchParams.getAll("kinds")]).toEqual(["2026-12-05", "2026-12-20", ["EXPENSE"]]);
+    expect(list.pathname).toBe("/transactions");
+    expect(list.searchParams.getAll("ids")).toEqual([T1, T2]);
     expect(mocks.apiFetch).toHaveBeenCalledTimes(2);
   });
 
@@ -133,12 +135,11 @@ describe("pendingItems", () => {
 });
 
 describe("agenda", () => {
-  it("joins the month's account lançamentos with the bills due in it, by date", async () => {
+  it("joins the month's account lançamentos with the bills due in it (one call for all cards), by date", async () => {
     mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path === "/cards/invoices?month=2026-12") return [invoice(), invoice({ cardId: CARD2, totalCents: 0 })];
       if (path.startsWith("/transactions")) return { items: [tx({ id: T2, date: "2026-12-20", type: "INCOME", amountCents: 9000 }), tx({ cardId: CARD, accountId: null, date: "2026-12-04" }), tx()], totals: {} };
-      if (path === "/cards?includeArchived=true") return [cardPayload(CARD), cardPayload(CARD2, { name: "Inter", archived: true })];
-      if (path === `/cards/${CARD}/invoices`) return [invoice({ month: "2026-11" }), invoice()];
-      if (path === `/cards/${CARD2}/invoices`) return [invoice({ cardId: CARD2, totalCents: 0 }), invoice({ cardId: CARD2, month: "2027-01" })];
+      if (path === "/cards") return [cardPayload(CARD), cardPayload(CARD2, { name: "Inter" })];
       throw new Error(`unexpected ${path}`);
     });
     const items = await i.agenda("2026-12");
@@ -155,9 +156,9 @@ describe("agenda", () => {
 
   it("marks a settled bill as paid", async () => {
     mocks.apiFetch.mockImplementation(async (path: string) => {
+      if (path.startsWith("/cards/invoices")) return [invoice({ paidCents: 80000 })];
       if (path.startsWith("/transactions")) return { items: [], totals: {} };
-      if (path.startsWith("/cards?")) return [cardPayload(CARD)];
-      return [invoice({ paidCents: 80000 })];
+      return [cardPayload(CARD)];
     });
     expect((await i.agenda("2026-12"))[0]).toMatchObject({ paid: true, owed_cents: 0 });
   });

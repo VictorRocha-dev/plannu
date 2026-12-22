@@ -1,3 +1,4 @@
+// @ts-nocheck -- legacy SQLite layer (numeric ids), deleted in the next step of the migration to the Spring API.
 import { ATTACHMENT_ERRORS, MAX_ATTACHMENTS, MAX_ATTACHMENT_BYTES, attachmentName, attachmentType } from "@/domain/attachments";
 import type { Attachment, Transaction } from "@/domain/types";
 import { InputError } from "./mutations";

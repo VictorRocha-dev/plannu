@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { YelActor } from "@/components/brand/YelActor";
 import type { MoveKind, WithdrawReason } from "@/domain/reserve";
-import type { Reserve } from "@/server/reserve";
+import type { Reserve } from "@/server/api/reserve";
 import { Confetti } from "@/components/wizard/Confetti";
 import { ProgressBar } from "./ProgressBar";
 import { conqueredText, nextStepText, reserveStatus, shortMoney } from "./status";

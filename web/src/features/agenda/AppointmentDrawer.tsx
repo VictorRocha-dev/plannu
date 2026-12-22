@@ -11,8 +11,8 @@ import { notify } from "@/components/ui/Toaster";
 import { addDays, type IsoDate } from "@/domain/dates";
 import { DEFAULT_TIME, nextWeekday } from "@/domain/quick-add";
 import { cx } from "@/lib/cx";
-import type { Appointment, AppointmentRepeat } from "@/server/appointments";
-import { saveAppointmentAction } from "@/server/appointments-actions";
+import type { Appointment, AppointmentRepeat } from "@/server/api/agenda";
+import { saveAppointmentAction } from "@/server/api/agenda-actions";
 import { REPEAT_LABELS } from "./calendar";
 
 export type AppointmentDraft = { date: IsoDate } | { appointment: Appointment };

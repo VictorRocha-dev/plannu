@@ -1,3 +1,4 @@
+import { compareIds } from "./ids";
 import { addMonths, daysInMonth, monthOf, type IsoDate, type YearMonth } from "./dates";
 import { categorySection, reportKindOf, type ReportChild, type ReportGroup, type ReportKind, type ReportRow } from "./reports";
 import type { Category } from "./types";
@@ -12,9 +13,9 @@ export type InstallmentPlan = {
   /** series_id */
   key: string;
   description: string;
-  category_id: number | null;
-  account_id: number | null;
-  card_id: number | null;
+  category_id: string | null;
+  account_id: string | null;
+  card_id: string | null;
   /** Value of the next installment. */
   amount: number;
   nextNumber: number | null;
@@ -26,7 +27,7 @@ export type InstallmentPlan = {
   lastMonth: YearMonth;
 };
 
-export type FixedExpense = { key: string; description: string; category_id: number | null; account_id: number | null; card_id: number | null; amount: number; nextDate: IsoDate };
+export type FixedExpense = { key: string; description: string; category_id: string | null; account_id: string | null; card_id: string | null; amount: number; nextDate: IsoDate };
 
 export type Commitments = { months: CommitmentMonth[]; plans: InstallmentPlan[]; fixed: FixedExpense[] };
 
@@ -42,7 +43,7 @@ function seriesOf(rows: ReportRow[]): [key: string, rows: ReportRow[]][] {
     else series.set(key, [row]);
   }
   for (const list of series.values()) {
-    list.sort((a, b) => a.report_date.localeCompare(b.report_date) || (a.installment_number ?? 0) - (b.installment_number ?? 0) || a.id - b.id);
+    list.sort((a, b) => a.report_date.localeCompare(b.report_date) || (a.installment_number ?? 0) - (b.installment_number ?? 0) || compareIds(a.id, b.id));
   }
   return [...series];
 }

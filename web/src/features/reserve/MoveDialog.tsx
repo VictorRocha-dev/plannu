@@ -13,8 +13,8 @@ import { forecastReserve, type MoveKind, type WithdrawReason } from "@/domain/re
 import type { Account } from "@/domain/types";
 import { cx } from "@/lib/cx";
 import { playFeedback, primeFeedback } from "@/lib/feedback";
-import { markCelebratedAction, moveReserveAction } from "@/server/actions";
-import type { Reserve } from "@/server/reserve";
+import { markCelebratedAction, moveReserveAction } from "@/server/api/reserve-actions";
+import type { Reserve } from "@/server/api/reserve";
 import { AmountField, DetailDate, DetailList, DetailSelect } from "@/components/finance/MoveFields";
 import { QuickAmounts, Reasons } from "./MoveFields";
 import { moveOf, MoveResult, type Move } from "./MoveResult";
@@ -32,7 +32,7 @@ const outsideOption = (label: string): SelectOption => ({
   ),
 });
 const optionOf = (a: Account): SelectOption => ({ ...accountOption(a), description: undefined });
-const idOf = (value: string) => Number(value.slice(1));
+const idOf = (value: string) => value.slice(1);
 
 type Props = {
   kind: MoveKind;

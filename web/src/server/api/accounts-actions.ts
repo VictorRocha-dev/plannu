@@ -1,7 +1,6 @@
 "use server";
 
-import type { ActionResult } from "../actions";
-import { apiWrite } from "./action";
+import { apiWrite, type ActionResult } from "./action";
 import { archiveAccount, archiveCard, deleteAccount, saveAccount, saveCard, setAccountInTotal, type AccountInput, type CardInput } from "./accounts";
 
 // Server actions of Contas and Cartões over the Spring API. Same names and answers as the ones in actions.ts, with string ids.
