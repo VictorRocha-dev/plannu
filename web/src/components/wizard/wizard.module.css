@@ -1,0 +1,50 @@
+/* Steps come in from the side the user is heading to (--from). */
+.step {
+  animation: step-in 0.3s cubic-bezier(0.21, 1.02, 0.73, 1) backwards;
+}
+
+.bubble {
+  animation: bubble-in 0.2s ease-out backwards;
+}
+
+.item {
+  animation: item-in 0.36s cubic-bezier(0.21, 1.02, 0.73, 1) backwards;
+}
+
+/* Confetti leaves from Yel's chest instead of its own default origin, and flies past his box. */
+.burst > div {
+  overflow: visible;
+}
+
+.burst > div > div {
+  top: 55%;
+  left: 43%;
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+
+@keyframes bubble-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes item-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step,
+  .bubble,
+  .item {
+    animation: none;
+  }
+}

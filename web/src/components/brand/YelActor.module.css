@@ -1,0 +1,189 @@
+/* Motion of YelActor: one short reaction when the scene changes (in the component), then a slow breath and a blink. */
+.yel {
+  --spring: linear(0, 0.013 1.2%, 0.05 2.5%, 0.2 5.6%, 0.63 13.3%, 0.83 18%, 0.95 22.6%, 1.015 28%, 1.035 33%, 1.03 40%, 1.004 58%, 0.998 70%, 1);
+}
+
+.yel * {
+  transform-box: view-box;
+}
+
+.figure {
+  transform-origin: 66px 152px;
+}
+
+.breath {
+  transform-origin: 66px 152px;
+  animation: breath 4.8s ease-in-out infinite;
+}
+
+.shadow {
+  transform-origin: 66px 154px;
+}
+
+.arm {
+  transition: transform 0.9s var(--spring);
+}
+
+.right {
+  transform-origin: 104px 104px;
+}
+
+.left {
+  transform-origin: 28px 104px;
+}
+
+/* Where Yel looks. */
+.gaze {
+  transition: transform 0.6s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.lids {
+  transform-origin: 68px 92px;
+  animation: blink 6.4s 1.2s infinite;
+}
+
+/* Props come in once and stay still. */
+.prop {
+  transform-origin: 152px 152px;
+  animation: prop-in 0.8s var(--spring) backwards;
+}
+
+.bar {
+  transform-origin: 152px 152px;
+  animation: bar-up 0.8s var(--spring) backwards;
+}
+
+.coin {
+  animation: coin-in 0.62s cubic-bezier(0.55, 0, 0.85, 0.5) both;
+}
+
+/* The box takes the coin. */
+.catch {
+  transform-origin: 152px 152px;
+  animation: catch 0.5s 0.6s ease-out;
+}
+
+/* The machine pushes it out, with one stop on the way. */
+.bill {
+  animation: bill-out 0.75s 0.25s both;
+}
+
+.handed,
+.heart {
+  transform-origin: 0 0;
+  animation: pop 0.7s var(--spring) backwards;
+}
+
+.greet {
+  transform-origin: 104px 104px;
+  animation: greet 1.5s 0.45s ease-in-out;
+}
+
+.spark {
+  animation: spark 0.7s 0.2s ease-out both;
+}
+
+@keyframes breath {
+  50% {
+    transform: scale(1.008, 0.988);
+  }
+}
+
+@keyframes blink {
+  0%,
+  2.6%,
+  100% {
+    transform: scaleY(1);
+  }
+  1.3% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes prop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.9);
+  }
+}
+
+@keyframes bar-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes coin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+  30% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(46px);
+  }
+}
+
+@keyframes catch {
+  30% {
+    transform: scale(1.04, 0.95);
+  }
+  65% {
+    transform: scale(0.99, 1.015);
+  }
+}
+
+@keyframes bill-out {
+  from {
+    transform: translateY(-30px);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+  }
+  45%,
+  55% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.3);
+  }
+}
+
+@keyframes greet {
+  25%,
+  75% {
+    transform: rotate(13deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes spark {
+  from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yel * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

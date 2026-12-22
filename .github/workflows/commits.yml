@@ -1,0 +1,35 @@
+name: commits
+
+# Every commit of a pull request must follow Conventional Commits (https://www.conventionalcommits.org):
+#   <type>(<optional scope>)!: <summary>
+# Types: feat, fix, refactor, perf, test, docs, build, ci, chore, style, revert.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  conventional:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check commit messages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='^(feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert)(\([a-z0-9-]+\))?!?: .+'
+          bad=0
+          while IFS= read -r line; do
+            subject="${line#* }"
+            case "$subject" in Merge\ *) continue ;; esac
+            if ! printf '%s' "$subject" | grep -Eq "$pattern"; then
+              echo "::error::Not a Conventional Commit: $line"
+              bad=1
+            fi
+          done < <(git log --format='%h %s' "$BASE..$HEAD")
+          exit $bad

@@ -1,0 +1,56 @@
+{
+  "name": "plannu",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plannu: personal finance (accounts, cards, bills, reports), a Yelvo product",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "next dev -p 5175",
+    "build": "next build",
+    "start": "next start -p 5175",
+    "lint": "eslint . --max-warnings=0",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "db:migrate": "tsx scripts/migrate.mts",
+    "db:check": "tsx scripts/db.mts check",
+    "db:backup": "tsx scripts/db.mts backup",
+    "db:restore": "tsx scripts/db.mts restore",
+    "brand": "node scripts/build-brand.mjs",
+    "icons": "node scripts/build-icons.mjs",
+    "tenancy:adopt": "tsx --env-file-if-exists=.env.local scripts/tenancy-adopt.mts",
+    "e2e": "playwright test",
+    "e2e:update": "playwright test --update-snapshots"
+  },
+  "dependencies": {
+    "@ark-ui/react": "^5.40.0",
+    "@internationalized/date": "3.12.4",
+    "@libsql/client": "^0.15.0",
+    "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "^8.0.11",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "read-excel-file": "9.3.28",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@iconify-json/solar": "^1.2.18",
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "fflate": "0.8.4",
+    "sharp": "0.35.6",
+    "tailwindcss": "^4",
+    "tsx": "^4.19.0",
+    "typescript": "^5",
+    "vitest": "^3.2.0"
+  }
+}

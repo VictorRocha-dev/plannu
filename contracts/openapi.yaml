@@ -1,0 +1,20 @@
+openapi: 3.1.0
+info:
+  title: Plannu API
+  description: "Personal finance: accounts, cards and bills, transactions, budget,\
+    \ reserve and reports."
+  license:
+    name: To be defined
+  version: v1
+servers:
+- url: http://localhost
+  description: Generated server url
+security:
+- bearer: []
+paths: {}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

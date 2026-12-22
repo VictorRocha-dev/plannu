@@ -1,0 +1,424 @@
+@import "tailwindcss";
+
+/* Light is the default theme; the `.dark` class on <html> switches to dark (see lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * White page and cards drawn by thin borders, navy for text, menu and totals, and orange as its complement. Semantic tokens
+ * switch between the themes and components only use them, through the Tailwind aliases declared in @theme below.
+ *
+ * Intent: orange is the main action, the accent bar and the spending series, with navy text on it (white does not reach AA).
+ * `accent-soft` and `accent-text` are its quiet forms: orange on light, navy blue on dark, where orange stays in small doses.
+ * `support` is the secondary series. Money in keeps the text color with a plus sign, `danger` is money short or overdue, `signal`
+ * (amber) warns. Category colors are data. Shadows only on floating layers.
+ * Shape: 12 px controls, 16 px inner blocks and menus, 20 px cards (the radius scale below).
+ */
+/* `.theme-light` keeps a piece of the page light inside the dark theme (the theme picker). */
+:root,
+.theme-light {
+  color-scheme: light;
+
+  /* Page and surfaces */
+  --yv-bg: #ffffff;
+  --yv-surface: #ffffff;
+  --yv-surface-muted: #f6f7fa;
+  --yv-surface-raised: #ffffff;
+  --yv-text: #101e4c;
+  --yv-text-muted: #4a5475;
+  --yv-text-subtle: #667091;
+  --yv-border: #e6e8ef;
+  --yv-border-strong: #cdd2df;
+
+  /* Brand: orange */
+  --yv-accent: #f06424;
+  --yv-accent-hover: #f57c45;
+  --yv-accent-soft: #fff1ea;
+  --yv-accent-text: #b23f0b;
+  --yv-on-accent: #101e4c;
+  --yv-focus: #b23f0b;
+  --yv-support: #101e4c;
+  --yv-highlight: #f06424;
+
+  /* Totals and balances */
+  --yv-info: #101e4c;
+
+  /* Warnings */
+  --yv-signal: #e8a10c;
+  --yv-signal-soft: #fdf3d7;
+  --yv-signal-text: #7a5200;
+
+  /* Feedback */
+  --yv-success: #101e4c;
+  --yv-success-soft: #eef1f9;
+  /* Gains of investments only: the one place with green, as the owner chose. */
+  --yv-gain: #12804f;
+  --yv-gain-soft: #e7f5ee;
+  --yv-danger: #be123c;
+  --yv-danger-soft: #fdecf0;
+
+  /* Navigation: the side menu and the phone top bar */
+  --yv-nav: #101e4c;
+  --yv-nav-border: #23336b;
+  --yv-nav-text: #ffffff;
+  --yv-nav-muted: #bcc5e2;
+  --yv-nav-hover: #1b2b60;
+  --yv-nav-active: #26387a;
+  --yv-nav-active-text: #ffffff;
+
+  /* Segmented control and tab pill indicator */
+  --yv-indicator: #ffffff;
+
+  /* Tooltip */
+  --yv-tooltip: #101e4c;
+  --yv-tooltip-text: #ffffff;
+
+  /* Elevation (floating layers only) */
+  --yv-shadow-soft: 0 1px 2px rgba(16, 30, 76, 0.08);
+  --yv-shadow-popover: 0 12px 32px -10px rgba(16, 30, 76, 0.22);
+  --yv-shadow-overlay: 0 32px 80px -28px rgba(16, 30, 76, 0.42);
+  --yv-overlay: color-mix(in srgb, #0b1535 46%, transparent);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --yv-bg: #0c1225;
+  --yv-surface: #141c34;
+  --yv-surface-muted: #1c2542;
+  --yv-surface-raised: #1f294a;
+  --yv-text: #f0f3fb;
+  --yv-text-muted: #b3bcd6;
+  --yv-text-subtle: #8f9aba;
+  --yv-border: #26304f;
+  --yv-border-strong: #414d73;
+
+  --yv-accent: #f4743b;
+  --yv-accent-hover: #ff8a55;
+  --yv-accent-soft: #222d52;
+  --yv-accent-text: #b9c8ff;
+  --yv-on-accent: #101e4c;
+  --yv-focus: #b9c8ff;
+  --yv-support: #8ea4f0;
+  --yv-highlight: #f4743b;
+
+  --yv-info: #b9c8ff;
+
+  --yv-signal: #f0b429;
+  --yv-signal-soft: color-mix(in srgb, #f0b429 16%, transparent);
+  --yv-signal-text: #f7cf6b;
+
+  --yv-success: #f0f3fb;
+  --yv-success-soft: #222d52;
+  --yv-gain: #4fd193;
+  --yv-gain-soft: color-mix(in srgb, #4fd193 15%, transparent);
+  --yv-danger: #fb7b94;
+  --yv-danger-soft: color-mix(in srgb, #fb7b94 15%, transparent);
+
+  --yv-nav: #10182e;
+  --yv-nav-border: #1f2846;
+  --yv-nav-text: #f0f3fb;
+  --yv-nav-muted: #aab4d0;
+  --yv-nav-hover: #1a2340;
+  --yv-nav-active: #222d52;
+  --yv-nav-active-text: #ffffff;
+
+  --yv-indicator: #2d3960;
+
+  --yv-tooltip: #f0f3fb;
+  --yv-tooltip-text: #101e4c;
+
+  --yv-shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --yv-shadow-popover: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+  --yv-shadow-overlay: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  --yv-overlay: color-mix(in srgb, #050917 68%, transparent);
+}
+
+@theme inline {
+  --font-sans: var(--font-figtree), "Segoe UI", system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", monospace;
+
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
+
+  --color-page: var(--yv-bg);
+  --color-surface: var(--yv-surface);
+  --color-surface-muted: var(--yv-surface-muted);
+  --color-surface-raised: var(--yv-surface-raised);
+  --color-ink: var(--yv-text);
+  --color-ink-muted: var(--yv-text-muted);
+  --color-ink-subtle: var(--yv-text-subtle);
+  --color-line: var(--yv-border);
+  --color-line-strong: var(--yv-border-strong);
+
+  --color-accent: var(--yv-accent);
+  --color-accent-hover: var(--yv-accent-hover);
+  --color-accent-soft: var(--yv-accent-soft);
+  --color-accent-text: var(--yv-accent-text);
+  --color-on-accent: var(--yv-on-accent);
+  --color-focus: var(--yv-focus);
+  --color-support: var(--yv-support);
+  --color-highlight: var(--yv-highlight);
+
+  --color-info: var(--yv-info);
+
+  --color-signal: var(--yv-signal);
+  --color-signal-soft: var(--yv-signal-soft);
+  --color-signal-text: var(--yv-signal-text);
+
+  --color-success: var(--yv-success);
+  --color-success-soft: var(--yv-success-soft);
+  --color-gain: var(--yv-gain);
+  --color-gain-soft: var(--yv-gain-soft);
+  --color-danger: var(--yv-danger);
+  --color-danger-soft: var(--yv-danger-soft);
+
+  --color-nav: var(--yv-nav);
+  --color-nav-border: var(--yv-nav-border);
+  --color-nav-text: var(--yv-nav-text);
+  --color-nav-muted: var(--yv-nav-muted);
+  --color-nav-hover: var(--yv-nav-hover);
+  --color-nav-active: var(--yv-nav-active);
+  --color-nav-active-text: var(--yv-nav-active-text);
+
+  --color-indicator: var(--yv-indicator);
+  --color-tooltip: var(--yv-tooltip);
+  --color-tooltip-text: var(--yv-tooltip-text);
+
+  --shadow-soft: var(--yv-shadow-soft);
+  --shadow-popover: var(--yv-shadow-popover);
+  --shadow-overlay: var(--yv-shadow-overlay);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  * {
+    border-color: var(--yv-border);
+  }
+
+  body {
+    margin: 0;
+    background: var(--yv-bg);
+    color: var(--yv-text);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--yv-focus);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--yv-accent) 22%, transparent);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--yv-text-subtle);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="switch"],
+  [role="option"],
+  label[for],
+  summary {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* Thin themed scrollbars for the page and common areas. */
+html,
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--yv-border-strong) transparent;
+}
+
+/* Floating layers (select, menu, tooltip, popover, calendar) always above dialogs and drawers (z-50). */
+:is(
+    [data-scope="popover"],
+    [data-scope="menu"],
+    [data-scope="tooltip"],
+    [data-scope="combobox"],
+    [data-scope="date-picker"],
+    [data-scope="select"]
+  )[data-part="positioner"] {
+  z-index: 70 !important;
+}
+
+/* Toasts (Ark UI): position, stacking and exit come from Ark's variables. */
+[data-scope="toast"][data-part="group"] {
+  z-index: 90 !important;
+}
+
+[data-scope="toast"][data-part="root"] {
+  translate: var(--x) var(--y);
+  scale: var(--scale);
+  z-index: var(--z-index);
+  height: var(--height);
+  opacity: var(--opacity);
+  will-change: translate, opacity, scale;
+  transition:
+    translate 400ms,
+    scale 400ms,
+    opacity 400ms,
+    height 400ms;
+  transition-timing-function: cubic-bezier(0.21, 1.02, 0.73, 1);
+}
+
+[data-scope="toast"][data-part="root"][data-state="closed"] {
+  transition:
+    translate 400ms,
+    scale 400ms,
+    opacity 200ms;
+  transition-timing-function: cubic-bezier(0.06, 0.71, 0.55, 1);
+}
+
+@layer components {
+  .yv-rise {
+    animation: yv-rise 0.24s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+  }
+
+  /* One piece of the burst of a reached milestone; --x, --y and --turn come from the piece. */
+  .yv-confetti {
+    animation: yv-confetti 1.3s cubic-bezier(0.15, 0.8, 0.4, 1) both;
+  }
+}
+
+@keyframes yv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes yv-confetti {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  15%,
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--x), var(--y)) rotate(var(--turn));
+  }
+}
+
+@keyframes yv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes yv-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@keyframes yv-side {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes yv-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yv-rise {
+    animation: none;
+  }
+
+  [data-scope="dialog"][data-part="content"],
+  [data-scope="dialog"][data-part="backdrop"] {
+    animation: none !important;
+  }
+}
+
+/* Thin scrollbar on the content area (shows the track only on hover). */
+.yv-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--yv-border-strong) transparent;
+}
+
+/* Money and counts: tabular figures. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Print (any page): A4, light tokens even in the dark theme, no app chrome (see AppShell). */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --yv-bg: #ffffff;
+    --yv-surface: #ffffff;
+    --yv-surface-muted: #f6f7fa;
+    --yv-surface-raised: #ffffff;
+    --yv-text: #101e4c;
+    --yv-text-muted: #3c4563;
+    --yv-text-subtle: #4a5475;
+    --yv-border: #d5d9e4;
+    --yv-border-strong: #a3abc2;
+    --yv-accent: #f06424;
+    --yv-accent-soft: #fff1ea;
+    --yv-accent-text: #b23f0b;
+    --yv-on-accent: #101e4c;
+    --yv-support: #101e4c;
+    --yv-highlight: #f06424;
+    --yv-info: #101e4c;
+    --yv-signal-soft: #fdf3d7;
+    --yv-signal-text: #7a5200;
+    --yv-success: #101e4c;
+    --yv-success-soft: #eef1f9;
+    --yv-gain: #12804f;
+    --yv-gain-soft: #e7f5ee;
+    --yv-danger: #be123c;
+    --yv-danger-soft: #fdecf0;
+  }
+
+  html,
+  body {
+    height: auto;
+    background: #ffffff;
+  }
+
+  .yv-rise {
+    animation: none;
+  }
+}

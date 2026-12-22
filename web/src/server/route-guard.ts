@@ -1,0 +1,19 @@
+import "server-only";
+import { allow, clientAddress, TOO_MANY, type LimitKind } from "./rate-limit";
+import { requireUser, UnauthorizedError, type SessionUser } from "./session";
+
+/**
+ * The check of every Route Handler: the user (requireUser) and, for the expensive ones, the rate limit per user and address.
+ * Answers the response to send back when the request may not go on, else the user.
+ */
+export async function authorize(request: Request, limit?: LimitKind): Promise<{ user: SessionUser; denied?: undefined } | { user?: undefined; denied: Response }> {
+  let user: SessionUser;
+  try {
+    user = await requireUser();
+  } catch (err) {
+    if (err instanceof UnauthorizedError) return { denied: Response.json({ error: "Não autenticado." }, { status: 401 }) };
+    throw err;
+  }
+  if (limit && !allow(limit, [user.userId, clientAddress(request.headers)])) return { denied: Response.json({ error: TOO_MANY }, { status: 429, headers: { "Retry-After": "60" } }) };
+  return { user };
+}

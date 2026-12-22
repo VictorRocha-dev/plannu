@@ -1,0 +1,27 @@
+node_modules/
+.next/
+out/
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+exports/
+/*-export*.json
+.env
+.env*.local
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+/web/.next-demo/
+
+# IDE
+.idea/
+
+# Playwright (web/)
+/web/.e2e/
+/web/test-results/
+/web/playwright-report/
+
+# Java (api/)
+target/

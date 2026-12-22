@@ -1,0 +1,31 @@
+name: api
+
+on:
+  push:
+    branches: [main]
+    paths: ["api/**", "contracts/**", ".github/workflows/api.yml"]
+  pull_request:
+    paths: ["api/**", "contracts/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      # setup-java registers the JDK in ~/.m2/toolchains.xml, which the toolchains plugin reads.
+      - name: Build and test (Testcontainers uses the runner's Docker)
+        run: ./mvnw -B verify
+      # OpenApiContractTests rewrites contracts/openapi.yaml from the code: it must already be committed as is.
+      - name: Contract is up to date
+        run: git diff --exit-code -- ../contracts/openapi.yaml
