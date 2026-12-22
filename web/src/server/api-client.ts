@@ -51,3 +51,35 @@ export async function apiFetch<T = unknown>(path: string, { json, headers, ...in
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
+
+export type RawInit = {
+  method: "GET" | "POST";
+  /** The bytes of a file, or a stream of them (then `contentLength` should say how long it is). */
+  body?: Uint8Array | ReadableStream<Uint8Array>;
+  headers?: Record<string, string>;
+  contentLength?: number;
+  /** What the call accepts back; JSON by default. */
+  accept?: string;
+};
+
+/**
+ * fetch against API_URL with the user's bearer token and a raw body (a file), under the same rules as apiFetch: `path` is
+ * relative to the API, so the token never goes to another host; any non-2xx answer throws ApiError. Answers the Response,
+ * unread, so a caller can stream a download.
+ */
+export async function apiRawFetch(path: string, { method, body, headers, contentLength, accept }: RawInit): Promise<Response> {
+  if (!path.startsWith("/") || path.startsWith("//")) throw new Error("apiRawFetch expects a path starting with a single '/'.");
+  const tokens = await currentTokens();
+  if (!tokens?.accessToken || tokens.error) throw new ApiError(401, "Sessão expirada", "Entre de novo.");
+  const merged = new Headers(headers);
+  merged.set("Authorization", `Bearer ${tokens.accessToken}`);
+  merged.set("Accept", accept ?? "application/json, application/problem+json");
+  if (body !== undefined) merged.set("Content-Type", "application/octet-stream");
+  if (contentLength !== undefined) merged.set("Content-Length", String(contentLength));
+  const init: RequestInit & { duplex?: "half" } = { method, headers: merged, body: body as BodyInit | undefined, cache: "no-store" };
+  // A stream body goes out as it arrives; Node requires the half-duplex flag for it.
+  if (body instanceof ReadableStream) init.duplex = "half";
+  const response = await fetch(`${apiUrl()}${path}`, init);
+  if (!response.ok) throw await toApiError(response);
+  return response;
+}

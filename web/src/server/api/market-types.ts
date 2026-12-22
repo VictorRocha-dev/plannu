@@ -1,0 +1,44 @@
+import type { IsoDate } from "@/domain/dates";
+import type { AssetClass } from "@/domain/investments";
+
+// What the market answers, in the shape the screens use. Types only (plus the list of ranges): safe to import anywhere.
+
+export type QuotedClass = Exclude<AssetClass, "fixed" | "fund">;
+
+export type MarketAsset = {
+  symbol: string;
+  name: string;
+  class: QuotedClass;
+  /** Last price in reais, when the list has it. */
+  price: number | null;
+  /** Change of the day as a fraction (-0.006 = -0,6%), when the list has it. */
+  change: number | null;
+  /** Kind of business, in Portuguese, when the list has it. */
+  sector: string | null;
+};
+
+export type Quote = {
+  /** In reais. */
+  price: number;
+  /** Price of the day before, in reais. */
+  previous: number | null;
+  /** When the market gave it, ISO date and time. */
+  at: string;
+};
+
+export const HISTORY_RANGES = ["1d", "1w", "1m", "3m", "6m", "1y", "5y", "max"] as const;
+export type HistoryRange = (typeof HISTORY_RANGES)[number];
+/** Ranges whose points are moments of the day, not days. */
+export const isIntraday = (range: HistoryRange) => range === "1d" || range === "1w";
+
+export type History = {
+  /** `date` is a day, or an ISO moment on the intraday ranges. */
+  points: { date: string; price: number }[];
+  /** Paid by each share or quota, newest first. */
+  dividends: { date: IsoDate; amount: number }[];
+};
+
+export type MarketPage = { assets: MarketAsset[]; total: number };
+
+/** What GET /api/market/quote answers. */
+export type QuoteAnswer = { quote: Quote | null; stale: boolean; close: { date: IsoDate; price: number } | null };
