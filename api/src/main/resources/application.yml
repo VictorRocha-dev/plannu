@@ -164,6 +164,10 @@ management:
     health:
       probes:
         enabled: true
+  health:
+    # The e-mail server being down stops the e-mails, not the app: it must not take the whole API out of the air.
+    mail:
+      enabled: false
 
 logging:
   structured:

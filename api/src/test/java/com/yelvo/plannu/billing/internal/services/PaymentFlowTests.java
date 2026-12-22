@@ -252,10 +252,11 @@ class PaymentFlowTests extends BillingTestBase {
 	void aBrokenBodyWithACardNumberInItIsNotLogged(CapturedOutput output) throws Exception {
 		ApiTestSupport api = user();
 
-		api.call(HttpMethod.POST, "/billing/subscribe", "{\"plan\":\"MONTHLY\",\"card\":{\"number\":\"" + NUMBER + "\",\"cvv\":\"987\"")
+		api.call(HttpMethod.POST, "/billing/subscribe", "{\"plan\":\"MONTHLY\",\"card\":{\"number\":\"" + NUMBER + "\",\"cvv\":\"cvv-of-the-card\"")
 			.andExpect(status().isBadRequest());
 
-		assertThat(output.getAll()).doesNotContain(NUMBER).doesNotContain("987");
+		// Not three digits: the log is full of times and ids that would match by chance.
+		assertThat(output.getAll()).doesNotContain(NUMBER).doesNotContain("cvv-of-the-card");
 	}
 
 	@Test
