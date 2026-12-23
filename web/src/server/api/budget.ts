@@ -28,7 +28,7 @@ export type UsualIncome = { cents: number; months: number };
 // What the API answers (BudgetPlanResponse, BudgetMonthResponse, UsualIncomeResponse in planning/internal/dto; the generated types do not describe them yet).
 type PartPayload = { id: string; name: string; icon: string; color: string; kind: "SPENDING" | "SAVING"; amountCents: number };
 type PlanPayload = { totalCents: number; parts: PartPayload[] };
-type StatusPayload = { limitCents: number; usedCents: number; pendingCents: number; leftCents: number; overCents: number };
+type StatusPayload = { limitCents: number; usedCents: number; pendingCents: number; leftCents: number; leftAfterPendingCents: number; overCents: number };
 type MonthPayload = {
   month: string;
   adjusted: boolean;
@@ -37,6 +37,7 @@ type MonthPayload = {
   parts: (StatusPayload & Omit<PartPayload, "amountCents">)[];
   free: StatusPayload & { coveredCents: number };
   availableCents: number;
+  availableAfterPendingCents: number;
   unplacedCents: number;
 };
 
@@ -45,7 +46,7 @@ const toPlan = (plan: PlanPayload): BudgetPlan => ({
   parts: plan.parts.map((p) => ({ id: p.id, name: p.name, icon: p.icon, color: p.color, kind: lower<PartKind>(p.kind), amount_cents: p.amountCents })),
 });
 
-const toStatus = (s: StatusPayload) => ({ limit_cents: s.limitCents, used_cents: s.usedCents, pending_cents: s.pendingCents, left_cents: s.leftCents, over_cents: s.overCents });
+const toStatus = (s: StatusPayload) => ({ limit_cents: s.limitCents, used_cents: s.usedCents, pending_cents: s.pendingCents, left_cents: s.leftCents, after_pending_cents: s.leftAfterPendingCents, over_cents: s.overCents });
 
 /** Null until the user creates it. */
 export async function readBudget(): Promise<BudgetPlan | null> {
@@ -65,6 +66,7 @@ export async function readBudgetMonth(month: YearMonth): Promise<BudgetView | nu
     parts: m.parts.map((p) => ({ id: p.id, name: p.name, icon: p.icon, color: p.color, kind: lower<PartKind>(p.kind), ...toStatus(p) })),
     free: { ...toStatus(m.free), covered_cents: m.free.coveredCents },
     available_cents: m.availableCents,
+    available_after_pending_cents: m.availableAfterPendingCents,
     unplaced_cents: m.unplacedCents,
   };
 }

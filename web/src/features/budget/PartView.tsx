@@ -19,7 +19,7 @@ import { groupByDate } from "../transactions/totals";
 import { TransactionDrawer } from "../transactions/TransactionDrawer";
 import { TransactionRow } from "../transactions/TransactionRow";
 import { budgetHref } from "./links";
-import { coveredText, PartBar, partText, usageText } from "./parts";
+import { coveredText, PartBar, partText, pendingText, usageText } from "./parts";
 
 type Props = { budget: BudgetView; place: BudgetPlace; rows: Transaction[]; today: IsoDate };
 
@@ -42,6 +42,7 @@ export function PartView({ budget, place, rows, today }: Props) {
   const covered = place === "free" ? budget.free.covered_cents : 0;
   // A new lançamento is dated today, so only the current month offers it.
   const canAdd = !placing && budget.month === monthOf(today);
+  const committed = status ? pendingText(kind, status) : null;
   return (
     <RegistryPage
       back={{ href: budgetHref(budget.month, today), label: "Orçamento" }}
@@ -65,7 +66,7 @@ export function PartView({ budget, place, rows, today }: Props) {
           </div>
           <p className="num flex flex-wrap gap-x-3 text-[14px] leading-5 text-ink-muted">
             <span>{status ? usageText(kind, status) : rows.length ? "Escolha a parte de cada gasto para ele contar no orçamento." : null}</span>
-            {status && status.pending_cents > 0 ? <span>Inclui {shortMoney(status.pending_cents)} a pagar</span> : null}
+            {committed ? <span>{committed}</span> : null}
             {covered > 0 ? <span>{coveredText(covered)}</span> : null}
           </p>
           {status ? <PartBar label={name} status={status} color={color} saving={kind === "saving"} className="mt-3" /> : null}

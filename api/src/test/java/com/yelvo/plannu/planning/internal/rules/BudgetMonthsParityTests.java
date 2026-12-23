@@ -62,7 +62,7 @@ class BudgetMonthsParityTests {
 			.containsExactly(org.assertj.core.groups.Tuple.tuple(reais(4000), 0L, reais(4000), 0L),
 				org.assertj.core.groups.Tuple.tuple(reais(2000), 0L, reais(2000), 0L),
 				org.assertj.core.groups.Tuple.tuple(reais(800), 0L, reais(800), 0L));
-		assertThat(month.free()).isEqualTo(new BudgetMonths.FreeStatus(reais(2000), 0, 0, reais(2000), 0, 0));
+		assertThat(month.free()).isEqualTo(new BudgetMonths.FreeStatus(reais(2000), 0, 0, reais(2000), reais(2000), 0, 0));
 		assertThat(month.availableCents()).isEqualTo(reais(8000));
 		assertThat(month.unplacedCents()).isZero();
 	}
@@ -81,7 +81,8 @@ class BudgetMonthsParityTests {
 		Figures plain = month(List.of(spent(part(FIXED), 1000)), 0, null);
 
 		assertThat(nowhere.unplacedCents()).isEqualTo(reais(1000));
-		assertThat(new Figures(nowhere.totalCents(), nowhere.parts(), nowhere.free(), nowhere.availableCents(), 0))
+		assertThat(new Figures(nowhere.totalCents(), nowhere.parts(), nowhere.free(), nowhere.availableCents(),
+			nowhere.availableAfterPendingCents(), 0))
 			.isEqualTo(plain);
 	}
 
@@ -92,7 +93,7 @@ class BudgetMonthsParityTests {
 		assertThat(month.parts().get(1)).extracting(p -> p.usedCents(), p -> p.leftCents(), p -> p.overCents())
 			.containsExactly(reais(2300), 0L, reais(300));
 		// 2.000 - 400 of its own - 300 of "Dia a dia".
-		assertThat(month.free()).isEqualTo(new BudgetMonths.FreeStatus(reais(2000), reais(400), 0, reais(1300), 0, reais(300)));
+		assertThat(month.free()).isEqualTo(new BudgetMonths.FreeStatus(reais(2000), reais(400), 0, reais(1300), reais(1300), 0, reais(300)));
 	}
 
 	@Test
@@ -153,8 +154,8 @@ class BudgetMonthsParityTests {
 			spent(BudgetPlace.FREE, 80, 30)), 0, null);
 
 		assertThat(month.parts()).extracting(p -> p.pendingCents()).containsExactly(reais(1550), 0L, 0L);
-		assertThat(month.parts().get(0).usedCents()).isEqualTo(reais(1700));
-		assertThat(month.free()).extracting(f -> f.usedCents(), f -> f.pendingCents()).containsExactly(reais(80), reais(30));
+		assertThat(month.parts().get(0).usedCents()).isEqualTo(reais(150));
+		assertThat(month.free()).extracting(f -> f.usedCents(), f -> f.pendingCents()).containsExactly(reais(50), reais(30));
 	}
 
 	@Test

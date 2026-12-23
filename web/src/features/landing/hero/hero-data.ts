@@ -19,7 +19,7 @@ const PART_DATA = [
   { id: "leisure", name: "Lazer", icon: "events", color: "b97d0c", limit: 80_000, used: 43_612 },
 ] as const;
 
-const status = (limit: number, used: number): PartStatus => ({ limit_cents: limit, used_cents: used, pending_cents: 0, left_cents: Math.max(0, limit - used), over_cents: Math.max(0, used - limit) });
+const status = (limit: number, used: number): PartStatus => ({ limit_cents: limit, used_cents: used, pending_cents: 0, left_cents: Math.max(0, limit - used), after_pending_cents: limit - used, over_cents: Math.max(0, used - limit) });
 
 /** The month of the pictures: eight thousand reais split into five parts and what is free. */
 export function exampleBudget(): BudgetView {
@@ -29,7 +29,7 @@ export function exampleBudget(): BudgetView {
   const free = { ...status(total - planned, 30_000), covered_cents: 0 };
   const plan: BudgetPart[] = PART_DATA.map((p) => ({ id: p.id, name: p.name, icon: p.icon, color: p.color, kind: "spending", amount_cents: p.limit }));
   const left = parts.reduce((sum, p) => sum + p.left_cents, 0) + free.left_cents;
-  return { month: "2026-12", adjusted: false, plan: { total_cents: total, parts: plan }, total_cents: total, parts, free, available_cents: left, unplaced_cents: 0 };
+  return { month: "2026-12", adjusted: false, plan: { total_cents: total, parts: plan }, total_cents: total, parts, free, available_cents: left, available_after_pending_cents: left, unplaced_cents: 0 };
 }
 
 export const BILL = {

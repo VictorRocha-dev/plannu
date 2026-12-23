@@ -388,7 +388,7 @@ class BudgetEndpointTests extends PlanningTestBase {
 	}
 
 	@Test
-	void countsABillNotPaidYetAndMarksItAsPending() throws Exception {
+	void keepsABillNotPaidYetOutOfTheUsedAndCountsItAsPending() throws Exception {
 		ApiTestSupport api = user();
 		String account = account(api, "Corrente");
 		List<String> parts = saveBudget(api, standardBudget());
@@ -397,7 +397,7 @@ class BudgetEndpointTests extends PlanningTestBase {
 		tx(api, bill);
 		tx(api, placed(account, 2, "2026-12-10", parts.get(0)));
 
-		api.call(HttpMethod.GET, "/budget/months/" + MONTH).andExpect(jsonPath("$.parts[0].usedCents").value(1700))
+		api.call(HttpMethod.GET, "/budget/months/" + MONTH).andExpect(jsonPath("$.parts[0].usedCents").value(200))
 			.andExpect(jsonPath("$.parts[0].pendingCents").value(1500));
 	}
 

@@ -11,7 +11,7 @@ import { saveBudgetMonthAction } from "@/server/api/budget-actions";
 import type { BudgetView } from "@/server/api/budget";
 import { shortMoney } from "../reserve/status";
 import { AdjustMonthDialog } from "./AdjustMonthDialog";
-import { pastTotalText, spentOf } from "./parts";
+import { committedOf, committedText, partTones, pastTotalText, spentOf } from "./parts";
 import { SplitBar } from "./SplitBar";
 
 type Props = {
@@ -32,6 +32,7 @@ export function BudgetSummary({ budget, today, onEdit, focusTitle }: Props) {
   const title = useRef<HTMLHeadingElement>(null);
   const adjust = useRef<HTMLButtonElement>(null);
   const { month, available_cents: available, total_cents: total } = budget;
+  const committed = committedOf(budget);
   const past = month < monthOf(today);
   const saving = budget.parts.find((p) => p.kind === "saving");
   // A closed month also has values of its own, kept when the plan changed: they are not an adjustment to undo.
@@ -88,6 +89,7 @@ export function BudgetSummary({ budget, today, onEdit, focusTitle }: Props) {
             {/* Without it the two values above would not add up to the total. */}
             {saving && saving.limit_cents > 0 ? `, com ${tight(saving.limit_cents)} para guardar` : null}
           </p>
+          {committed > 0 ? <p className="num text-[15px] leading-6 text-ink-muted">{committedText(committed, budget.available_after_pending_cents)}</p> : null}
         </div>
         <div className="flex shrink-0 flex-col gap-2 md:items-end">
           {past ? null : (
@@ -106,7 +108,27 @@ export function BudgetSummary({ budget, today, onEdit, focusTitle }: Props) {
         </div>
       </div>
       <SplitBar budget={budget} today={today} className="mt-6" />
+      {committed > 0 ? <Legend /> : null}
       {adjusting ? <AdjustMonthDialog budget={budget} onClose={() => setAdjusting(false)} /> : null}
     </section>
+  );
+}
+
+/** What the tones of the bars mean, in the neutral color. */
+function Legend() {
+  const { fill, committed, track } = partTones(undefined);
+  return (
+    <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px] text-ink-muted">
+      {[
+        { label: "Usado", tone: fill },
+        { label: "Comprometido", tone: committed },
+        { label: "Livre", tone: track },
+      ].map(({ label, tone }) => (
+        <li key={label} className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-3 rounded-[4px]" style={{ background: tone }} />
+          {label}
+        </li>
+      ))}
+    </ul>
   );
 }

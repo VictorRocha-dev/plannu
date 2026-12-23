@@ -58,11 +58,11 @@ describe("reading the budget", () => {
       plan: planPayload,
       totalCents: 480000,
       parts: [
-        { id: HOME, name: "Contas fixas", icon: "home", color: "5468dc", kind: "SPENDING", limitCents: 250000, usedCents: 270000, pendingCents: 30000, leftCents: 0, overCents: 20000 },
-        { id: SAVE, name: "Guardar", icon: "piggy", color: "c2417f", kind: "SAVING", limitCents: 50000, usedCents: 20000, pendingCents: 0, leftCents: 30000, overCents: 0 },
+        { id: HOME, name: "Contas fixas", icon: "home", color: "5468dc", kind: "SPENDING", limitCents: 250000, usedCents: 270000, pendingCents: 30000, leftCents: 0, leftAfterPendingCents: -50000, overCents: 20000 },
+        { id: SAVE, name: "Guardar", icon: "piggy", color: "c2417f", kind: "SAVING", limitCents: 50000, usedCents: 20000, pendingCents: 0, leftCents: 30000, leftAfterPendingCents: 30000, overCents: 0 },
       ],
-      free: { limitCents: 180000, usedCents: 40000, pendingCents: 0, leftCents: 120000, overCents: 0, coveredCents: 20000 },
-      availableCents: 120000,
+      free: { limitCents: 180000, usedCents: 40000, pendingCents: 0, leftCents: 120000, leftAfterPendingCents: 90000, overCents: 0, coveredCents: 20000 },
+      availableCents: 120000,      availableAfterPendingCents: 90000,
       unplacedCents: 9900,
     });
     expect(await readBudgetMonth("2026-12")).toEqual({
@@ -71,11 +71,11 @@ describe("reading the budget", () => {
       plan: planView,
       total_cents: 480000,
       parts: [
-        { id: HOME, name: "Contas fixas", icon: "home", color: "5468dc", kind: "spending", limit_cents: 250000, used_cents: 270000, pending_cents: 30000, left_cents: 0, over_cents: 20000 },
-        { id: SAVE, name: "Guardar", icon: "piggy", color: "c2417f", kind: "saving", limit_cents: 50000, used_cents: 20000, pending_cents: 0, left_cents: 30000, over_cents: 0 },
+        { id: HOME, name: "Contas fixas", icon: "home", color: "5468dc", kind: "spending", limit_cents: 250000, used_cents: 270000, pending_cents: 30000, left_cents: 0, after_pending_cents: -50000, over_cents: 20000 },
+        { id: SAVE, name: "Guardar", icon: "piggy", color: "c2417f", kind: "saving", limit_cents: 50000, used_cents: 20000, pending_cents: 0, left_cents: 30000, after_pending_cents: 30000, over_cents: 0 },
       ],
-      free: { limit_cents: 180000, used_cents: 40000, pending_cents: 0, left_cents: 120000, over_cents: 0, covered_cents: 20000 },
-      available_cents: 120000,
+      free: { limit_cents: 180000, used_cents: 40000, pending_cents: 0, left_cents: 120000, after_pending_cents: 90000, over_cents: 0, covered_cents: 20000 },
+      available_cents: 120000,      available_after_pending_cents: 90000,
       unplaced_cents: 9900,
     });
     expect(mocks.apiFetch).toHaveBeenCalledWith("/budget/months/2026-12");

@@ -30,11 +30,14 @@ export const placeOfRow = ({ budget_rule: rule, budget_part_id: part }: BudgetRo
 
 export type PartStatus = {
   limit_cents: number;
+  /** Only what was paid. A card purchase counts when it is made. */
   used_cents: number;
-  /** Share of `used_cents` still to be paid this month. */
+  /** Committed: still to be paid this month, and not in `used_cents`. */
   pending_cents: number;
   /** Never negative in a part. */
   left_cents: number;
+  /** The limit minus used and pending; negative when the pending does not fit. */
+  after_pending_cents: number;
   /** How much the spending passed the limit; 0 for savings, where more is better. */
   over_cents: number;
 };
@@ -47,9 +50,11 @@ export type BudgetMonth = {
     /** What the other parts took from it by going past their limits. */
     covered_cents: number;
   };
-  /** Total minus the savings part and everything that counts. */
+  /** Total minus the savings part and everything paid that counts. */
   available_cents: number;
-  /** Spending of the month in no part. */
+  /** `available_cents` minus what is still to be paid. */
+  available_after_pending_cents: number;
+  /** Spending of the month in no part, paid or not. */
   unplaced_cents: number;
 };
 

@@ -28,7 +28,10 @@ class BudgetTools {
 	@McpTool(name = "budget_get", title = "Get the budget",
 		description = "Without month: the plan, which is the amount the person organizes in a month and its parts in order (each part "
 			+ "has a kind: SPENDING or SAVING, and an amount in cents). With month (YYYY-MM): that month planned against spent, per "
-			+ "part and in \"free\" (expenses in no part), with what is still available. Answers 404 when there is no budget yet: "
+			+ "part and in \"free\": usedCents is only what was paid (a card purchase counts when it is made), pendingCents is "
+			+ "committed but not paid yet and is NOT in usedCents, leftCents is the limit minus used, and leftAfterPendingCents "
+			+ "also takes the pending (negative when it does not fit). availableCents and availableAfterPendingCents are the same "
+			+ "for the whole month. Answers 404 when there is no budget yet: "
 			+ "create it with budget_save.",
 		annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false))
 	CallToolResult get(@McpToolParam(required = false, description = "Month YYYY-MM. Leave out for the plan.") String month) {

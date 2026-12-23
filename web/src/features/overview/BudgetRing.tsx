@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { BudgetView } from "@/server/api/budget";
-import { partTones, slicesOf, spentOf, takenPercent } from "../budget/parts";
+import { committedPercent, partTones, slicesOf, spentOf, takenPercent } from "../budget/parts";
 
 const WIDTH = 13;
 const RADIUS = 50 - WIDTH / 2;
@@ -20,19 +20,25 @@ export function BudgetRing({ budget, size }: { budget: BudgetView; size: number 
     <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg aria-hidden="true" viewBox="0 0 100 100" className="size-full -rotate-90" fill="none" strokeWidth={WIDTH}>
         {arcs.map(({ id, color, kind, status, start, length }) => {
-          const { fill, track } = partTones(color);
+          const { fill, committed, track } = partTones(color);
           const arc = { cx: 50, cy: 50, r: RADIUS, pathLength: 100, strokeDashoffset: -start };
-          const taken = (length * takenPercent(kind, status)) / 100;
+          const layers = [
+            { tone: committed, length: status.pending_cents > 0 ? (length * committedPercent(kind, status)) / 100 : 0 },
+            { tone: fill, length: (length * takenPercent(kind, status)) / 100 },
+          ];
           return (
             <g key={id ?? "free"}>
               <circle {...arc} strokeDasharray={`${length} 100`} style={{ stroke: track }} />
-              {taken > 0 ? (
-                <circle
-                  {...arc}
-                  className="transition-[stroke-dasharray] duration-700 ease-[cubic-bezier(.3,.8,.3,1)] [stroke-dasharray:var(--to)] motion-reduce:transition-none starting:[stroke-dasharray:0_100]"
-                  style={{ stroke: fill, "--to": `${taken} 100` } as CSSProperties}
-                />
-              ) : null}
+              {layers.map(({ tone, length: to }) =>
+                to > 0 ? (
+                  <circle
+                    key={tone}
+                    {...arc}
+                    className="transition-[stroke-dasharray] duration-700 ease-[cubic-bezier(.3,.8,.3,1)] [stroke-dasharray:var(--to)] motion-reduce:transition-none starting:[stroke-dasharray:0_100]"
+                    style={{ stroke: tone, "--to": `${to} 100` } as CSSProperties}
+                  />
+                ) : null,
+              )}
             </g>
           );
         })}

@@ -3219,6 +3219,8 @@ export interface components {
             /** Format: int64 */
             leftCents: number;
             /** Format: int64 */
+            leftAfterPendingCents: number;
+            /** Format: int64 */
             overCents: number;
         };
         /** @description Month totals as the home shows them (cash basis): incomes and expenses on accounts, plus each card invoice due in the month. Transfers and balance adjustments are left out. */
@@ -3360,7 +3362,7 @@ export interface components {
             /** Format: int64 */
             balanceCents: number;
         };
-        /** @description A month of the budget: planned against spent, per part and in "Livre". The month of an expense is the one of its date: a card purchase counts when it was made, each installment in its own month. */
+        /** @description A month of the budget: planned against paid (usedCents), with what is still to be paid apart (pendingCents), per part and in "Livre". The month of an expense is the one of its date: a card purchase counts when it was made, each installment in its own month. */
         BudgetMonthResponse: {
             /**
              * @description YYYY-MM
@@ -3379,12 +3381,17 @@ export interface components {
             free: components["schemas"]["FreeStatus"];
             /**
              * Format: int64
-             * @description The total minus the savings part and everything that counts.
+             * @description The total minus the savings part and everything paid that counts.
              */
             availableCents: number;
             /**
              * Format: int64
-             * @description Spending of the month in no part.
+             * @description availableCents minus what is still to be paid.
+             */
+            availableAfterPendingCents: number;
+            /**
+             * Format: int64
+             * @description Spending of the month in no part, paid or not.
              */
             unplacedCents: number;
         };
@@ -3624,6 +3631,8 @@ export interface components {
             pendingCents: number;
             /** Format: int64 */
             leftCents: number;
+            /** Format: int64 */
+            leftAfterPendingCents: number;
             /** Format: int64 */
             overCents: number;
             /** Format: int64 */

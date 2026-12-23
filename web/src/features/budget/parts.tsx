@@ -21,7 +21,21 @@ export const slicesOf = ({ parts, free }: BudgetMonth): Slice[] => [
   { id: null, icon: FREE_ICON, name: FREE_NAME, kind: "spending", status: free },
 ];
 
-/** Spending that counts in the month. What was saved has its own words. */
+/** Still to be paid in the month, savings apart. */
+export const committedOf = ({ parts, free }: BudgetMonth) => parts.reduce((sum, p) => (p.kind === "saving" ? sum : sum + p.pending_cents), free.pending_cents);
+
+/** What is still to be paid and how the budget stays after it. */
+export function committedText(pending: number, after: number): string {
+  return `${shortMoney(pending)} comprometidos, ${after < 0 ? `faltam ${shortMoney(-after)}` : `${shortMoney(after)} livres depois`}`.replaceAll("R$ ", "R$\u00a0");
+}
+
+/** Same for one part, null with nothing to pay. Saving has no "livre". */
+export function pendingText(kind: PartKind, { pending_cents: pending, after_pending_cents: after }: PartStatus): string | null {
+  if (pending <= 0) return null;
+  return kind === "saving" ? `${shortMoney(pending)} comprometidos` : committedText(pending, after);
+}
+
+/** What was paid in the month. What was saved has its own words. */
 export const spentOf = ({ parts, free }: BudgetMonth) => parts.reduce((sum, p) => (p.kind === "saving" ? sum : sum + p.used_cents), free.used_cents);
 
 /** The month went past its total: says it plainly, without alarm. */
@@ -44,21 +58,40 @@ export function takenPercent(kind: PartKind, { limit_cents: limit, left_cents: l
   return limit > 0 ? Math.min(100, Math.max(0, (1 - left / limit) * 100)) : 0;
 }
 
-/** Full tone for what was taken and a light one for the rest. Past the limit it takes the warning tone, never red. */
+/** Share of the limit taken once what is still to be paid is paid too, from 0 to 100. */
+export function committedPercent(kind: PartKind, status: PartStatus): number {
+  if (status.pending_cents <= 0) return takenPercent(kind, status);
+  const { limit_cents: limit, after_pending_cents: after } = status;
+  return limit > 0 ? Math.min(100, Math.max(0, (1 - after / limit) * 100)) : 100;
+}
+
+/** Full tone for what was used, a middle one for what is committed and a light one for the rest. Past the limit it takes the warning tone, never red. */
 export function partTones(color: string | undefined, over = false) {
-  if (over) return { fill: "var(--yv-signal)", track: "var(--yv-signal-soft)" };
-  return color ? { fill: `#${color}`, track: `color-mix(in srgb, #${color} 20%, var(--yv-surface))` } : { fill: "var(--yv-text-subtle)", track: "var(--yv-border)" };
+  if (over) return { fill: "var(--yv-signal)", committed: "var(--yv-signal)", track: "var(--yv-signal-soft)" };
+  const mix = (percent: number) => `color-mix(in srgb, #${color} ${percent}%, var(--yv-surface))`;
+  return color ? { fill: `#${color}`, committed: mix(50), track: mix(20) } : { fill: "var(--yv-text-subtle)", committed: "color-mix(in srgb, var(--yv-text-subtle) 50%, var(--yv-border))", track: "var(--yv-border)" };
 }
 
 /** Motion of every bar of the budget, from zero when the page opens. */
-export const fillClasses = "block h-full w-(--to) transition-[width] duration-700 ease-[cubic-bezier(.3,.8,.3,1)] motion-reduce:transition-none starting:w-0";
+export const fillClasses = "absolute inset-y-0 left-0 w-(--to) transition-[width] duration-700 ease-[cubic-bezier(.3,.8,.3,1)] motion-reduce:transition-none starting:w-0";
+
+/** The two fills of a bar: what is committed behind what was used. The parent is `relative` and has the track. */
+export function BarFills({ kind, status, tones, className }: { kind: PartKind; status: PartStatus; tones: ReturnType<typeof partTones>; className?: string }) {
+  const layer = (percent: number, background: string) => <span className={cx(fillClasses, className)} style={{ "--to": `${percent}%`, background } as CSSProperties} />;
+  return (
+    <>
+      {status.pending_cents > 0 ? layer(committedPercent(kind, status), tones.committed) : null}
+      {layer(takenPercent(kind, status), tones.fill)}
+    </>
+  );
+}
 
 export function PartBar({ label, status, color, saving = false, thin = false, className }: { label: string; status: PartStatus; color?: string; saving?: boolean; thin?: boolean; className?: string }) {
-  const percent = takenPercent(saving ? "saving" : "spending", status);
-  const { fill, track } = partTones(color, status.over_cents > 0);
+  const kind = saving ? "saving" : "spending";
+  const tones = partTones(color, status.over_cents > 0);
   return (
-    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(percent)} className={cx("overflow-hidden rounded-full", thin ? "h-2" : "h-2.5", className)} style={{ background: track }}>
-      <span className={cx(fillClasses, "rounded-full")} style={{ "--to": `${percent}%`, background: fill } as CSSProperties} />
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(takenPercent(kind, status))} aria-valuetext={[usageText(kind, status), pendingText(kind, status)].filter(Boolean).join(". ")} className={cx("relative overflow-hidden rounded-full", thin ? "h-2" : "h-2.5", className)} style={{ background: tones.track }}>
+      <BarFills kind={kind} status={status} tones={tones} className="rounded-full" />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { cx } from "@/lib/cx";
 import type { BudgetView } from "@/server/api/budget";
 import { shortMoney } from "../reserve/status";
 import { budgetHref, FREE_SLUG, NONE_SLUG } from "./links";
-import { coveredText, PartBar, partText, slicesOf, usageText, type Slice } from "./parts";
+import { coveredText, PartBar, partText, pendingText, slicesOf, usageText, type Slice } from "./parts";
 
 /** The expenses still waiting for a part and one card for each place of the month. */
 export function PartsCard({ budget, today }: { budget: BudgetView; today: IsoDate }) {
@@ -51,6 +51,7 @@ const lastSpan = (count: number) => cx(count % 2 === 1 && "sm:col-span-2", ["xl:
 
 /** The whole card opens the lançamentos of the part; only the name is the link, so it reads short. "Lançar" stays above it. */
 function PartCard({ slice: { icon, color, name, kind, status }, href, note, onAdd }: { slice: Slice; href: string; note: string | null; onAdd: (() => void) | null }) {
+  const committed = pendingText(kind, status);
   return (
     <div className="group @container relative h-full rounded-3xl border border-line bg-surface p-4 transition-colors sm:p-5 hover:border-line-strong hover:bg-surface-muted">
       {/* A card that takes a whole row puts the bar beside the value. */}
@@ -72,7 +73,7 @@ function PartCard({ slice: { icon, color, name, kind, status }, href, note, onAd
           <div className="mt-2.5 flex items-end justify-between gap-3">
             <p className="num flex min-h-9 min-w-0 flex-wrap content-center gap-x-3 text-[13.5px] leading-5 text-ink-muted">
               <span>{usageText(kind, status)}</span>
-              {status.pending_cents > 0 ? <span>Inclui {shortMoney(status.pending_cents)} a pagar</span> : null}
+              {committed ? <span>{committed}</span> : null}
               {note ? <span>{note}</span> : null}
             </p>
             {onAdd ? (

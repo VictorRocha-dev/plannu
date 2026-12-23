@@ -71,4 +71,16 @@ test.describe("budget (Orçamento)", () => {
     await expect(page.getByText("Nada por aqui neste mês")).toBeVisible();
     await expect(page.getByRole("button", { name: "Lançar", exact: true })).toHaveCount(0);
   });
+
+  test("an expense not paid yet is committed, not used, until it is paid", async ({ page }) => {
+    await page.goto("/orcamento");
+    await page.getByRole("button", { name: "Lançar em Lazer" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Descrição").fill("Show");
+    await dialog.getByPlaceholder("0,00").fill(cents(100));
+    await dialog.getByText("Lançamento pago").click();
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByRole("link", { name: /^Lazer: R\$ 600 livres.*25 usados de.*100 comprometidos, R\$.500 livres depois/ })).toBeVisible();
+    await expect(page.getByText("Comprometido", { exact: true })).toBeVisible();
+  });
 });
