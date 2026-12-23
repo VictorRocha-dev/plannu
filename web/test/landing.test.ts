@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { demoUrl, siteUrl, sourceUrl } from "@/config/public-links";
 import { isPlaceholder, type LegalEntity } from "@/config/legal";
@@ -77,9 +78,17 @@ describe("what the page says", () => {
   });
 
   it("gives the clone address once the repository is public, and a placeholder before", () => {
-    expect(content.hostSteps("https://github.com/yelvo/plannu")[0].commands[0]).toBe("git clone https://github.com/yelvo/plannu");
-    expect(content.hostSteps(null)[0].commands[0]).toContain("<endereço do repositório>");
-    expect(content.hostSteps(null)).toHaveLength(4);
+    const clone = (cloneUrl: string | null) => content.hostSteps({ siteUrl: null, cloneUrl })[1].lines.at(-1)?.text;
+    expect(clone("https://github.com/yelvo/plannu")).toBe("git clone https://github.com/yelvo/plannu");
+    expect(clone(null)).toContain("<endereço do repositório>");
+  });
+
+  it("asks the agent for a guide that exists, with the commands the page shows", () => {
+    expect(content.agentPrompt("https://example.com")).toContain("https://example.com/agente.md");
+    const guide = readFileSync("public/agente.md", "utf8");
+    const commands = content.hostSteps({ siteUrl: null, cloneUrl: "https://github.com/VictorRocha-dev/plannu" }).flatMap((s) => s.lines.filter((l) => l.kind === "command"));
+    expect(commands).toHaveLength(3);
+    for (const { text } of commands) expect(guide).toContain(text);
   });
 
 });
@@ -149,7 +158,7 @@ describe("the month that goes by", () => {
 });
 
 describe("the terminal", () => {
-  const lines = linesOf(content.hostSteps("https://github.com/x/y"));
+  const lines = linesOf(content.hostSteps({ siteUrl: null, cloneUrl: "https://github.com/x/y" }));
 
   it("types everything, in order", () => {
     expect(typedAt(0, lines).letters.every((n) => n === 0)).toBe(true);

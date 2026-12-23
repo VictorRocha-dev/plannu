@@ -284,7 +284,7 @@ test("with reduced motion the page is complete and still", async ({ browser, bas
   await expect(page.locator("#recursos").getByRole("button", { name: /troca automática/ })).toHaveCount(0);
   await expect(page.locator("#mes").getByText("Corrida de aplicativo")).toBeVisible();
   await expect(page.locator("#organizar").getByText("Tudo resolvido")).toBeVisible();
-  await expect(page.locator("#hospedar").getByText("npm run dev")).toBeVisible();
+  await expect(page.locator("#hospedar").getByText("bash plannu/infra/local/start.sh")).toBeVisible();
   expect(errors).toEqual([]);
   await context.close();
 });
@@ -299,4 +299,16 @@ test("there is one hero: a headline, one sentence and two buttons, and nothing t
   // The top of the map already shows in the first screen.
   const top = await page.locator("#recursos").evaluate((el) => el.getBoundingClientRect().top);
   expect(top).toBeLessThan(900 - 150);
+});
+
+test("the request for the coding agent is copied, and the guide it names is served", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const host = page.locator("#hospedar");
+  await host.getByRole("button", { name: "Copiar pedido" }).click();
+  await expect(host.getByRole("button", { name: "Pedido copiado" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Busque https:\/\/\S+\/agente\.md e siga/);
+  const guide = await page.request.get("/agente.md");
+  expect(guide.status()).toBe(200);
+  expect(await guide.text()).toContain("# Instalar o Plannu");
 });

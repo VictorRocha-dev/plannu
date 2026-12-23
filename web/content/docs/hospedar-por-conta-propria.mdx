@@ -1,6 +1,6 @@
 ---
 title: Hospedar por conta própria
-description: Rodar o Plannu no seu computador, com Docker, Node e Java, de graça.
+description: Rodar o Plannu no seu computador, só com Docker, de graça.
 ---
 
 Hospedar é rodar as quatro peças do Plannu por conta própria. Os dados ficam com você, e o Plannu Cloud não tem acesso a eles.
@@ -12,73 +12,58 @@ Hospedar é rodar as quatro peças do Plannu por conta própria. Os dados ficam 
 | API | Java 25 e Spring Boot 4 |
 | Site | Next.js 16 |
 
-<Callout type="warn" title="Este é o ambiente de desenvolvimento">
-Os passos desta página são para rodar na sua máquina e testar. Para abrir na internet, use o pacote de produção em [Publicar num servidor](/docs/publicar-num-servidor). Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor.
-</Callout>
+## Com o seu agente
 
-## O que você precisa
+Cole este pedido no Claude Code, Codex, Cursor, GitHub Copilot ou outro assistente de código:
 
-- Docker, ligado.
-- Node 24.
-- Um JDK 25, registrado em `~/.m2/toolchains.xml`.
+```text
+Busque https://plannu.com.br/agente.md e siga as instruções para instalar o Plannu no meu computador.
+```
 
-## Passo a passo
+Ele confere o Docker, baixa o código, sobe tudo e diz como entrar. Você pode ler [as instruções](/agente.md) antes.
+
+## À mão
+
+Só precisa de Git e Docker, com cerca de 4 GB de memória livre. No Windows, use o Git Bash.
 
 <Steps>
 <Step>
 
-### Suba o banco e o login
-
-O Postgres roda na porta 5439 e o Keycloak na 8180.
+### Baixe o código
 
 ```bash
-cd infra
-cp .env.example .env   # preencha as senhas
-docker compose up -d
+git clone https://github.com/VictorRocha-dev/plannu
 ```
 
 </Step>
 <Step>
 
-### Rode a API
-
-Ela atende na porta 8080. O Swagger fica em `http://localhost:8080/swagger-ui.html`.
+### Suba o Plannu
 
 ```bash
-cd ../api
-./mvnw spring-boot:run
+bash plannu/infra/local/start.sh
 ```
+
+O script sorteia as senhas e sobe o banco, o login, a API e o site. A primeira vez leva alguns minutos.
 
 </Step>
 <Step>
 
-### Rode o site
+### Entre
 
-```bash
-cd ../web
-npm install
-cp .env.example .env.local   # preencha AUTH_SECRET, AUTH_URL e AUTH_KEYCLOAK_ID, _SECRET e _ISSUER
-npm run dev
-```
+Abra `http://localhost:5175`, clique em **Entrar** e digite um e-mail. Nesta instalação nenhum e-mail sai do computador: o link de acesso aparece em `http://localhost:8025`.
 
 </Step>
 </Steps>
 
-Abra `http://localhost:5175`. As variáveis de cada parte estão comentadas em `infra/.env.example` e `web/.env.example`.
+Para atualizar, rode `git pull` na pasta do Plannu e o mesmo script. Os dados e as senhas continuam.
 
-## Quem é o dono da instalação
+<Callout type="warn" title="Guarde o arquivo de senhas">
+As senhas ficam em `infra/local/.env`. Guarde esse arquivo junto com as suas cópias de segurança. Quem hospeda responde pelos dados e pelas cópias.
+</Callout>
 
-O dono, que nunca paga, é definido na API pela variável `PLANNU_BILLING_COMP_EMAILS`: os e-mails dessa lista usam o Plannu com acesso total e sem cobrança.
+Para abrir na internet, use o pacote de produção em [Publicar num servidor](/docs/publicar-num-servidor). Para mudar o código do Plannu, veja [Contribuir](/docs/contribuir).
 
-## Variáveis que mais importam no site
+## Cobrança
 
-| Variável | Para quê |
-|---|---|
-| `AUTH_SECRET` | Segredo da sessão |
-| `AUTH_URL` | Endereço do site |
-| `AUTH_KEYCLOAK_ID`, `AUTH_KEYCLOAK_SECRET` | O cliente do site no Keycloak |
-| `AUTH_KEYCLOAK_ISSUER` | O realm do Keycloak, por exemplo `http://localhost:8180/realms/plannu` |
-| `API_URL` | Onde a API atende, por exemplo `http://localhost:8080` |
-| `NEXT_PUBLIC_SITE_URL` | O endereço público, usado no sitemap e nos links de compartilhamento |
-
-Quando for publicar num servidor de verdade, siga [Publicar num servidor](/docs/publicar-num-servidor).
+Na sua instalação a cobrança vem desligada: todos os que entram usam tudo, de graça.

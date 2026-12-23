@@ -59,9 +59,32 @@ O Plannu não se conecta sozinho ao banco. O Open Finance entra pelo seu assiste
 
 Não há período de teste gratuito: há uma [demonstração](https://plannu.com.br/demo) com dados de exemplo, sem cadastro.
 
-## Rodar na sua máquina
+## Instalar com o seu agente
 
-Este é o **ambiente de desenvolvimento**. Para colocar no ar, use o pacote de produção: [docs/deploy.md](docs/deploy.md).
+Cole este pedido no Claude Code, Codex, Cursor, GitHub Copilot ou outro assistente de código. Ele baixa, configura e sobe o Plannu no seu computador:
+
+```text
+Busque https://plannu.com.br/agente.md e siga as instruções para instalar o Plannu no meu computador.
+```
+
+As instruções que ele segue estão em [web/public/agente.md](web/public/agente.md).
+
+### Instalar à mão
+
+Só precisa de Git e Docker. No Windows, use o Git Bash.
+
+```bash
+git clone https://github.com/VictorRocha-dev/plannu
+bash plannu/infra/local/start.sh
+```
+
+A primeira vez leva alguns minutos. Depois abra http://localhost:5175 e entre com um e-mail: nesta instalação nenhum e-mail sai do computador, e o link de acesso aparece em http://localhost:8025. Para atualizar, rode `git pull` e o mesmo script. As senhas sorteadas ficam em `infra/local/.env`: guarde esse arquivo junto com as suas cópias.
+
+### Hospedar por conta própria
+
+Hospedar é rodar as mesmas quatro peças (Postgres, Keycloak, API e site) num servidor seu, com HTTPS e domínio próprios. Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor. O pacote de `infra/production/` traz tudo num `.env` só, com HTTPS automático, backup diário e scripts para atualizar, voltar atrás e restaurar. O passo a passo está em [docs/deploy.md](docs/deploy.md). Ainda faltam imagens Docker publicadas (hoje cada um constrói as suas): contribuições são bem-vindas.
+
+### Desenvolver
 
 Precisa de Docker, Node 24 e um JDK 25 registrado em `~/.m2/toolchains.xml`.
 
@@ -69,6 +92,7 @@ Precisa de Docker, Node 24 e um JDK 25 registrado em `~/.m2/toolchains.xml`.
 # 1. Banco e login (Postgres na porta 5439, Keycloak na 8180)
 cd infra
 cp .env.example .env            # preencha as senhas
+npm --prefix ../auth-theme ci && npm --prefix ../auth-theme run build-keycloak-theme   # telas de login
 docker compose up -d
 
 # 2. A API (porta 8080; Swagger em http://localhost:8080/swagger-ui.html)
@@ -83,10 +107,6 @@ npm run dev
 ```
 
 Abra http://localhost:5175. As variáveis de cada parte estão comentadas em `infra/.env.example` e `web/.env.example`. O dono da instalação (que nunca paga) é definido na API, em `PLANNU_BILLING_COMP_EMAILS` (veja `docs/billing.md`).
-
-### Hospedar por conta própria
-
-Hospedar é rodar essas mesmas quatro peças (Postgres, Keycloak, API e site) num servidor seu, com HTTPS e domínio próprios. Quem hospeda responde pelos dados, pelas cópias de segurança e pela segurança do servidor. O pacote de `infra/production/` traz tudo num `.env` só, com HTTPS automático, backup diário e scripts para atualizar, voltar atrás e restaurar. O passo a passo está em [docs/deploy.md](docs/deploy.md). Ainda faltam imagens Docker publicadas (hoje cada um constrói as suas): contribuições são bem-vindas.
 
 ### Testes
 
@@ -116,7 +136,7 @@ O navegador não chama a API direto. O site tem uma camada fina em `web/src/serv
 | `web/` | Site e BFF: Next.js 16 (App Router), React 19, Tailwind 4, Ark UI. Entrada com Auth.js e Keycloak, ações de servidor que chamam a API |
 | `api/` | API em Java 25 e Spring Boot 4.2, monolito modular (Spring Modulith), JPA e Flyway, Postgres 18 |
 | `auth-theme/` | Telas de login do Keycloak (Keycloakify) |
-| `infra/` | Postgres e Keycloak no ambiente local (`docker-compose.yml`) e o pacote de produção (`production/`) |
+| `infra/` | Instalação num computador (`local/`), pacote de produção (`production/`) e Postgres e Keycloak para desenvolver (`docker-compose.yml`) |
 | `contracts/` | `openapi.yaml`, o contrato da API, gerado por um teste |
 | `docs/` | Notas sobre cobrança, administração, MCP, multi-contas, exclusão de conta e próximos passos |
 

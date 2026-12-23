@@ -89,42 +89,44 @@ export const DEMO = {
   about: "Tela de visão geral do Plannu, aberta numa conta de exemplo. Abre a demo ao vivo.",
 } as const;
 
+/** Where the instructions for coding agents are published (web/public/agente.md). */
+export const agentGuideUrl = (siteUrl: string | null) => `${siteUrl ?? "https://plannu.com.br"}/agente.md`;
+export const agentPrompt = (siteUrl: string | null) => `Busque ${agentGuideUrl(siteUrl)} e siga as instruções para instalar o Plannu no meu computador.`;
+
 export const HOST = {
-  title: "Na sua máquina, em quatro passos.",
-  lead: "Banco de dados, login, API e site. Tudo está no repositório.",
+  title: "Instale com o seu agente.",
+  lead: "Copie o pedido e cole no assistente de código que você já usa. Ele baixa, configura e sobe o Plannu no seu computador. Só precisa do Docker.",
+  copy: "Copiar pedido",
+  byHand: "Prefere fazer à mão? São dois comandos.",
   address: "localhost:5175",
-  after: "Depois é só abrir o navegador.",
+  after: "No fim, é só abrir o navegador.",
   alt: "Os relatórios do Plannu abertos no navegador, com dados de exemplo.",
 } as const;
 
-/**
- * What stands between the four steps and a server on the internet, in order. Only what the repository has today: there is no
- * production compose file, so nothing here promises one (see "Hospedar por conta própria" in the README).
- */
+/** What stands between a copy on one computer and a server on the internet, in order (docs/deploy.md and infra/production). */
 export const DEPLOY = {
   title: "Da sua máquina para o seu servidor.",
-  lead: "Os quatro passos sobem o Plannu no seu computador. Para abrir o seu endereço na internet, faltam cinco cuidados. Um pacote que faz tudo com um comando ainda está em preparação.",
+  lead: "Quer abrir na internet, com o seu domínio? Peça ao mesmo agente. O repositório traz um pacote que sobe tudo com HTTPS e backup diário, e estes cinco pontos ficam com você.",
   steps: [
-    { id: "machine", title: "Uma máquina com Docker", text: "Pode ser um VPS ou um computador em casa. O Postgres e o Keycloak rodam no Docker. A API usa Java 25, e o site, Node 24." },
-    { id: "address", title: "Domínio e HTTPS", text: "Um proxy reverso recebe as visitas e cuida do certificado. Só ele fica aberto na internet." },
-    { id: "login", title: "Login e e-mail", text: "Keycloak em modo de produção, com o seu domínio, e um SMTP de verdade: o link de acesso chega por e-mail." },
-    { id: "secrets", title: "Segredos de produção", text: "Senhas novas nos arquivos .env, fora do Git. Desligue também a cobrança:", code: "PLANNU_BILLING_ENABLED=false" },
-    { id: "backup", title: "Cópia do Postgres", text: "Todo dia, guardada fora da máquina. De vez em quando, restaure uma para ter certeza de que funciona." },
+    { id: "machine", title: "Um servidor com Docker", text: "Um VPS com Ubuntu e 4 GB de memória serve. Banco, login, API e site rodam no Docker." },
+    { id: "address", title: "Domínio", text: "Três endereços apontados para o servidor: site, login e API. O certificado HTTPS sai sozinho." },
+    { id: "login", title: "Envio de e-mail", text: "Um SMTP de verdade, com o seu domínio: o link de acesso chega por e-mail." },
+    { id: "secrets", title: "Senhas guardadas", text: "Um script sorteia as senhas internas. Guarde uma cópia deste arquivo fora do servidor:", code: "infra/production/.env" },
+    { id: "backup", title: "Cópia fora do servidor", text: "O backup é diário, mas fica na mesma máquina. Leve uma cópia para outro lugar toda semana." },
   ],
 } as const;
 
-export type HostStep = { title: string; text: string; commands: string[]; output: string[] };
+/** `prompt` is what the person pastes, `command` what the agent runs. */
+export type HostLine = { kind: "prompt" | "command" | "output"; text: string };
+export type HostStep = { title: string; text: string; lines: HostLine[] };
 
-/**
- * The four steps, with the commands the README has today (Postgres and Keycloak in Docker, the API with Maven, the site with
- * npm). `cloneUrl` is the repository address once it is public.
- */
-export function hostSteps(cloneUrl: string | null): HostStep[] {
+/** From the request to the open app, with the same commands of web/public/agente.md. `cloneUrl` is the repository once it is public. */
+export function hostSteps({ siteUrl, cloneUrl }: { siteUrl: string | null; cloneUrl: string | null }): HostStep[] {
   return [
-    { title: "Baixe o código", text: "Clone o repositório.", commands: [`git clone ${cloneUrl ?? "<endereço do repositório>"}`, "cd plannu/infra"], output: [] },
-    { title: "Configure", text: "Copie os exemplos e preencha as senhas.", commands: ["cp .env.example .env", "cp ../web/.env.example ../web/.env.local"], output: [] },
-    { title: "Suba os serviços", text: "Banco e login no Docker, depois a API.", commands: ["docker compose up -d", "cd ../api && ./mvnw spring-boot:run &"], output: ["postgres   pronto", "keycloak   pronto"] },
-    { title: "Abra o app", text: "Instale o site e abra no navegador.", commands: ["cd ../web && npm install", "npm run dev"], output: ["Plannu em http://localhost:5175"] },
+    { title: "Cole o pedido", text: "No Claude Code, Codex, Cursor ou outro.", lines: [{ kind: "prompt", text: agentPrompt(siteUrl) }] },
+    { title: "O agente prepara", text: "Confere o Docker e baixa o código.", lines: [{ kind: "command", text: "docker info" }, { kind: "output", text: "Docker ligado" }, { kind: "command", text: `git clone ${cloneUrl ?? "<endereço do repositório>"}` }] },
+    { title: "Ele sobe tudo", text: "Sorteia as senhas e liga banco, login, API e site.", lines: [{ kind: "command", text: "bash plannu/infra/local/start.sh" }, { kind: "output", text: "Senhas sorteadas" }, { kind: "output", text: "Banco, login, API e site no ar" }] },
+    { title: "Você entra", text: "Abra o endereço e crie a sua conta.", lines: [{ kind: "output", text: "Plannu em http://localhost:5175" }] },
   ];
 }
 

@@ -20,7 +20,8 @@ import "./landing.css";
 export function LandingPage({ nonce }: { nonce?: string }) {
   const source = sourceUrl();
   const demo = demoUrl();
-  const data = landingGraph({ siteUrl: publicSiteUrl(), sourceUrl: source, description: LANDING_DESCRIPTION });
+  const siteUrl = publicSiteUrl();
+  const data = landingGraph({ siteUrl, sourceUrl: source, description: LANDING_DESCRIPTION });
   return (
     <div id="topo" className="lp relative min-h-dvh bg-page text-ink">
       <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
@@ -32,7 +33,7 @@ export function LandingPage({ nonce }: { nonce?: string }) {
         <Organize />
         <Month />
         <Prices source={source} />
-        <Host source={source} />
+        <Host source={source} siteUrl={siteUrl} />
         <Community source={source} />
         <Faq />
         <Closing />
