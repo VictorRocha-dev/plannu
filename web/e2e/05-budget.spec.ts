@@ -38,4 +38,37 @@ test.describe("budget (Orçamento)", () => {
     await page.reload();
     await expect(page.getByText("Resta no orçamento")).toBeVisible();
   });
+
+  test("the parts can be given in percentage of the total", async ({ page }) => {
+    await page.goto("/orcamento");
+    await page.getByRole("button", { name: "Editar orçamento" }).click();
+    await page.getByRole("button", { name: /Valores/ }).click();
+    await page.getByText("Em porcentagem").click();
+    await expect(page.getByLabel("Porcentagem para Contas fixas")).toHaveValue("40");
+    await page.getByLabel("Porcentagem para Lazer").fill("12,5");
+    await expect(page.getByText("R$ 625")).toBeVisible();
+    await expect(page.getByText("Falta distribuir 7,5% (R$ 375)")).toBeVisible();
+    await page.getByRole("button", { name: "Continuar" }).click();
+    await page.getByRole("button", { name: "Salvar alterações" }).click();
+    await expect(page.getByRole("link", { name: /^Lazer: R\$ 625 livres/ })).toBeVisible();
+  });
+
+  test("a part has its own button to add an expense to it", async ({ page }) => {
+    await page.goto("/orcamento");
+    await page.getByRole("button", { name: "Lançar em Lazer" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("combobox", { name: "Orçamento" })).toHaveValue("Lazer");
+    await dialog.getByLabel("Descrição").fill("Cinema");
+    await dialog.getByPlaceholder("0,00").fill(cents(25));
+    await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
+    await expect(page.getByRole("link", { name: /^Lazer: R\$ 600 livres/ })).toBeVisible();
+
+    // Another month has no button: the new lançamento is dated today.
+    await page.getByRole("link", { name: "Lazer", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Lançar", exact: true })).toBeVisible();
+    await expect(page.getByText("Cinema")).toBeVisible();
+    await page.getByRole("button", { name: "Próximo mês" }).click();
+    await expect(page.getByText("Nada por aqui neste mês")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Lançar", exact: true })).toHaveCount(0);
+  });
 });

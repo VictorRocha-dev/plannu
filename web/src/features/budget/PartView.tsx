@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { CircleCheckIcon } from "@/components/icons";
+import { CircleCheckIcon, PlusIcon } from "@/components/icons";
+import { useComposer } from "@/components/finance/Composer";
 import { MonthNav } from "@/components/common/MonthNav";
 import { RegistryPage } from "@/components/common/Registry";
 import { FREE_ICON, FREE_NAME, PartMark } from "@/components/finance/PartMark";
@@ -9,7 +10,7 @@ import { pageTitleClasses } from "@/components/layout/Page";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import type { BudgetPlace, PartKind, PartStatus } from "@/domain/budget";
-import { shortDate, type IsoDate } from "@/domain/dates";
+import { monthOf, shortDate, type IsoDate } from "@/domain/dates";
 import type { Transaction } from "@/domain/types";
 import type { BudgetView } from "@/server/api/budget";
 import { shortMoney } from "../reserve/status";
@@ -35,11 +36,26 @@ function lookOf({ parts, free }: BudgetView, place: BudgetPlace): Look {
 export function PartView({ budget, place, rows, today }: Props) {
   const [open, setOpen] = useState<Transaction | null>(null);
   const selection = useSelection();
+  const { create } = useComposer();
   const { icon, color, name, kind, status, emptyTitle = "Nada por aqui neste mês", empty } = lookOf(budget, place);
   const placing = place === null;
   const covered = place === "free" ? budget.free.covered_cents : 0;
+  // A new lançamento is dated today, so only the current month offers it.
+  const canAdd = !placing && budget.month === monthOf(today);
   return (
-    <RegistryPage back={{ href: budgetHref(budget.month, today), label: "Orçamento" }} action={<MonthNav month={budget.month} />}>
+    <RegistryPage
+      back={{ href: budgetHref(budget.month, today), label: "Orçamento" }}
+      action={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {canAdd ? (
+            <Button variant="primary" icon={PlusIcon} onClick={() => create("expense", { place })}>
+              Lançar
+            </Button>
+          ) : null}
+          <MonthNav month={budget.month} />
+        </div>
+      }
+    >
       <div className="flex items-start gap-3.5 sm:gap-4">
         <PartMark icon={icon} color={color} />
         <div className="min-w-0 flex-1">

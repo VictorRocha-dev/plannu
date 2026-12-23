@@ -37,8 +37,8 @@ import { TagsField } from "./transaction-form/TagsField";
 
 export type Kind = "expense" | "income" | "transfer";
 
-/** What a new lançamento starts with: the card (default: the first account) or the accounts of a transfer. */
-export type Prefill = { cardId?: string; fromAccountId?: string; toAccountId?: string };
+/** What a new lançamento starts with: the card (default: the first account), the accounts of a transfer or the part of the budget. */
+export type Prefill = { cardId?: string; fromAccountId?: string; toAccountId?: string; place?: BudgetPlace };
 
 type Props = { open: boolean; onClose: () => void; kind: Kind; prefill?: Prefill; transaction?: Transaction | null };
 
@@ -91,7 +91,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
   const [toAccount, setToAccount] = useState(firstDestination ? `a${firstDestination}` : "");
   const [category, setCategory] = useState(transaction?.category_id ? String(transaction.category_id) : "");
   /** Undefined until the user picks one. */
-  const [picked, setPicked] = useState<BudgetPlace | undefined>(transaction ? placeOfRow(transaction) : undefined);
+  const [picked, setPicked] = useState<BudgetPlace | undefined>(transaction ? placeOfRow(transaction) : prefill.place);
   const [notes, setNotes] = useState(transaction?.notes ?? "");
   const [tags, setTags] = useState<string[]>(transaction?.tag_ids ? transaction.tag_ids.split(",") : []);
   const [invoice, setInvoice] = useState(transaction?.invoice_month ?? "");
@@ -249,7 +249,7 @@ function TransactionForm({ onClose, initialKind, prefill = {}, transaction }: { 
       if (!again) return onClose();
       setDescription(kind === "transfer" ? TRANSFER_NAME : "");
       setAmount(null);
-      setPicked(undefined);
+      setPicked(prefill.place);
       setNotes("");
       setTags([]);
       setInvoice("");

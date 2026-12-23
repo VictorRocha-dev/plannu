@@ -49,8 +49,6 @@ Anotado em 15/12/2026. A base já existe e roda só no computador do Victor: con
 O Orçamento já existe no Plannu: a pessoa escolhe um valor para o mês, divide em quantas partes quiser e, ao lançar um gasto, diz de qual parte ele é. Para depois:
 
 - Sugerir os valores com IA, junto com a ideia da reserva.
-- Dividir por porcentagem, além de por valor: 20% em renda fixa, 10% no dia a dia. Ajuda quem não sabe o valor de cabeça. Sugestão recebida em 22/12/2026.
-- Um botão "Lançar" dentro de cada parte do Orçamento, que abre o novo lançamento já com aquela parte escolhida, sem ir à Visão geral ou aos Lançamentos. Sugestão recebida em 22/12/2026.
 
 ## Investimentos, depois da primeira versão
 
