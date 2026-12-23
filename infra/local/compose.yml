@@ -1,0 +1,158 @@
+# Plannu on one person's own computer: everything built and run by Docker, nothing else to install.
+# Start it with ./start.sh, which writes the passwords to .env. For a server on the internet use ../production.
+#
+#   browser --5175--> web ---> api ---> postgres
+#           --8180--> keycloak (login) ---> postgres
+#           --8025--> mailpit (the e-mail with the login link arrives here, it never leaves the computer)
+name: plannu-local
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  # `web` runs inside the network of this container, so http://localhost:8180 is the login both for the browser and for the
+  # site's server: the address in the tokens has to be the same for the two. That is why the port of the site is published here.
+  keycloak:
+    <<: *service
+    image: plannu-local/keycloak
+    build:
+      context: ../production/keycloak
+      additional_contexts:
+        theme: ../../auth-theme
+        web: ../../web
+        api: ../../api
+    # The realm is imported on the first start only.
+    command: ["start", "--optimized", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?run start.sh}
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?run start.sh}
+      KC_HOSTNAME: http://localhost:${LOGIN_PORT:-8180}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: ${LOGIN_PORT:-8180}
+      KC_SPI_AUTHENTICATOR__EXT_MAGIC_FORM__CREATE_DEFAULT_FLOW: "false"
+      # Read by the theme and by ../keycloak/realm-plannu.json.
+      PLANNU_WEB_URL: http://localhost:${WEB_PORT:-5175}
+      PLANNU_WEB_CLIENT_SECRET: ${PLANNU_WEB_CLIENT_SECRET:?run start.sh}
+      PLANNU_DEMO_ENABLED: "false"
+      PLANNU_DEMO_CLIENT_SECRET: unset
+      PLANNU_ACCOUNT_ADMIN_ENABLED: "true"
+      PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET: ${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET:?run start.sh}
+      GOOGLE_IDP_ENABLED: "false"
+      GOOGLE_CLIENT_ID: unset
+      GOOGLE_CLIENT_SECRET: unset
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: no-reply@plannu.local
+    volumes:
+      - ../keycloak/realm-plannu.json:/opt/keycloak/data/import/realm-plannu.json:ro
+    ports:
+      - "127.0.0.1:${LOGIN_PORT:-8180}:${LOGIN_PORT:-8180}"
+      - "127.0.0.1:${WEB_PORT:-5175}:${WEB_PORT:-5175}"
+    depends_on:
+      postgres: { condition: service_healthy }
+      mailpit: { condition: service_started }
+    healthcheck:
+      # The image has no curl: bash speaks HTTP to the management port, which is not published.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && read -r _ code _ <&3 && [ \"$$code\" = 200 ]"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  web:
+    <<: *service
+    image: plannu-local/web
+    build:
+      context: ../../web
+      args:
+        NEXT_PUBLIC_SOURCE_URL: https://github.com/VictorRocha-dev/plannu
+        NEXT_PUBLIC_MCP_URL: http://localhost:${API_PORT:-8080}/mcp
+    network_mode: service:keycloak
+    environment:
+      PORT: ${WEB_PORT:-5175}
+      AUTH_URL: http://localhost:${WEB_PORT:-5175}
+      AUTH_SECRET: ${AUTH_SECRET:?run start.sh}
+      AUTH_KEYCLOAK_ID: plannu-web
+      AUTH_KEYCLOAK_SECRET: ${PLANNU_WEB_CLIENT_SECRET}
+      AUTH_KEYCLOAK_ISSUER: http://localhost:${LOGIN_PORT:-8180}/realms/plannu
+      API_URL: http://api:8080
+      PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET:?run start.sh}
+    depends_on:
+      keycloak: { condition: service_healthy, restart: true }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO /dev/null http://127.0.0.1:$$PORT/robots.txt"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  api:
+    <<: *service
+    image: plannu-local/api
+    build:
+      context: ../../api
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/plannu
+      DB_USER: plannu_app
+      DB_PASSWORD: ${APP_DB_PASSWORD:?run start.sh}
+      DB_MIGRATION_USER: plannu
+      DB_MIGRATION_PASSWORD: ${POSTGRES_PASSWORD:?run start.sh}
+      # Tokens carry the address the browser uses; the keys that check them are read inside Docker.
+      AUTH_ISSUER_URI: http://localhost:${LOGIN_PORT:-8180}/realms/plannu
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWKSETURI: http://keycloak:${LOGIN_PORT:-8180}/realms/plannu/protocol/openid-connect/certs
+      PLANNU_KEYCLOAK_BASE_URL: http://keycloak:${LOGIN_PORT:-8180}
+      PLANNU_KEYCLOAK_ADMIN_CLIENT_SECRET: ${PLANNU_ACCOUNT_ADMIN_CLIENT_SECRET}
+      PLANNU_BFF_SECRET: ${PLANNU_BFF_SECRET}
+      PLANNU_APP_URL: http://localhost:${WEB_PORT:-5175}
+      PLANNU_MCP_RESOURCE_URL: http://localhost:${API_PORT:-8080}/mcp
+      PLANNU_BILLING_ENABLED: "false" # your own copy is free for everyone in it
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: Plannu <no-reply@plannu.local>
+      FILES_DIR: /data/files
+    volumes:
+      - files:/data/files
+    ports:
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+
+  postgres:
+    <<: *service
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: plannu
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: plannu
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ../postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # Over TCP: the temporary server of the first start listens on the socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "plannu", "-d", "plannu"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    <<: *service
+    image: axllent/mailpit:v1.29
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+
+volumes:
+  postgres-data:
+  files:

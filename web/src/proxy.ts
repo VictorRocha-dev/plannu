@@ -37,7 +37,8 @@ export function contentSecurityPolicy(nonce: string, dev = process.env.NODE_ENV 
     "base-uri 'self'",
     `form-action 'self' ${keycloakOrigin()}`.trim(),
     "frame-ancestors 'none'",
-    ...(dev ? [] : ["upgrade-insecure-requests"]),
+    // A copy on the person's own computer has no HTTPS to upgrade to (infra/local).
+    ...(dev || process.env.AUTH_URL?.startsWith("http://") ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
 }
 
@@ -98,5 +99,5 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
 export const config = {
   // "/" by itself: with a base path (the demo) the pattern below does not match the first page.
   // Static files (build output, brand assets, fonts, the icon) never need a session.
-  matcher: ["/", "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|woff2?|ttf)$).*)"],
+  matcher: ["/", "/((?!_next/static|_next/image|favicon\\.ico|icon\\.svg|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|md|woff2?|ttf)$).*)"],
 };
