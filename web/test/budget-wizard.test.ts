@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PART_COLORS, type BudgetPlan } from "@/domain/budget";
-import { activeParts, buildInput, createDraft, emptyParts, followUp, freeOf, isStepValid, nameError, newPart, putPart, removePart, roomFor, setAmount, setTotal, suggestDivision, togglePart, type Draft } from "@/features/budget/wizard/draft";
+import { activeParts, buildInput, createDraft, emptyParts, followUp, freeOf, isStepValid, nameError, newPart, percentOf, putPart, removePart, roomFor, setAmount, setPercent, setTotal, suggestDivision, togglePart, type Draft } from "@/features/budget/wizard/draft";
 
 const key = (draft: Draft, name: string) => draft.parts.find((p) => p.name === name)!.key;
 const amounts = (draft: Draft) => Object.fromEntries(activeParts(draft).map((p) => [p.name, p.amount]));
@@ -116,5 +116,48 @@ describe("editing a budget", () => {
   it("asks for the value of a new part", () => {
     expect(followUp("parts", createDraft(plan))).toBeNull();
     expect(followUp("parts", add(createDraft(plan), "Viagem"))).toBe("amounts");
+  });
+});
+
+describe("dividing by percentage", () => {
+  const share = (draft: Draft, name: string, percent: number | null) => setPercent(draft, key(draft, name), percent);
+  const percents = (draft: Draft) => activeParts(draft).map((p) => percentOf(draft, p));
+
+  it("turns the share of the total into an amount", () => {
+    const draft = share(share(setTotal(createDraft(null), 350000), "Lazer", 0.2), "Guardar", 0.105);
+    expect(amounts(draft)).toEqual({ "Contas fixas": null, "Dia a dia": null, Lazer: 70000, Guardar: 36750 });
+    expect(percents(draft)).toEqual([null, null, 0.2, 0.105]);
+    expect(amounts(share(draft, "Lazer", null)).Lazer).toBeNull();
+  });
+
+  it("works the share out of an amount in reais", () => {
+    const draft = put(setTotal(createDraft(null), 300000), "Lazer", 100000);
+    expect(percents(draft)).toEqual([null, null, 0.3333, null]);
+  });
+
+  it("follows a new total only where the share was typed", () => {
+    let draft = put(share(setTotal(createDraft(null), 400000), "Lazer", 0.5), "Guardar", 50000);
+    draft = setTotal(draft, 200000);
+    expect(amounts(draft)).toMatchObject({ Lazer: 100000, Guardar: 50000 });
+    expect(amounts(setTotal(put(draft, "Lazer", 30000), 400000)).Lazer).toBe(30000);
+  });
+
+  it("leaves no cents behind when the shares add up to 100%", () => {
+    for (const total of [100001, 100003, 333333]) {
+      let draft = setTotal(createDraft(null), total);
+      for (const { name } of draft.parts) draft = share(draft, name, 0.25);
+      expect(freeOf(draft)).toBe(0);
+      expect(isStepValid("review", draft)).toBe(true);
+      expect(percents(draft)).toEqual([0.25, 0.25, 0.25, 0.25]);
+      expect(freeOf(setTotal(draft, total * 2 + 1))).toBe(0);
+    }
+  });
+
+  it("lowers a share that does not fit to what is left", () => {
+    let draft = share(share(setTotal(createDraft(null), 100000), "Contas fixas", 0.7), "Lazer", 0.5);
+    expect(amounts(draft).Lazer).toBe(30000);
+    expect(percents(draft)[2]).toBe(0.3);
+    draft = share(draft, "Guardar", 0.1);
+    expect(amounts(draft).Guardar).toBeNull();
   });
 });

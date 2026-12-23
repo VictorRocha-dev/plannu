@@ -21,6 +21,8 @@ interface PercentFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
   onChange: (rate: number | null) => void;
   hint?: ReactNode;
   error?: string | null;
+  /** Hides the label visually (it stays available to screen readers). */
+  hideLabel?: boolean;
   /** Upper bound in percent (default 100). */
   maxPercent?: number;
 }

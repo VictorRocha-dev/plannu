@@ -2,22 +2,33 @@ import { useState } from "react";
 import { FREE_ICON, FREE_NAME, PartMark } from "@/components/finance/PartMark";
 import { Button } from "@/components/ui/Button";
 import { MoneyField } from "@/components/ui/MoneyField";
+import { PercentField } from "@/components/ui/PercentField";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { shortMoney } from "../../reserve/status";
-import { activeParts, emptyParts, freeOf, partsTotal, roomFor, setAmount, suggestDivision, type Draft, type StepProps } from "./draft";
+import { activeParts, emptyParts, freeOf, partsTotal, percentOf, roomFor, setAmount, setPercent, suggestDivision, type Draft, type StepProps } from "./draft";
 import { textMoney } from "./script";
 
+type Unit = "money" | "percent";
+const UNITS: { value: Unit; label: string }[] = [
+  { value: "money", label: "Em reais" },
+  { value: "percent", label: "Em porcentagem" },
+];
+
 const names = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+const shares = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 2 });
 
 /** The total is handed out to the parts, with what is left following the typing. */
 export function AmountsStep({ draft, onChange }: StepProps) {
   /** Part whose typed value was lowered to what was left. */
   const [limited, setLimited] = useState<{ key: string; text: string } | null>(null);
+  const [unit, setUnit] = useState<Unit>(() => (activeParts(draft).some((p) => p.percent !== null) ? "percent" : "money"));
   const suggested = suggestDivision(draft);
 
   const change = (key: string, typed: number | null) => {
-    const next = setAmount(draft, key, typed);
-    const amount = next.parts.find((p) => p.key === key)?.amount ?? 0;
-    const fits = (typed ?? 0) <= amount;
+    const next = unit === "money" ? setAmount(draft, key, typed) : setPercent(draft, key, typed);
+    const part = next.parts.find((p) => p.key === key);
+    const amount = part?.amount ?? 0;
+    const fits = unit === "money" ? (typed ?? 0) <= amount : typed === null || part?.percent === typed;
     const filled = amount > 0 && amount === roomFor(draft, key);
     setLimited(fits ? null : { key, text: filled ? `Só restavam ${textMoney(amount)}, então coloquei esse valor.` : "Tudo já foi distribuído. Diminua outra parte para usar aqui." });
     onChange(next);
@@ -27,24 +38,46 @@ export function AmountsStep({ draft, onChange }: StepProps) {
     <div className="num">
       {/* Stays in sight while the user types in a long list. */}
       <div className="sticky top-0 z-10 -mt-2 bg-surface pt-2 pb-4">
-        <Counter draft={draft} />
+        <SegmentedControl
+          label="Como dividir"
+          options={UNITS}
+          value={unit}
+          onChange={(next) => {
+            setLimited(null);
+            setUnit(next);
+          }}
+          size="sm"
+          fullWidth
+          className="mb-4"
+        />
+        <Counter draft={draft} percent={unit === "percent"} />
       </div>
       <div className="overflow-hidden rounded-2xl border border-line">
         <ul className="divide-y divide-line">
-          {activeParts(draft).map(({ key, name, icon, color, amount }) => (
-            <li key={key} className="p-3 sm:px-4">
-              <div className="flex items-center gap-3">
-                <PartMark icon={icon} color={color} size={40} className="max-[359px]:hidden" />
-                <p className="min-w-0 flex-1 text-[15.5px] leading-6 font-semibold text-ink [overflow-wrap:anywhere]">{name}</p>
-                <MoneyField className="w-36 shrink-0 sm:w-40 [&_input]:scroll-mt-28" label={`Valor para ${name}`} hideLabel value={amount} onChange={(cents) => change(key, cents)} />
-              </div>
-              {limited?.key === key ? (
-                <p role="status" className="yv-rise mt-2 text-[14px] leading-5 text-ink">
-                  {limited.text}
-                </p>
-              ) : null}
-            </li>
-          ))}
+          {activeParts(draft).map((part) => {
+            const { key, name, icon, color, amount } = part;
+            return (
+              <li key={key} className="p-3 sm:px-4">
+                <div className="flex items-center gap-3">
+                  <PartMark icon={icon} color={color} size={40} className="max-[359px]:hidden" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[15.5px] leading-6 font-semibold text-ink [overflow-wrap:anywhere]">{name}</p>
+                    {unit === "percent" && amount ? <p className="text-[14px] leading-5 text-ink-muted">{textMoney(amount)}</p> : null}
+                  </div>
+                  {unit === "money" ? (
+                    <MoneyField className="w-36 shrink-0 sm:w-40 [&_input]:scroll-mt-40" label={`Valor para ${name}`} hideLabel value={amount} onChange={(cents) => change(key, cents)} />
+                  ) : (
+                    <PercentField className="w-28 shrink-0 [&_input]:h-11 [&_input]:scroll-mt-40" label={`Porcentagem para ${name}`} hideLabel placeholder="0" value={percentOf(draft, part)} onChange={(rate) => change(key, rate)} />
+                  )}
+                </div>
+                {limited?.key === key ? (
+                  <p role="status" className="yv-rise mt-2 text-[14px] leading-5 text-ink">
+                    {limited.text}
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
         </ul>
         <div className="flex items-center gap-3 border-t border-line bg-surface-muted p-3 sm:px-4">
           <PartMark icon={FREE_ICON} size={40} className="max-[359px]:hidden" />
@@ -85,13 +118,14 @@ function missingText(draft: Draft): string | null {
 }
 
 /** What is left to hand out, and a bar with one segment for each part. */
-function Counter({ draft }: { draft: Draft }) {
+function Counter({ draft, percent }: { draft: Draft; percent: boolean }) {
   const free = freeOf(draft);
+  const left = percent && draft.total ? `${shares.format(free / draft.total)} (${shortMoney(free)})` : shortMoney(free);
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <p aria-live="polite" className="text-[17px] leading-7 font-semibold text-ink">
-          {free > 0 ? `Falta distribuir ${shortMoney(free)}` : free === 0 ? "Tudo distribuído" : `As partes somam ${shortMoney(partsTotal(draft))}`}
+          {free > 0 ? `Falta distribuir ${left}` : free === 0 ? "Tudo distribuído" : `As partes somam ${shortMoney(partsTotal(draft))}`}
         </p>
         <p className="text-[14px] leading-5 text-ink-muted">de {shortMoney(draft.total ?? 0)}</p>
       </div>

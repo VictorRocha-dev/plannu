@@ -18,6 +18,8 @@ export type PartDraft = Pick<BudgetPart, "name" | "icon" | "color" | "kind"> & {
   /** A part that is off keeps its answers, in case it comes back. */
   on: boolean;
   amount: number | null;
+  /** Share of the total the user typed, as a fraction (0.2 = 20%). Null when the amount was typed in reais. */
+  percent: number | null;
 };
 
 export type Draft = { total: number | null; parts: PartDraft[] };
@@ -26,11 +28,11 @@ export type StepProps = { draft: Draft; onChange: (draft: Draft) => void };
 
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 
-const fromPreset = ({ key: preset, name, icon, color, kind }: PartPreset, key: string, on: boolean): PartDraft => ({ key, id: null, preset, name, icon, color, kind, on, amount: null });
+const fromPreset = ({ key: preset, name, icon, color, kind }: PartPreset, key: string, on: boolean): PartDraft => ({ key, id: null, preset, name, icon, color, kind, on, amount: null, percent: null });
 
 export function createDraft(plan: BudgetPlan | null): Draft {
   if (!plan) return { total: null, parts: PART_PRESETS.map((preset, i) => fromPreset(preset, `new-${i + 1}`, true)) };
-  const saved = plan.parts.map(({ id, name, icon, color, kind, amount_cents }): PartDraft => ({ key: id, id, preset: null, name, icon, color, kind, on: true, amount: amount_cents }));
+  const saved = plan.parts.map(({ id, name, icon, color, kind, amount_cents }): PartDraft => ({ key: id, id, preset: null, name, icon, color, kind, on: true, amount: amount_cents, percent: null }));
   const saving = PART_PRESETS.find((p) => p.kind === "saving");
   if (saving && !saved.some((p) => p.kind === "saving")) saved.push({ ...fromPreset(saving, "new-0", false), color: nextColor(saved.map((p) => p.color)) });
   return { total: plan.total_cents, parts: saved };
@@ -42,12 +44,19 @@ export const presetOf = (part: PartDraft) => PART_PRESETS.find((p) => p.key === 
 
 // Answers. Each one returns the next draft.
 
-export const setTotal = (draft: Draft, total: number | null): Draft => ({ ...draft, total });
+/** The parts that were given in percent follow the new total; the ones in reais stay. */
+export const setTotal = (draft: Draft, total: number | null): Draft =>
+  activeParts(draft).reduce((next, p) => (p.percent === null ? next : setPercent(next, p.key, p.percent)), {
+    ...draft,
+    total,
+    // Emptied first, so the old amounts do not take the room of the new ones.
+    parts: draft.parts.map((p) => (p.on && p.percent !== null ? { ...p, amount: null } : p)),
+  });
 
 /** A part that comes back keeps only what still fits. */
 export const togglePart = (draft: Draft, key: string): Draft => ({
   ...draft,
-  parts: draft.parts.map((p) => (p.key === key ? { ...p, on: !p.on, amount: p.on ? p.amount : Math.min(p.amount ?? 0, roomFor(draft, key)) || null } : p)),
+  parts: draft.parts.map((p) => (p.key === key ? { ...p, on: !p.on, ...(p.on ? {} : { amount: Math.min(p.amount ?? 0, roomFor(draft, key)) || null, percent: null }) } : p)),
 });
 
 /** A blank part, which is in the draft only after `putPart`. */
@@ -61,6 +70,7 @@ export const newPart = (draft: Draft): PartDraft => ({
   kind: "spending",
   on: true,
   amount: null,
+  percent: null,
 });
 
 /** Adds the part, or replaces the one with the same key. */
@@ -82,8 +92,23 @@ export const roomFor = (draft: Draft, key: string) => Math.max(0, (draft.total ?
 export function setAmount(draft: Draft, key: string, typed: number | null): Draft {
   const limit = Math.max(roomFor(draft, key), draft.parts.find((p) => p.key === key)?.amount ?? 0);
   const amount = typed === null || limit === 0 ? null : Math.min(typed, limit);
-  return { ...draft, parts: draft.parts.map((p) => (p.key === key ? { ...p, amount } : p)) };
+  return { ...draft, parts: draft.parts.map((p) => (p.key === key ? { ...p, amount, percent: null } : p)) };
 }
+
+/** The same, with the amount given as a share of the total. What does not fit is lowered, and is an amount from then on. */
+export function setPercent(draft: Draft, key: string, percent: number | null): Draft {
+  const others = activeParts(draft).filter((p) => p.key !== key);
+  const wanted = percent === null ? null : Math.round((draft.total ?? 0) * percent);
+  // The parts add up to 100%: the last one takes the cents that rounding left behind.
+  const whole = percent !== null && others.every((p) => p.percent !== null) && Math.abs(others.reduce((sum, p) => sum + (p.percent ?? 0), percent) - 1) < 1e-9;
+  const next = setAmount(draft, key, whole ? roomFor(draft, key) : wanted);
+  const amount = next.parts.find((p) => p.key === key)?.amount ?? 0;
+  const fits = Math.abs((wanted ?? 0) - amount) <= draft.parts.length;
+  return { ...next, parts: next.parts.map((p) => (p.key === key ? { ...p, percent: fits ? percent : null } : p)) };
+}
+
+/** What a part takes of the total, as typed or worked out from its amount. */
+export const percentOf = (draft: Draft, part: PartDraft) => part.percent ?? (part.amount && draft.total ? Math.round((part.amount / draft.total) * 10000) / 10000 : null);
 
 /** Fills the empty ready-made parts. The same draft when there is nothing to fill or no room for it. */
 export function suggestDivision(draft: Draft): Draft {
@@ -91,7 +116,7 @@ export function suggestDivision(draft: Draft): Draft {
   const amounts = suggestAmounts(draft.total ?? 0, partsTotal(draft), open.map((p) => p.percent));
   if (!amounts.some((v) => v > 0)) return draft;
   const filled = new Map(open.map((p, i) => [p.key, amounts[i]]));
-  return { ...draft, parts: draft.parts.map((p) => (p.on && p.preset && !p.amount ? { ...p, amount: filled.get(p.preset) || null } : p)) };
+  return { ...draft, parts: draft.parts.map((p) => (p.on && p.preset && !p.amount ? { ...p, amount: filled.get(p.preset) || null, percent: null } : p)) };
 }
 
 // What the steps read.
